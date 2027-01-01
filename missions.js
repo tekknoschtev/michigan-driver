@@ -12,11 +12,16 @@ const JOBS = [
   { id: 'across', kind: 'race', name: 'Okemos to Old Town', about: 'The whole map, end to end.', par: 440, stops: [S.clock, S.okemos, S.broad, S.frandor, S.old] },
   { id: 'pizza', kind: 'drop', name: 'Pizza for the halls', about: 'Six hot pizzas. Toss each one as you pass.', par: 260, limit: 15, stops: [['Grand River Avenue', 81, 839], S.broad, ['Hubbard Hall', 1467, -551], S.wharton, ['Wells Hall', -122, 31], S.breslin, S.brody] },
   { id: 'night', kind: 'drop', name: 'Night shift', about: 'Random addresses until the clock runs out.', endless: true, medals: [10, 6, 3], limit: 20, stops: [] },
+  { id: 'taxi', kind: 'taxi', name: 'Taxi shift', about: 'Pick people up and get them there fast. Any taxi you take in the street works too.', endless: true, car: 'taxi', medals: [150, 90, 45], limit: 12, stops: [] },
   { id: 'busmich', kind: 'bus', name: 'Michigan Avenue bus', about: 'Stop at every stop, from downtown toward campus.', car: 'bus', par: 150, stops: [['', -5780, 782], ['', -5330, 782], ['', -4800, 782], ['', -4250, 782], ['', -3700, 782], ['', -3150, 782], ['', -2640, 782]] },
   { id: 'buscampus', kind: 'bus', name: 'Campus bus', about: 'From Brody across campus to Hubbard Hall.', car: 'bus', par: 270, stops: [S.brody, S.breslin, S.stadium, S.rock, S.wharton, S.hubbard] },
   { id: 'plowcampus', kind: 'plow', name: 'Plow Circle Drive', about: 'Clear the snow before morning classes.', car: 'plow', par: 55, stops: [['Circle Drive', -245, 594], ['', -48, 491], ['', 85, 585], ['', 164, 686]] },
   { id: 'plowcapitol', kind: 'plow', name: 'Plow the Capitol square', about: 'Clear the streets around the Capitol.', car: 'plow', par: 80, stops: [['Capitol square', -6140, 676], ['', -5978, 676], ['', -5960, 800], ['', -5978, 900], ['', -6140, 900], ['', -6210, 800]] },
 ];
+/* A taxi fare. len: metres by street, n: fares so far. due is the time for the best tip; the shift clock gets a little more than that */
+function fare(len, n) { const due = Math.round(len / Math.min(32, 18 + n * 1.2) + 6); return { fare: Math.round(4 + len / 1609 * 9), due, clock: due + 2 }; }
+/* All of the tip for being on time, less and less until twice the time; every hard knock costs a fifth of it */
+function tip(f, took, bumps) { const late = Math.max(0, took / f.due - 1); return Math.max(0, Math.round(f.fare * .6 * Math.max(0, 1 - late) * Math.max(0, 1 - bumps * .2))); }
 function medal(J, v) { if (v === undefined || v === null) return -1; if (J.endless) return J.medals.findIndex(m => v >= m); return v <= J.par ? 0 : v <= J.par * 1.2 ? 1 : v <= J.par * 1.55 ? 2 : -1; }
 
 function Router(net) {
@@ -51,5 +56,5 @@ function Router(net) {
   }
   return { near, route };
 }
-root.Missions = { JOBS, medal, Router }; if (typeof module !== 'undefined') module.exports = root.Missions;
+root.Missions = { fare, tip, JOBS, medal, Router }; if (typeof module !== 'undefined') module.exports = root.Missions;
 })(typeof window !== 'undefined' ? window : globalThis);
