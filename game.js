@@ -54,11 +54,10 @@ const pFlat = prog(`layout(location=0) in vec3 a; layout(location=1) in vec4 c; 
 const pMark = prog(`layout(location=0) in vec3 a; out float k; void main(){ k=a.z; float e=lifted(k); gl_Position=proj(a.xy,e+.04); }`,
   `in float k; out vec4 o; void main(){ if(k<bayer(gl_FragCoord.xy)) discard; o=vec4(.16,.17,.24,.55); }`);
 // bridges: their painted surface, their sides, and the hole a sunken road leaves in the ground. What hangs over the player turns see-through.
-const SEE = `uniform vec4 uH; void see(float z){ if(z>uH.w&&bayer(gl_FragCoord.xy)>.18+smoothstep(.55,1.,distance(gl_FragCoord.xy,uH.xy)/uH.z)) discard; }`;
 const pDeck = prog(`layout(location=0) in vec4 a; uniform vec3 uT; out vec2 t; out float l, z; void main(){ t=(a.xy-uT.xy)/uT.z; l=a.w; z=a.z; gl_Position=proj(a.xy,a.z); }`,
-  `in vec2 t; in float l, z; uniform sampler2D uX; ${SEE} out vec4 o; void main(){ if(t.x<0.||t.y<0.||t.x>=1.||t.y>=1.) discard; see(z); o=vec4(texture(uX,vec2(t.x,1.-t.y)).rgb*l,0.); }`);
+  `in vec2 t; in float l, z; uniform sampler2D uX; out vec4 o; void main(){ if(t.x<0.||t.y<0.||t.x>=1.||t.y>=1.) discard; o=vec4(texture(uX,vec2(t.x,1.-t.y)).rgb*l,0.); }`);
 const pSide = prog(`layout(location=0) in vec3 a; layout(location=1) in vec4 c; out vec3 k; out float z; void main(){ k=c.rgb; z=a.z; gl_Position=proj(a.xy,a.z); }`,
-  `in vec3 k; in float z; ${SEE} out vec4 o; void main(){ see(z); o=vec4(k,.04); }`);
+  `in vec3 k; in float z; out vec4 o; void main(){ o=vec4(k,.04); }`);
 const pHole = prog(`layout(location=0) in vec2 a; void main(){ gl_Position=proj(a,0.); gl_Position.z=.9999; }`, `uniform vec3 uK; out vec4 o; void main(){ o=vec4(uK,.01); }`);
 const pWall = prog(`layout(location=0) in vec2 a; layout(location=1) in vec2 b; uniform vec4 uB; out float u, l; flat out float z;
   void main(){ z=uB.x+float(gl_InstanceID)*uB.y; u=b.x; l=b.y; gl_Position=proj(a,z); }`,
@@ -171,18 +170,20 @@ function hash(map, ax, ay, bx, by, pad, v) {
     for (let j = Math.floor((Math.min(ay, by) - pad) / CELL); j <= Math.floor((Math.max(ay, by) + pad) / CELL); j++) { const k = key(i, j); let a = map.get(k); if (!a) map.set(k, a = []); a.push(v); if (CUR) CUR.rec.push(map, k, v); }
 }
 function segs(r, close, fn) { for (let i = 0; i < r.length - (close ? 0 : 2); i += 2) { const j = (i + 2) % r.length; fn(r[i], r[i + 1], r[j], r[j + 1]); } }
-for (const r of Ground.roads) { let i = 0; segs(r.p, false, (a, b, c, d) => { hash(roadCells, a, b, c, d, 14, r.z ? [a, b, c, d, r, r.z[i], r.z[i + 1]] : [a, b, c, d, r]); i++; }); }
+for (const r of Ground.roads) { let i = 0; segs(r.p, false, (a, b, c, d) => { hash(roadCells, a, b, c, d, 14, r.z ? [a, b, c, d, r, r.z[i], r.z[i + 1], ...(r.ws ? [r.ws[i], r.ws[i + 1]] : [])] : r.ws ? [a, b, c, d, r, 0, 0, r.ws[i], r.ws[i + 1]] : [a, b, c, d, r]); i++; }); }
 for (const e of high.rails) hash(edges, e[0], e[1], e[2], e[3], 4, e);      // railings and retaining walls: each stops only what is at its own height
 const stops = (e, z) => !e[4] || z > e[4].lo && z < e[4].hi, rise = (e, p) => e[5] === undefined ? 0 : e[5] + (e[6] - e[5]) * Math.hypot(p[0] - e[0], p[1] - e[1]) / (Math.hypot(e[2] - e[0], e[3] - e[1]) || 1);
 function closest(x, y, e) { const dx = e[2] - e[0], dy = e[3] - e[1], q = dx * dx + dy * dy || 1, t = Math.max(0, Math.min(1, ((x - e[0]) * dx + (y - e[1]) * dy) / q)); return [e[0] + dx * t, e[1] + dy * t]; }
 const at = (map, x, y) => map.get(key(Math.floor(x / CELL), Math.floor(y / CELL))) || [];
 function inside(rings, x, y) { let c = false; for (const r of rings) for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2) if ((r[i + 1] > y) !== (r[j + 1] > y) && x < (r[j] - r[i]) * (y - r[i + 1]) / (r[j + 1] - r[i + 1]) + r[i]) c = !c; return c; }
+/* Half the width of a road at the point p beside it: wider where it eases in from a broader one */
+const halfOf = (e, p) => { if (e.length < 9) return e[4].w / 2; const l = Math.hypot(e[2] - e[0], e[3] - e[1]) || 1, t = Math.min(1, Math.hypot(p[0] - e[0], p[1] - e[1]) / l); return (e[7] + (e[8] - e[7]) * t) / 2; };
 function surface(x, y, z) {                           // z: how high the one asking is
   z = z || 0;
   let road = null, best = 1e9, named = null, nb = 1e9;
   for (const e of at(roadCells, x, y)) {
     const p = closest(x, y, e), d = Math.hypot(x - p[0], y - p[1]);
-    if (Math.abs(rise(e, p) - z) > 1.6) continue; if (d < e[4].w / 2 + .6 && d < best) { best = d; road = e[4]; }
+    if (Math.abs(rise(e, p) - z) > 1.6) continue; if (d < halfOf(e, p) + .6 && d < best) { best = d; road = e[4]; }
     if (e[4].name >= 0 && d < nb) { nb = d; named = e[4]; }
   }
   let kind = road ? 'road' : 'grass';
@@ -466,9 +467,10 @@ function liftBlock(q, cell) {
   const up = (ax, ay, bx, by, za0, zb0, za1, zb1, c) => { const l = Math.hypot(bx - ax, by - ay) || 1; quad([ax, ay, za0], [bx, by, zb0], [bx, by, zb1], [ax, ay, za1], c, .80 + .24 * Math.abs(((by - ay) * SUN[0] - (bx - ax) * SUN[1]) / l)); };
   const box = (x, y, r, z0, z1, c) => { for (const [a, b, d, e] of [[-r, -r, r, -r], [r, -r, r, r], [r, r, -r, r], [-r, r, -r, -r]]) up(x + a, y + b, x + d, y + e, z0, z0, z1, z1, c); quad([x - r, y - r, z1], [x + r, y - r, z1], [x + r, y + r, z1], [x - r, y + r, z1], c, 1.15); };
   for (const [L, k] of cell.seg) {
-    const w = L.W / 2, c = [k, k + 1].map(j => [-1, 1].map(s => [L.p[j * 2] + L.nx[j] * s * w, L.p[j * 2 + 1] + L.ny[j] * s * w, L.z[j]])), six = [c[0][0], c[0][1], c[1][1], c[0][0], c[1][1], c[1][0]];
+    const c = [k, k + 1].map(j => [-1, 1].map(s => [L.p[j * 2] + L.nx[j] * s * L.half[j], L.p[j * 2 + 1] + L.ny[j] * s * L.half[j], L.z[j]])), six = [c[0][0], c[0][1], c[1][1], c[0][0], c[1][1], c[1][0]];
     const shade = z => { let m = 1; const x = (L.p[k * 2] + L.p[k * 2 + 2]) / 2, y = (L.p[k * 2 + 1] + L.p[k * 2 + 3]) / 2; high.on(x, y, -1, (o, oz) => { if (oz > z + 3) m = .62; }); return m; }, m = shade((L.z[k] + L.z[k + 1]) / 2), e = L.lay > 0 ? .03 : .012;
-    for (const p of six) { deck[L.lay > 0 ? 'b' : 'a'].push(p[0], p[1], p[2] + e, m); if (!(L.lay > 0) && (L.z[k] < 0 || L.z[k + 1] < 0)) hole.push(p[0], p[1]); if (p[2] > .3) cast.push(p[0], p[1], p[2]); else if (L.z[k] > .3 || L.z[k + 1] > .3) cast.push(p[0], p[1], 0); if (L.lay > 0 && L.z[k] > .6 && L.z[k + 1] > .6) dark.push(p[0], p[1], .5); }
+    const gx = L.p[k * 2 + 2] - L.p[k * 2], gy = L.p[k * 2 + 3] - L.p[k * 2 + 1], span_ = Math.hypot(gx, gy) || 1, lap = L.tip ? [L.tip[k] ? -.15 / span_ : 0, L.tip[k + 1] ? .15 / span_ : 0] : [0, 0];      // pieces that carry on overlap by a hair, so no pixel slips through
+    for (const p of six) { const o = lap[c[1].includes(p) ? 1 : 0]; deck[L.lay > 0 ? 'b' : 'a'].push(p[0] + gx * o, p[1] + gy * o, p[2] + e, m); if (!(L.lay > 0) && (L.z[k] < 0 || L.z[k + 1] < 0)) hole.push(p[0], p[1]); if (p[2] > .3) cast.push(p[0], p[1], p[2]); else if (L.z[k] > .3 || L.z[k + 1] > .3) cast.push(p[0], p[1], 0); if (L.lay > 0 && L.z[k] > .6 && L.z[k + 1] > .6) dark.push(p[0], p[1], .5); }
   }
   const slope = (S, ground) => { const [C, D] = S.bank, ux = S.b[0] - S.a[0], uy = S.b[1] - S.a[1], l = Math.hypot(ux, uy) || 1, lit = .90 + .16 * (-uy / l * S.s * SUN[0] + ux / l * S.s * SUN[1]); for (const p of [[...S.a, S.za], [...S.b, S.zb], D, [...S.a, S.za], D, C]) { deck.g.push(p[0], p[1], p[2] + .005, lit); if (ground) hole.push(p[0], p[1]); } };
   for (const S of cell.far) slope(S, false);           // a bank that reaches into this tile from the next one
@@ -494,8 +496,6 @@ function liftBlock(q, cell) {
 let liftsSeen = [];
 function drawLifts(seen, odd, budget) {
   liftsSeen = []; for (const [q, c] of liftCells) if (seen((c.i + .5) * SPAN, (c.j + .5) * SPAN, SPAN * .71 + 3, 8)) liftsSeen.push([c, liftBlock(q, c)]);
-  { let over = false; if (driving) high.on(car.x + sr * 0, car.y, 3, (L, z) => { if (z > (car.e || 0) + 3.2) over = true; }); if (driving && !over) for (const d of [3, 6]) high.on(car.x + sr * d, car.y - cr * d, 2, (L, z) => { if (z > (car.e || 0) + 3.2) over = true; });
-    const dx = car.x - cam.cx, dy = car.y - cam.cy; peek[0] = (dx * cr + dy * sr) * ppm + FW / 2; peek[1] = ((-dx * sr + dy * cr) * GY + ((car.e || 0) + 1) * KZ) * ppm + FH / 2; peek[2] = 9 * ppm; peek[3] = over ? (car.e || 0) + 3 : 999; }
   gl.enable(gl.DEPTH_TEST); if (!liftsSeen.length) { gl.depthFunc(gl.LEQUAL); return; }
   gl.depthFunc(gl.ALWAYS); setCam(pHole); gl.uniform3fv(pHole.u.uK, hex(Ground.C.snowDeep).map(v => v / 290)); for (const [, b] of liftsSeen) if (b.hole) { gl.bindVertexArray(b.hole.v); gl.drawArrays(gl.TRIANGLES, 0, b.hole.n); } gl.depthFunc(gl.LEQUAL);
   gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE); gl.depthMask(false); setCam(pMark); for (const [, b] of liftsSeen) if (b.dark) { gl.bindVertexArray(b.dark.v); gl.drawArrays(gl.TRIANGLES, 0, b.dark.n); } gl.depthMask(true); gl.disable(gl.BLEND);
@@ -560,7 +560,7 @@ const cellOf = o => key(Math.floor(o.x / CELL), Math.floor(o.y / CELL));
 function insert(o) { const k = cellOf(o); let a = things.get(k); if (!a) things.set(k, a = []); a.push(o); }
 function add(t, x, y, h, more) { const o = { t, x, y, h: h || 0, ok: true, q: rnd(x, y, 8), x0: x, y0: y, h0: h || 0, ...more }; CUR.all.push(o); insert(o); return o; }
 function parked(x, y) { if (!CUR.lotMix) CUR.lotMix = tableFor('park', x, y); const kind = pickKind(rnd(x, y, 3), CUR.lotMix); return { kind, tint: tintFor(kind, rnd(x, y, 4)) }; }
-function offRoad(x, y, gap) { return !high.lifted(x, y, Math.min(gap, 1)) && !at(roadCells, x, y).some(e => { const p = closest(x, y, e); return Math.hypot(x - p[0], y - p[1]) < e[4].w / 2 + gap; }); }
+function offRoad(x, y, gap) { return !high.lifted(x, y, Math.min(gap, 1)) && !at(roadCells, x, y).some(e => { const p = closest(x, y, e); return Math.hypot(x - p[0], y - p[1]) < halfOf(e, p) + gap; }); }
 const free = (x, y, gap) => own(x, y) && offRoad(x, y, gap) && !at(edges, x, y).some(e => { const p = closest(x, y, e); return Math.hypot(x - p[0], y - p[1]) < .9; }) && !solidAt(x, y) && !CUR.wet.some(a => x > a.bb[0] && x < a.bb[2] && y > a.bb[1] && y < a.bb[3] && inside(a.r, x, y));
 const PAINTS = [[1, 1, 1], [.75, .78, .85], [.3, .32, .4], [.85, .25, .25], [.3, .45, .8], [.25, .5, .42], [.9, .75, .4], [.55, .57, .65]];
 const tableFor = (what, x, y) => { const t = {}; for (const id in FLEET) { const w = odds(id, what, sky.season, air.snow, air.rain, x, y); if (w) t[id] = w; } return t; };      // who may turn up here and now (numbers are in cars.js)
@@ -616,7 +616,7 @@ for (const r of S.roads) if (r.rank && !r.lift) { along(r.p, 380, (x, y, dx, dy)
 for (const [x, y] of S.racks) { const a = rnd(x, y, 21) * 3.14, n = 2 + Math.floor(rnd(x, y, 22) * (WHITE() ? 2 : 5)); for (let i = 0; i < n; i++) { const p = x + Math.cos(a) * (i - n / 2) * .8, q = y + Math.sin(a) * (i - n / 2) * .8, kind = rnd(p, q, 23) < (WHITE() ? .03 : .08) ? 'moped' : 'bicycle'; if (own(p, q) && !solidAt(p, q) && offRoad(p, q, .6)) add('car', p, q, a + Math.PI / 2, { kind, tint: tintFor(kind, rnd(p, q, 24)) }); } } yield;
 for (const a of S.areas) if (a.k === 'water') { for (const r of a.r) along([...r, r[0], r[1]], 70, (x, y, dx, dy) => { if (rnd(x, y, 15) > .45) return; const s = free(x + dy * 5, y - dx * 5, 1) ? 1 : -1; for (let i = 0; i < 7; i++) { const p = x + dy * 5 * s + (rnd(x, y, 20 + i) - .5) * 7, q = y - dx * 5 * s + (rnd(x, y, 30 + i) - .5) * 7; if (free(p, q, 1)) add('goose', p, q, rnd(p, q, 2) * 6.28); } }); yield; }
 for (const l of S.lamps) addLamp(l[0], l[1], false);
-for (const r of S.roads) if (r.rank && !r.lift) { along(r.p, r.rank > 1 ? 30 : 42, (x, y, dx, dy, n) => { const o = (n % 2 ? 1 : -1) * (r.w / 2 + 1.4); addLamp(x - dy * o, y + dx * o, false); }); yield; }
+for (const r of S.roads) if (r.rank && !r.lift) { along(r.p, r.rank > 1 ? 30 : 42, (x, y, dx, dy, n) => { const o = (n % 2 ? 1 : -1) * (r.w / 2 + 1.4); if (!r.ws || offRoad(x - dy * o, y + dx * o, .5)) addLamp(x - dy * o, y + dx * o, false); }); yield; }
 for (const p of S.paths) if (!p.kind) { along(p.p, 44, (x, y, dx, dy) => addLamp(x - dy * 1.6, y + dx * 1.6, true)); yield; }
 for (const b of S.buildings) { const shop = b.s === 6; if (b.open || b.s === 4 && b.a < 60 || b.s === 9) continue; segs(b.r[0], true, (ax, ay, bx, by) => { const L = Math.hypot(bx - ax, by - ay), n = Math.floor(L / 11 + .4); for (let i = 0; i < n; i++) { const t = (i + .5) / n, o = shop ? 2.5 : 1.8; S.spill.push({ x: ax + (bx - ax) * t + (by - ay) / L * o, y: ay + (by - ay) * t - (bx - ax) / L * o, r: shop ? 9 : 7, c: shop ? [.75, .50, .24] : [.24, .17, .10] }); } }); }
 for (const b of S.buildings) if (b.u === 'canopy') { const c = circle(b.r[0]); S.spill.push({ x: c.x, y: c.y, r: c.rad + 5, c: [.72, .74, .78] }); }
@@ -627,7 +627,7 @@ for (const m of S.landmarks) {                       // floodlights on the landm
   if (m.glow) for (const d of [-1, 0, 1]) S.spill.push({ x: c.x + d * c.rad * .45, y: c.y - c.rad * (d ? .35 : .5), r: m.glow[0], c: m.glow.slice(1) });
 }
 for (const r of S.roads) if (r.rank && r.lift) {      // lamps along the railings
-  const L = r.lift; along(r.p, r.rank > 2 ? 30 : 38, (x, y, dx, dy, n) => { const o = (n % 2 ? 1 : -1) * (L.W / 2 - .35), a = x - dy * o, b = y + dx * o; if (!own(a, b)) return; let e = null, clash = false; high.on(a, b, 0, (l, z) => { if (l === L) e = z; }); if (e === null) return; high.on(a, b, -.6, (l, z) => { if (l !== L && Math.abs(z - e) < 7) clash = true; }); if (!clash && (e < -1 || e > .6)) add('lamp', a, b, 0, { e }); }); yield; }
+  const L = r.lift; along(r.p, r.rank > 2 ? 30 : 38, (x, y, dx, dy, n) => { let h = L.W / 2; if (L.ws) high.on(x, y, 0, (l, z, d, e, w) => { if (l === L) h = Math.max(h, w); }); const o = (n % 2 ? 1 : -1) * (h - .35), a = x - dy * o, b = y + dx * o; if (!own(a, b)) return; let e = null, clash = false; high.on(a, b, 0, (l, z) => { if (l === L) e = z; }); if (e === null) return; high.on(a, b, -.6, (l, z) => { if (l !== L && Math.abs(z - e) < 7) clash = true; }); if (!clash && (e < -1 || e > .6)) add('lamp', a, b, 0, { e }); }); yield; }
 for (const l of S.lampSpots) add('lamp', l.x, l.y, 0, { small: l.small });
 for (const [x, y] of S.hydrants) add('hydrant', x, y);
 for (const r of S.roads) if (r.rank && !r.lift) {
@@ -838,7 +838,7 @@ function brush(o, moving) {                           // you, on foot, against a
   const vx = moving ? Math.cos(o.h) * o.v : o.vx || 0, vy = moving ? Math.sin(o.h) * o.v : o.vy || 0, hit = -((car.vx - vx) * nx + (car.vy - vy) * ny), sp = Math.hypot(vx, vy); if (sp > 3.5 && hit > 3) { if (car.down > 0) return; wipeout(); if (car.down > 0) { car.vx = vx * .45 + nx * 5; car.vy = vy * .45 + ny * 5; } if (moving && !o.ref) { o.v *= .3; honk(o); } thump(500, .25, .3); } else { const n = car.vx * nx + car.vy * ny; if (n < 0) { car.vx -= n * nx; car.vy -= n * ny; } }
 }
 function wallAt(x, y, z) { let best = null, m = .35; for (const e of at(edges, x, y)) { if (!stops(e, z || 0)) continue; const p = closest(x, y, e), d = Math.hypot(x - p[0], y - p[1]); if (d < m && d > 1e-5) { m = d; best = [(x - p[0]) / d, (y - p[1]) / d, .35 - d]; } } return best; }
-const onStreet = (x, y) => at(roadCells, x, y).some(e => { if (!e[4].rank) return false; const p = closest(x, y, e); return Math.hypot(x - p[0], y - p[1]) < e[4].w / 2 + .2; }), pathsAt = (x, y) => { const S = sectorAt(x, y); return S && S.paths || []; };
+const onStreet = (x, y) => at(roadCells, x, y).some(e => { if (!e[4].rank) return false; const p = closest(x, y, e); return Math.hypot(x - p[0], y - p[1]) < halfOf(e, p) + .2; }), pathsAt = (x, y) => { const S = sectorAt(x, y); return S && S.paths || []; };
 const OOPS = ['Whoa!', 'Hey!', 'Yikes!', 'Watch it!', 'Eek!']; let oopsT = 0;
 function shout(p, text) { pops.push({ name: text + p.id, text, x: p.x, y: p.y, e: p.e, t: 0, big: false }); if (pops.length > 8) pops.shift(); }
 const folkEnv = { threats: [], paths: pathsAt, wall: wallAt, road: onStreet, scared(p, q) { if (q.ref !== car) return; shout(p, OOPS[p.id % OOPS.length]); thump(1400, .08, .08); trouble(.05); if (clock > oopsT) { oopsT = clock + 20; toast('Careful, people are walking here'); } } };
@@ -847,7 +847,7 @@ function people(dt) {                                 // who is out, and what th
   if (!onFoot() && !(car.z > 1.9)) add(car, carId, car.vx, car.vy, car); for (const t of traffic) add(t, t.kind, Math.cos(t.h) * t.v, Math.sin(t.h) * t.v); for (const c of cops) add(c, 'police', c.vx, c.vy); for (const o of loose) add(o, o.kind, o.vx, o.vy);
   const l = folk.list, R = viewR + 70, want = Math.round((air.night > .5 ? 24 : 42) * (air.rain > .5 ? .55 : 1) * (on('game') ? 1.5 : 1)); for (let i = l.length - 1; i >= 0; i--) if (Math.hypot(l[i].x - car.x, l[i].y - car.y) > R + 30) l.splice(i, 1);
   for (let i = 0; i < (crowdOn ? 1 : want) && l.length < want; i++) { const a = Math.random() * 6.283, r = Math.random() * R; folk.spawn(pathsAt(car.x + Math.cos(a) * r, car.y + Math.sin(a) * r), car.x, car.y, crowdOn ? viewR + 4 : 5, R, (x, y) => !!sectorAt(x, y) && sectorAt(x, y).state === 'live' && !odd(x, y)); } crowdOn = true;
-  for (const p of l) p.e = p.e === undefined ? p.line.up ? high.level(p.x, p.y) : high.floor(p.x, p.y, 0) : high.floor(p.x, p.y, p.e);
+  for (const p of l) p.e = p.e === undefined ? p.line.up ? high.level(p.x, p.y) : high.floor(p.x, p.y, 0) : high.floor(p.x, p.y, Math.max(p.e, 0));      // footpaths are never down on a sunken freeway, so look from street level
   folk.step(dt, folkEnv);
   if (onFoot()) for (const p of l) { const dx = car.x - p.x, dy = car.y - p.y, d = Math.hypot(dx, dy); if (Math.abs(p.e - car.e) < 2 && d < .6 && d > .01 && !car.air) { car.x += dx / d * (.6 - d); car.y += dy / d * (.6 - d); } }
 }
@@ -1340,7 +1340,7 @@ function resize() {
 addEventListener('resize', resize); resize();
 const lctx = labels.getContext('2d'); let cr = 1, sr = 0, ppm = 8, fx = 0, fy = 0;
 function toScreen(x, y, z) { const dx = x - cam.cx, dy = y - cam.cy; return [((dx * cr + dy * sr) * ppm + FW / 2 - fx) * PE / dpr, H - (((-dx * sr + dy * cr) * GY + z * KZ) * ppm + FH / 2 - fy) * PE / dpr]; }
-const peek = [0, 0, 1, 999]; function setCam(p) { gl.useProgram(p.p); if (p.u.uH) gl.uniform4fv(p.u.uH, peek); gl.uniform2f(p.u.uC, cam.cx, cam.cy); gl.uniform2f(p.u.uR, cr, sr); gl.uniform2f(p.u.uS, 2 * ppm / FW, 2 * ppm / FH); }
+function setCam(p) { gl.useProgram(p.p); gl.uniform2f(p.u.uC, cam.cx, cam.cy); gl.uniform2f(p.u.uR, cr, sr); gl.uniform2f(p.u.uS, 2 * ppm / FW, 2 * ppm / FH); }
 let lift = 0, liftK = 0; const raiseTo = e => { lift = e || 0; liftK = enc(lift); };      // everything drawn next stands this high
 let sn = 0; const spr = (x, y, z, a, w, h, l, code, r, g, b, f) => { if (sn < MAXS) { const o = sn++ * 12; sprBuf[o] = x; sprBuf[o + 1] = y; sprBuf[o + 2] = z + lift; sprBuf[o + 3] = a; sprBuf[o + 4] = w; sprBuf[o + 5] = h; sprBuf[o + 6] = l; sprBuf[o + 7] = code; sprBuf[o + 8] = r; sprBuf[o + 9] = g; sprBuf[o + 10] = b; sprBuf[o + 11] = (f === undefined ? 1 : f) + liftK; } };
 let ln = 0; const beam = (x, y, a, cone, r, R, G, Bl) => { const k = .22 + .78 * air.night + air.fog * .2; lamp(x, y, a, cone, r, R * k, G * k, Bl * k); }; const lamp = (x, y, a, cone, r, R, G, Bl) => { if (ln < MAXL) { const u = lift * KZ / GY; litBuf.set([x - sr * u, y + cr * u, a, cone, r, R, G, Bl], ln++ * 8); } };

@@ -39,11 +39,9 @@ You start on the sidewalk with your cars parked close by (`settleIn` in `game.js
 The snowmobile is winter only. It is quickest off the road, and one is usually parked near where you start.
 
 ## Bridges, ramps and sunken freeways
-`heights.js` gives every road a height when the page loads. The map says which road passes over which, but not how high, so heights are worked out: where a freeway crosses above a street it rises 5.6 m, where a street crosses above a freeway the street stays level and the freeway sinks into a trench (as I-496 does downtown), and river bridges sit 1.8 m above the water. Ramps and nearby streets slope to meet them. You get on and off a freeway at its ramps, and railings hold you on unless you jump them. When you drive underneath, the road above turns see-through around you.
+`heights.js` gives every road a height when the page loads. The map says which road passes over which, but not how high, so heights are worked out: where a freeway crosses above a street it rises 5.6 m, where a street crosses above a freeway the street stays level and the freeway sinks into a trench (as I-496 does downtown), and river bridges sit 1.8 m above the water. Ramps and nearby streets slope to meet them. You get on and off a freeway at its ramps, and railings hold you on unless you jump them. Underneath, you show as the same golden shape as behind a building. Where a freeway loses a lane, the narrower part starts wide and eases in over about 30 m.
 
 Traffic, police, pedestrians, lamps, shadows and tire marks all follow the height they are on. `node tools/test_heights.js` checks the room under every bridge, the slopes, and that each lane is clear (`V=1` lists the odd spots). `await BRIDGES()` from `tools/bridges.js` drives over and under them in the page.
-
-Known rough spots: a few short ramps are steeper than they should be where the map joins two roads right beside a crossing, such as Malcolm X Street at River Street.
 
 ## Handling
 Real specs set each car's character, then `ARCADE` in `cars.js` exaggerates them: more push, more grip, long powered drifts and a boost. Turn those numbers down to get closer to the real cars.

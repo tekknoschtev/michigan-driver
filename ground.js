@@ -30,8 +30,8 @@ function bboxOf(f, pad) {
   for (let i = 0; i < f.length; i += 2) { a = Math.min(a, f[i]); c = Math.max(c, f[i]); b = Math.min(b, f[i + 1]); d = Math.max(d, f[i + 1]); }
   return [a - pad, b - pad, c + pad, d + pad];
 }
-const high = window.Heights(M), piece = (r, p, lift) => ({ rank: r[0], w: r[1], name: r[2], one: r[3], lanes: r[4], p, lay: r[6] || 0, split: r[7], lift, z: lift && lift.z, bb: bboxOf(p, r[1] + 2) });
-const roads = [...high.flat.map(([i, p]) => piece(M.roads[i], p)), ...high.lifts.filter(l => l.r >= 0).map(l => piece(M.roads[l.r], l.p, l))].sort((a, b) => a.lay - b.lay || a.rank - b.rank);      // roads that leave the ground are separate pieces (heights.js)
+const high = window.Heights(M), piece = (r, p, lift, ws) => ({ ws, rank: r[0], w: r[1], name: r[2], one: r[3], lanes: r[4], p, lay: r[6] || 0, split: r[7], lift, z: lift && lift.z, bb: bboxOf(p, r[1] + 4) });
+const roads = [...high.flat.map(([i, p, ws]) => piece(M.roads[i], p, undefined, ws)), ...high.lifts.filter(l => l.r >= 0).map(l => piece(M.roads[l.r], l.p, l, l.ws))].sort((a, b) => a.lay - b.lay || a.rank - b.rank);      // roads that leave the ground are separate pieces (heights.js)
 roads.forEach((r, i) => r.i = i);
 const SZ = M.size, nearRoads = new Map();             // roads by sector, so painting a tile only looks at what is close
 for (const r of roads) for (let i = Math.floor(r.bb[0] / SZ); i <= Math.floor(r.bb[2] / SZ); i++) for (let j = Math.floor(r.bb[1] / SZ); j <= Math.floor(r.bb[3] / SZ); j++) { const k = i + '_' + j; if (!nearRoads.has(k)) nearRoads.set(k, []); nearRoads.get(k).push(r); }
@@ -105,17 +105,23 @@ function paint(sw, sh, x0, y0, span, S) {              // sw and sh differ becau
   if (F.x > x0 - 90 && F.x < x1 + 90 && F.y > y0 - 90 && F.y < y1 + 90) football(c, trace, line);
   snap(cv); return cv;
 }
+/* Where a road eases from one width to another: its outline, on top of the plain stroke */
+function ease(c, r, extra) {
+  if (!r.ws) return; const p = r.p, n = r.ws.length, q = [[], []];
+  for (let k = 0; k < n; k++) { const a = Math.max(0, k - 1) * 2, b = Math.min(n - 1, k + 1) * 2, dx = p[b] - p[a], dy = p[b + 1] - p[a + 1], l = Math.hypot(dx, dy) || 1, h = (r.ws[k] + extra) / 2; q[0].push([p[k * 2] - dy / l * h, p[k * 2 + 1] + dx / l * h]); q[1].push([p[k * 2] + dy / l * h, p[k * 2 + 1] - dx / l * h]); }
+  for (let k = 0; k < n - 1; k++) if (r.ws[k] > r.w || r.ws[k + 1] > r.w) { c.beginPath(); c.moveTo(...q[0][k]); c.lineTo(...q[0][k + 1]); c.lineTo(...q[1][k + 1]); c.lineTo(...q[1][k]); c.closePath(); c.fill(); c.lineWidth = .05; c.stroke(); }
+}
 /* Kerbs, asphalt and painted lines, for the ground and for bridges alike */
 function streets(c, cv, rv, { x0, y0, x1, y1, span, s, sy, sw, sh, line, stroke }) {
   { const q = rv;
-    for (const r of q) stroke(r, r.w + (r.rank ? 1.3 : .8), r.rank ? C.curb : C.snowDeep);
-    c.lineCap = 'round'; for (const r of q) stroke(r, r.w, r.rank ? C.road : C.lot);
+    for (const r of q) { stroke(r, r.w + (r.rank ? 1.3 : .8), c.fillStyle = r.rank ? C.curb : C.snowDeep); ease(c, r, 1.3); }
+    c.lineCap = 'round'; for (const r of q) { stroke(r, r.w, c.fillStyle = r.rank ? C.road : C.lot); ease(c, r, 0); }
   }
   // Broad light and dark patches on the asphalt only
   if (rv.length) {
     const cover = document.createElement('canvas'); cover.width = sw; cover.height = sh; const g = cover.getContext('2d');
     g.setTransform(s, 0, 0, -sy, -x0 * s, y1 * sy); g.lineJoin = g.lineCap = 'round';
-    for (const r of rv) { g.beginPath(); g.moveTo(r.p[0], r.p[1]); for (let i = 2; i < r.p.length; i += 2) g.lineTo(r.p[i], r.p[i + 1]); g.lineWidth = r.w - .2; g.stroke(); }
+    for (const r of rv) { g.beginPath(); g.moveTo(r.p[0], r.p[1]); for (let i = 2; i < r.p.length; i += 2) g.lineTo(r.p[i], r.p[i + 1]); g.lineWidth = r.w - .2; g.stroke(); ease(g, r, -.2); }
     g.globalCompositeOperation = 'source-in'; g.fillStyle = 'rgba(0,0,0,0)';
     const pat = document.createElement('canvas'); pat.width = sw; pat.height = sh; const h = pat.getContext('2d'); h.setTransform(s, 0, 0, -sy, -x0 * s, y1 * sy);
     patches(h, x0, y0, span, 13, [C.roadHi, C.roadLo], .4, 21); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(pat, 0, 0);
