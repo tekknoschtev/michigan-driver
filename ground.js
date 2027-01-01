@@ -51,15 +51,6 @@ function sector(i, j, D) {
 const F = M.field;
 const rnd = (i, j, k) => { const s = Math.sin(i * 127.1 + j * 311.7 + k * 74.7) * 43758.5453; return s - Math.floor(s); };
 
-/* Broad soft patches, placed by world position so that neighbouring tiles agree */
-function patches(c, x0, y0, span, cell, cols, chance, k) {
-  for (let i = Math.floor(x0 / cell) - 2; i <= (x0 + span) / cell + 2; i++) for (let j = Math.floor(y0 / cell) - 2; j <= (y0 + span) / cell + 2; j++) {
-    if (rnd(i, j, k) > chance) continue;
-    c.fillStyle = cols[Math.floor(rnd(i, j, k + 1) * cols.length)]; c.beginPath();
-    c.ellipse((i + rnd(i, j, k + 2)) * cell, (j + rnd(i, j, k + 3)) * cell, cell * (.4 + rnd(i, j, k + 4) * .8), cell * (.2 + rnd(i, j, k + 5) * .4), rnd(i, j, k + 6) * 3, 0, 7); c.fill();
-  }
-}
-
 function paint(sw, sh, x0, y0, span, S) {              // sw and sh differ because the lower camera squashes the ground
   const { paths, areas, solids, roads } = S, cv = document.createElement('canvas'); cv.width = sw; cv.height = sh;
   const c = cv.getContext('2d', { willReadFrequently: true }), s = sw / span, sy = sh / span, x1 = x0 + span, y1 = y0 + span, px = 1 / Math.min(s, sy);
@@ -68,16 +59,16 @@ function paint(sw, sh, x0, y0, span, S) {              // sw and sh differ becau
   const line = w => Math.max(w, px * 1.05);           // markings never get thinner than one pixel
   c.setTransform(s, 0, 0, -sy, -x0 * s, y1 * sy); c.lineJoin = c.lineCap = 'round';
   c.fillStyle = C.snow; c.fillRect(x0, y0, span, span);
-  patches(c, x0, y0, span, 26, [C.snowHi, C.snowLo, C.snowHi], .42, 1); patches(c, x0, y0, span, 7, [C.snowHi, C.snowLo], .22, 11);
+  // Grass, snow, water and asphalt are flat colours here. The ground shader in game.js gives them their texture.
   const poly = a => { c.beginPath(); for (const r of a.r) trace(r, true); c.fill('evenodd'); };
   for (const a of areas) if (COL[a.k] && a.k !== 'pitch' && a.k !== 'bleachers' && a.k !== 'plaza' && vis(a)) {
     c.fillStyle = COL[a.k];
     if (a.k === 'water') {
       c.beginPath(); for (const r of a.r) trace(r, true); c.strokeStyle = C.snowDeep; c.lineWidth = 3; c.stroke();
       c.save(); c.clip('evenodd'); c.fillStyle = C.water; c.fillRect(x0 - 5, y0 - 5, span + 10, span + 10);
-      patches(c, x0, y0, span, 6, [C.waterHi], .35, 31); c.strokeStyle = C.ice; c.lineWidth = 2.6; c.stroke(); c.restore();
+      c.strokeStyle = C.ice; c.lineWidth = 2.6; c.stroke(); c.restore();
     } else poly(a);
-    if (a.k === 'turf') { c.save(); c.beginPath(); for (const r of a.r) trace(r, true); c.clip('evenodd'); patches(c, x0, y0, span, 9, [C.turfHi], .45, 51); infield(c); c.restore(); }
+    if (a.k === 'turf') { c.save(); c.beginPath(); for (const r of a.r) trace(r, true); c.clip('evenodd'); c.strokeStyle = C.turfHi; c.lineWidth = 4; for (let k = Math.floor((x0 - y1) / 8) * 8; k < x1 - y0 + 8; k += 8) { c.beginPath(); c.moveTo(y0 + k - 9, y0 - 9); c.lineTo(y1 + k + 9, y1 + 9); c.stroke(); } infield(c); c.restore(); }
   }
   for (const a of areas) if ((a.k === 'pitch' || a.k === 'bleachers' || a.k === 'plaza') && vis(a)) {
     c.fillStyle = a.k !== 'pitch' ? COL[a.k] : /tennis|pickle/.test(a.sub) ? C.court : /basket|volley/.test(a.sub) ? C.brick : COL.pitch; poly(a);
@@ -95,10 +86,9 @@ function paint(sw, sh, x0, y0, span, S) {              // sw and sh differ becau
     const o = { p: a.r[0] }; stroke(o, 3.4, C.pathLo); c.setLineDash([.4, .5]); stroke(o, 2.5, C.rail); c.setLineDash([]);
     c.strokeStyle = C.curb; c.lineWidth = line(.13); for (const q of [-.72, .72]) { c.beginPath(); offset(c, a.r[0], q); c.stroke(); }
   }
-  // Manholes and loose specks of snow, by world position
+  // Manholes, by world position
   c.fillStyle = C.dark;
   for (const r of rv) if (r.rank) for (let i = 0; i < r.p.length - 2; i += 2) { const x = Math.round(r.p[i] * .5 + r.p[i + 2] * .5), y = Math.round(r.p[i + 1] * .5 + r.p[i + 3] * .5); if (rnd(x, y, 5) < .3) { c.beginPath(); c.arc(x, y, .42, 0, 7); c.fill(); } }
-  for (let i = Math.floor(x0 / 2); i <= x1 / 2; i++) for (let j = Math.floor(y0 / 2); j <= y1 / 2; j++) { const v = rnd(i, j, 41); if (v > .10) continue; c.fillStyle = v < .05 ? C.speck : C.speck2; c.fillRect((i + rnd(i, j, 42)) * 2, (j + rnd(i, j, 43)) * 2, px, px); }
   if (F.x > x0 - 90 && F.x < x1 + 90 && F.y > y0 - 90 && F.y < y1 + 90) football(c, trace, line);
   // Buildings sit in a shallow drift shadow
   for (const o of solids) if (!o.open && vis(o)) { c.beginPath(); trace(o.r, true); c.strokeStyle = C.snowDeep; c.lineWidth = 2.2; c.stroke(); if (!o.open) { c.fillStyle = C.dark; c.fill(); } }
@@ -116,16 +106,6 @@ function streets(c, cv, rv, { x0, y0, x1, y1, span, s, sy, sw, sh, line, stroke 
   { const q = rv;
     for (const r of q) { stroke(r, r.w + (r.rank ? 1.3 : .8), c.fillStyle = r.rank ? C.curb : C.snowDeep); ease(c, r, 1.3); }
     c.lineCap = 'round'; for (const r of q) { stroke(r, r.w, c.fillStyle = r.rank ? C.road : C.lot); ease(c, r, 0); }
-  }
-  // Broad light and dark patches on the asphalt only
-  if (rv.length) {
-    const cover = document.createElement('canvas'); cover.width = sw; cover.height = sh; const g = cover.getContext('2d');
-    g.setTransform(s, 0, 0, -sy, -x0 * s, y1 * sy); g.lineJoin = g.lineCap = 'round';
-    for (const r of rv) { g.beginPath(); g.moveTo(r.p[0], r.p[1]); for (let i = 2; i < r.p.length; i += 2) g.lineTo(r.p[i], r.p[i + 1]); g.lineWidth = r.w - .2; g.stroke(); ease(g, r, -.2); }
-    g.globalCompositeOperation = 'source-in'; g.fillStyle = 'rgba(0,0,0,0)';
-    const pat = document.createElement('canvas'); pat.width = sw; pat.height = sh; const h = pat.getContext('2d'); h.setTransform(s, 0, 0, -sy, -x0 * s, y1 * sy);
-    patches(h, x0, y0, span, 13, [C.roadHi, C.roadLo], .4, 21); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(pat, 0, 0);
-    c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(cover, 0, 0); c.restore();
   }
   c.lineCap = 'butt';
   for (const r of rv) if (r.rank >= 2) {

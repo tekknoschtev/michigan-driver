@@ -74,7 +74,7 @@ Smashing things raises `heat` in `game.js` (`trouble`). When it fills, a chase s
 Fifteen are hidden. Places, hints and paints are in `DUCKS` in `town.js`, and the vehicles for finishing an area in `PRIZES`. `tools/find_spots.js` finds open ground that a car can reach. Found ducks are kept in the browser.
 
 ## Look
-The starting look is a snowy pixel-art night. Camera tilt is `GY` and `KZ` at the top of `game.js`. Colours of the ground are in `C` at the top of `ground.js`, with the seasonal ones in `sky.js`. The camera angle is a free value (`cam.a`), and quarter turns keep pixels crisp.
+The starting look is a snowy pixel-art night. Camera tilt is `GY` and `KZ` at the top of `game.js`. Colours of the ground are in `C` at the top of `ground.js`, with the seasonal ones in `sky.js`. The texture of grass, snow, water and asphalt comes from `natural` in `game.js`, which runs on the graphics card. The camera angle is a free value (`cam.a`), and quarter turns keep pixels crisp.
 Spots of street lamps are partly invented: OSM has 50 of them on this map. The pixel font is Silkscreen (OFL, in `vendor/`).
 
 ## Files
