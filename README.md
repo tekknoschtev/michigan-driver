@@ -25,6 +25,13 @@ Traffic keeps to the real roads, stops at lights and takes turns at junctions. D
 ## Building types and signs
 `use_of` in `tools/build_map.py` works out what about 1,100 buildings are (church, school, restaurant, bank, gas station and so on) from OpenStreetMap tags, the businesses inside them and, where those are missing, the name. The rest keep a general look for their size and setting. `USE` in `looks.js` sets each type's walls, windows and ground floor; `crown` in `game.js` adds steeples, domes, flags, chimneys, neon and signs. The sign pictures are drawn in `signs.js`. They show the kind of business, never a real logo. `tools/types_report.py` lists what was found.
 
+## The year
+The title screen offers a year or Free Play. A year starts on a random day at a random spot in town, on foot, with one ordinary vehicle nearby. Your own cars wait outside Alumni Memorial Chapel (`HOME` in `game.js`), and any you leave behind go back there when you sleep.
+
+`year.js` holds the calendar: twelve months of one week each, with an hour every 30 seconds, so a year is about 17 hours of play. Sunrise and sunset are Lansing's real ones for each month, and each month has its own mix of weather. Events are in the `AGENDA` list. The clock slows down for them, so each lasts at least 6 minutes. Z, or a tap on the date, opens the calendar, where you can sleep until morning, the next event or the next month.
+
+The year is saved in the browser every 10 seconds and when you leave. Free Play is the old menu: any vehicle, place, season and weather, with nothing saved but your collection. `node tools/test_year.js` checks the calendar, and `await YEAR()` from `tools/year.js` plays through it in the page.
+
 ## Things to smash and do
 `KIND` in `game.js` lists everything loose, with its size and points. `dress` places things that suit the building beside them: picnic tables by restaurants, tires by garages, hay by barns, mailboxes along residential streets. Ramps stand on verges and in large parking lots with a clear run on both sides. Gas pumps explode and set off their neighbours. Stopping under a gas station roof, or at a car wash, fast food place or cafe refills the boost. All of these positions are invented.
 
@@ -32,7 +39,7 @@ Traffic keeps to the real roads, stops at lights and takes turns at junctions. D
 `two: true` in `cars.js` marks a vehicle with a rider. Bicycles wait at the map's real bike racks and keep to the edge of smaller streets, where traffic goes round them. Motorcycles are rare in winter. A hard knock throws you off for a moment. Hitting a rider scores nothing and ends your chain; they always jump clear.
 
 ## On foot and other people
-You start on the sidewalk with your cars parked close by (`settleIn` in `game.js`). WASD walks the way you press on screen, Shift runs, Space jumps, H waves. F gets in or out, G always gets out, and getting out at speed means a tumble. A car that hits you knocks you over for a moment and that is all.
+In Free Play you start on the sidewalk with your cars parked close by (`settleIn` in `game.js`). WASD walks the way you press on screen, Shift runs, Space jumps, H waves. F gets in or out, G always gets out, and getting out at speed means a tumble. A car that hits you knocks you over for a moment and that is all.
 
 `people.js` moves everyone else along the map's real footpaths and sidewalks. They wait for a gap before crossing and dive clear of anything coming at them. Nobody is ever hurt, and scaring them only draws the police. `tools/test_people.js` drives cars straight at them to check that.
 
@@ -78,7 +85,7 @@ The starting look is a snowy pixel-art night. Camera tilt is `GY` and `KZ` at th
 Spots of street lamps are partly invented: OSM has 50 of them on this map. The pixel font is Silkscreen (OFL, in `vendor/`).
 
 ## Files
-- `game.js` renderer, collisions, camera, menus. `ground.js` paints the ground. `cars.js` specs, physics and car artwork. `looks.js` building styles. `sound.js` audio. `sky.js` time, seasons and weather. `heights.js` bridges, ramps and trenches. `traffic.js` the street network and other drivers. `people.js` pedestrians.
+- `game.js` renderer, collisions, camera, menus. `ground.js` paints the ground. `cars.js` specs, physics and car artwork. `looks.js` building styles. `sound.js` audio. `sky.js` time, seasons and weather. `heights.js` bridges, ramps and trenches. `traffic.js` the street network and other drivers. `people.js` pedestrians. `year.js` the calendar.
 - `data/main.js` and `data/s/` are generated. Don't edit it by hand.
 
 ## Missions
