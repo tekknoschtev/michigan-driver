@@ -8,7 +8,7 @@ WASD or arrows drive, Space drifts, Shift boosts, F takes the nearest vehicle (p
 
 Drifts, near misses and smashing things score points and refill the boost. Doing them back to back builds a chain that multiplies the score. Trees and buildings are solid; parked cars get shoved. The best score is kept in the browser.
 
-Traffic keeps to the real roads, stops at lights and takes turns at junctions. Dodging it scores; hitting it hard knocks a car loose until its driver recovers. There are 25 vehicle types, including a motorcycle, a sport bike, a moped and a bicycle. Picking a new starting place in the garage puts every car back and returns you to your own.
+Traffic keeps to the real roads, stops at lights and takes turns at junctions. Dodging it scores; hitting it hard knocks a car loose until its driver recovers. There are 26 vehicle types, including a motorcycle, a sport bike, a moped and a bicycle. Picking a new starting place in the garage puts every car back and returns you to your own.
 
 ## What is real and what is guessed
 - Roads, footprints, water, paths and about 4,000 individual trees come from OpenStreetMap (ODbL, credit required and shown in the garage).
@@ -30,6 +30,13 @@ Traffic keeps to the real roads, stops at lights and takes turns at junctions. D
 
 ## Two wheels
 `two: true` in `cars.js` marks a vehicle with a rider. Bicycles wait at the map's real bike racks and keep to the edge of smaller streets, where traffic goes round them. Motorcycles are rare in winter. A hard knock throws you off for a moment. Hitting a rider scores nothing and ends your chain; they always jump clear.
+
+## On foot and other people
+You start on the sidewalk with your cars parked close by (`settleIn` in `game.js`). WASD walks the way you press on screen, Shift runs, Space jumps, H waves. F gets in or out, G always gets out, and getting out at speed means a tumble. A car that hits you knocks you over for a moment and that is all.
+
+`people.js` moves everyone else along the map's real footpaths and sidewalks. They wait for a gap before crossing and dive clear of anything coming at them. Nobody is ever hurt, and scaring them only draws the police. `tools/test_people.js` drives cars straight at them to check that.
+
+The snowmobile is winter only. It is quickest off the road, and one is usually parked near where you start.
 
 ## Handling
 Real specs set each car's character, then `ARCADE` in `cars.js` exaggerates them: more push, more grip, long powered drifts and a boost. Turn those numbers down to get closer to the real cars.
@@ -60,7 +67,7 @@ The starting look is a snowy pixel-art night. Camera tilt is `GY` and `KZ` at th
 Spots of street lamps are partly invented: OSM has 50 of them on this map. The pixel font is Silkscreen (OFL, in `vendor/`).
 
 ## Files
-- `game.js` renderer, collisions, camera, menus. `ground.js` paints the ground. `cars.js` specs, physics and car artwork. `looks.js` building styles. `sound.js` audio. `sky.js` time, seasons and weather. `traffic.js` the street network and other drivers.
+- `game.js` renderer, collisions, camera, menus. `ground.js` paints the ground. `cars.js` specs, physics and car artwork. `looks.js` building styles. `sound.js` audio. `sky.js` time, seasons and weather. `traffic.js` the street network and other drivers. `people.js` pedestrians.
 - `data/main.js` and `data/s/` are generated. Don't edit it by hand.
 
 ## Missions

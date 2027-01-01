@@ -19,9 +19,9 @@
   <div id="points"><b id="score">0</b><span id="best"></span><em id="combo"></em></div>
   <div id="tank" aria-label="Boost"><i id="fuel"></i><span>Boost</span></div>
   <div id="speed"><b id="mph">0</b><span>mph</span><i id="gear">D</i><span id="ride"></span></div>
-  <div id="swap" hidden><b>F</b> Take the <span id="swapName"></span></div>
+  <div id="swap" hidden><b>F</b> <span id="swapName"></span></div>
   <div id="home" hidden><b>C</b> Call your own car</div>
-  <div id="help">WASD: drive &nbsp; Space: drift &nbsp; Shift: boost &nbsp; F: take a car &nbsp; H: horn &nbsp; J: missions &nbsp; Tab: map &nbsp; 1 2 3 4: time, season, weather, events &nbsp; Q/E: turn &nbsp; R: reset &nbsp; Esc: garage</div>
+  <div id="help">WASD: move &nbsp; Shift: run, boost &nbsp; Space: jump, drift &nbsp; F: get in or out &nbsp; H: wave, horn &nbsp; J: missions &nbsp; Tab: map &nbsp; 1 2 3 4: sky, events &nbsp; Q/E: turn &nbsp; R: reset &nbsp; Esc: garage</div>
   <div id="job" hidden><b id="jobTime"></b><span id="jobLine"></span><span id="jobGoal"></span></div>
   <div id="count" hidden></div>
   <div id="toast" role="status"></div>
@@ -48,7 +48,7 @@
     <label>Time<select id="sky-time"></select></label><label>Season<select id="sky-season"></select></label><label>Weather<select id="sky-weather"></select></label><label>In town<select id="sky-event"></select></label><label>Police<select id="sky-police"></select></label>
   </div>
   <div class="row">
-    <button id="go">Drive</button>
+    <button id="go">Start</button>
     <button id="goJobs">Missions</button>
   </div>
   <details class="found"><summary>Vehicles found: <b id="foundN"></b></summary><ul id="found"></ul></details>
@@ -66,6 +66,7 @@
 <script src="traffic.js"></script>
 <script src="sky.js"></script>
 <script src="town.js"></script>
+<script src="people.js"></script>
 <script src="missions.js"></script>
 <script src="game.js"></script>
 </body>

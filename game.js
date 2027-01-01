@@ -618,10 +618,11 @@ function stream(x, y, ms) {                           // returns true once every
   }
   for (const S of live.values()) if (S.d < viewR * .8 && (S.state === 'load' || S.state === 'build')) return false; return true;
 }
-function restock() { for (const S of live.values()) for (const o of S.all || []) if (!o.ok || o.moved) { if (o.moved) { for (const l of [things.get(cellOf(o))]) if (l) { const i = l.indexOf(o); if (i >= 0) l.splice(i, 1); } o.x = o.x0; o.y = o.y0; o.h = o.h0; o.moved = false; insert(o); } o.ok = true; o.hot = 0; } for (const o of strays.slice()) if (o.extra) takeAway(o); strays.length = loose.length = geysers.length = traffic.length = walkers.length = blasts.length = flyers.length = fuses.length = 0; mine = null; filled = false; clearExtras(); chase = null; cops.length = 0; }
+function restock() { for (const S of live.values()) for (const o of S.all || []) if (!o.ok || o.moved) { if (o.moved) { for (const l of [things.get(cellOf(o))]) if (l) { const i = l.indexOf(o); if (i >= 0) l.splice(i, 1); } o.x = o.x0; o.y = o.y0; o.h = o.h0; o.moved = false; insert(o); } o.ok = true; o.hot = 0; } for (const o of strays.slice()) if (o.extra) takeAway(o); strays.length = loose.length = geysers.length = traffic.length = walkers.length = folk.list.length = garaged.length = blasts.length = flyers.length = fuses.length = 0; mine = null; filled = false; clearExtras(); chase = null; cops.length = 0; }
 
 /* ---------- state, input ---------- */
-let carId = 'models', ownId = 'models', tint = null, near = null, mine = null, filled = false, viewR = 150; const strays = [], traffic = [], driven = new Set(OWN); try { for (const id of JSON.parse(localStorage.getItem('michigan-driver-found')) || []) if (CARS[id]) driven.add(id); } catch (e) { /* private mode */ }
+let carId = 'foot', ownId = 'models', tint = null, near = null, mine = null, filled = false, viewR = 150; const strays = [], traffic = [], driven = new Set(OWN); try { for (const id of JSON.parse(localStorage.getItem('michigan-driver-found')) || []) if (CARS[id]) driven.add(id); } catch (e) { /* private mode */ }
+let arrive = true, hopping = false;                    // arrive: you and your cars still need a place to stand
 let paint = { models: CARS.models.paints[0], crv: CARS.crv.paints[0] }, car = onRoad(START[0].b.x, START[0].b.y, 1), choice = 0;
 let focus = START[0].b, driving = false, zoom = 1, pull = 1, shake = 0, sx = 0, sy = 0, turn = 0, showLabels = true, cam = { x: START[0].b.x, y: START[0].b.y, a: 0 }, spin = .4, surf = { kind: 'road', name: '' }, sound = true, snapView = true, clock = 0;
 const keys = {}, MAP = { ArrowUp: 'gas', KeyW: 'gas', ArrowDown: 'brake', KeyS: 'brake', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', Space: 'hand', ShiftLeft: 'boost', ShiftRight: 'boost' };
@@ -639,9 +640,10 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyL') { showLabels = !showLabels; toast(showLabels ? 'Labels on' : 'Labels off'); }
   if (e.code === 'KeyR') { car = onRoad(car.x, car.y, 0); lastWheel = null; combo = 0; }
   if (e.code === 'Digit1') stepSky('time'); if (e.code === 'Digit2') stepSky('season'); if (e.code === 'Digit3') stepSky('weather'); if (e.code === 'Digit4') stepSky('event');
-  if (e.code === 'KeyF') swap();
+  if (e.code === 'KeyF') swap(); if (e.code === 'KeyG') getOut();
   if (e.code === 'KeyC') callCar();
-  if (e.code === 'KeyH') { if (kit && sound) kit.horn(hornOf(carId), .7, 0, ac.currentTime); near4(things, car.x, car.y, 32, o => { if (o.t === 'goose' && o.ok) shoo(o); }); }
+  if (e.code === 'KeyH' && onFoot()) hello();
+  if (e.code === 'KeyH') { if (kit && sound && !onFoot()) kit.horn(hornOf(carId), .7, 0, ac.currentTime); near4(things, car.x, car.y, 32, o => { if (o.t === 'goose' && o.ok) shoo(o); }); }
   if (e.code === 'KeyM') { sound = !sound; audio(); toast(sound ? 'Sound on' : 'Sound off'); }
   if (e.code === 'Equal') zoomBy(-1);
   if (e.code === 'Minus') zoomBy(1);
@@ -656,7 +658,7 @@ let toastT = 0; function toast(t, ms) { $('toast').textContent = t; $('toast').c
 
 let ac = null, kit = null;
 function audio() { if (sound && !ac && window.AudioContext) { ac = new AudioContext(); kit = SoundKit(ac); } if (ac && ac.state === 'suspended') ac.resume(); }
-const VOICE = { models: 'ev', crv: 'four', hatch: 'four', coupe: 'eight', pickup: 'eight', van: 'diesel', bus: 'diesel', plow: 'diesel', sedan: 'four', minivan: 'four', taxi: 'four', convertible: 'eight', police: 'eight', classic: 'eight', monster: 'eight', schoolbus: 'diesel', ambulance: 'diesel', icecream: 'diesel', garbage: 'diesel', tractor: 'diesel', fire: 'diesel', cruiser: 'eight', sportbike: 'sport', moped: 'moped', bicycle: 'none' };
+const VOICE = { models: 'ev', crv: 'four', hatch: 'four', coupe: 'eight', pickup: 'eight', van: 'diesel', bus: 'diesel', plow: 'diesel', sedan: 'four', minivan: 'four', taxi: 'four', convertible: 'eight', police: 'eight', classic: 'eight', monster: 'eight', schoolbus: 'diesel', ambulance: 'diesel', icecream: 'diesel', garbage: 'diesel', tractor: 'diesel', fire: 'diesel', cruiser: 'eight', sportbike: 'sport', moped: 'moped', bicycle: 'none', snowmobile: 'sport', foot: 'none' };
 const hornOf = kind => kind === 'bicycle' ? 'bell' : CARS[kind].mass > 9000 ? 'big' : kind === 'hatch' || kind === 'moped' ? 'small' : 'car';
 function hum(dt) { if (kit) kit.update({ car: VOICE[carId],  on: driving && sound, v: car.v, gas: keys.gas || keys.brake && car.v < 0 ? 1 : 0, boost: driving && boosting, slip: surf.kind === 'water' ? 0 : Math.max(0, (car.slip || 0) - 1), snow: surf.kind === 'grass', rain: air.rain, gust: Math.max(air.snow - 1, air.rain - 1, 0) }, dt, ac.currentTime); if (kit) { let q = null, l = 0; if (driving && sound && !jobsOpen && !bigMap) for (const s of sirens) { const k = s.ref === car ? .7 : loud(s); if (k > l) { l = k; q = s; } } kit.siren(l, q ? q.kind : '', q && q.ref !== car ? side(q) : 0, ac.currentTime); } }
 document.addEventListener('visibilitychange', () => { if (ac) document.hidden ? ac.suspend() : ac.resume(); });
@@ -680,7 +682,7 @@ function puff(x, y, k, r) { if (puffs.length < 320) puffs.push({ x, y, z: .3, vx
 function thump(f, len, vol) { if (kit && sound && driving) kit.thump(f, len, vol, ac.currentTime); }
 function near4(map, x, y, r, fn) { for (let i = Math.floor((x - r) / CELL); i <= Math.floor((x + r) / CELL); i++) for (let j = Math.floor((y - r) / CELL); j <= Math.floor((y + r) / CELL); j++) { const a = map.get(key(i, j)); if (a) for (const o of a.slice()) fn(o); } }
 function push(nx, ny, depth, bounce) { car.x += nx * depth; car.y += ny * depth; const vn = car.vx * nx + car.vy * ny; if (vn < 0) { car.vx -= bounce * vn * nx; car.vy -= bounce * vn * ny; } return -vn; }
-const EXT = {}; for (const id in CARS) { const w = CARS[id].width / 2 * 1.1; EXT[id] = [CARS[id].length / 2 * 1.1 - w, w]; }      // half length of the core line, and radius
+const EXT = { foot: [.01, .32] }; for (const id in CARS) { const w = CARS[id].width / 2 * 1.1; EXT[id] = [CARS[id].length / 2 * 1.1 - w, w]; }      // half length of the core line, and radius
 function gapCars(a, ka, b, kb) {                      // closest approach of two vehicles: [distance, direction from b to a]
   const [La, wa] = EXT[ka], [Lb, wb] = EXT[kb], ca = Math.cos(a.h), sa = Math.sin(a.h), cb = Math.cos(b.h), sb = Math.sin(b.h), n = Math.ceil(2 * Lb / wb) + 1; let best = [1e9, 0, 0];
   const test = (x, y, X, Y) => { const d = Math.hypot(x - X, y - Y) || .001; if (d < best[0]) best = [d, (x - X) / d, (y - Y) / d]; };
@@ -689,13 +691,14 @@ function gapCars(a, ka, b, kb) {                      // closest approach of two
 }
 function offGrid(o) { const l = things.get(cellOf(o)), i = l ? l.indexOf(o) : -1; if (i >= 0) l.splice(i, 1); return i >= 0; }
 function pull1(list, o) { const i = list.indexOf(o); if (i >= 0) list.splice(i, 1); }
-function takeAway(o) { offGrid(o); pull1(loose, o); pull1(strays, o); if (o === mine) mine = null; }
+function takeAway(o) { pull1(garaged, o); offGrid(o); pull1(loose, o); pull1(strays, o); if (o === mine) mine = null; }
 function shove(o, vx, vy, w) { offGrid(o); o.vx = vx; o.vy = vy; o.w = w; o.moved = true; if (!loose.includes(o)) loose.push(o); if (!strays.includes(o)) strays.push(o); }
 function knock(t, vx, vy, w) {                        // a hard hit takes a moving car off its path until it settles
   net.drop(t); pull1(traffic, t); const o = { t: 'car', kind: t.kind, tint: t.tint, x: t.x, y: t.y, h: t.h, ok: true, q: .5, extra: true, back: t, hot: clock + 1.5, seen: clock + 3 }; shove(o, vx, vy, w); if (CARS[o.kind].two) hopOff(t, vx, vy); return o;
 }
 const heavy = o => CARS[o.kind].mass;
 function bump(o, moving) {                            // the player against any other vehicle
+  if (onFoot()) { brush(o, moving); return; }
   const [d, nx, ny] = gapCars(car, carId, o, o.kind), speed = Math.hypot(car.vx, car.vy); if (o.grace > clock) return; if (car.air && car.z > 1.3) { if (d < 0 && !(o.over > clock)) { o.over = clock + 5; award(250, 'Jumped a ' + (CARS[o.kind].mass > 9000 ? 'truck' : 'car'), car.x, car.y, true); } return; }
   const ovx = moving ? Math.cos(o.h) * o.v : o.vx || 0, ovy = moving ? Math.sin(o.h) * o.v : o.vy || 0, rx = car.vx - ovx, ry = car.vy - ovy;
   if (d >= 0) { if (!moving) return nearMiss(o, d, speed); const rel = Math.hypot(rx, ry); if (d < 1.1 && rel > 11 && speed > 9 && !(o.seen > clock)) { o.seen = clock + 4; const facing = Math.cos(o.h - Math.atan2(car.vy, car.vx)) < -.6; award(facing ? 60 + rel : 40 + rel, facing ? 'Head-on dodge' : 'Close call', car.x, car.y, facing); whoosh(o); if (Math.random() < .5) honk(o); } return; }
@@ -727,17 +730,76 @@ function ramp(o) {                                    // up the slope, then off 
   else if (go < -1 && u > 0) { const hit = push(c, s, 0, 1.3); if (hit > 3) crash(hit, car.x, car.y); } else car.z = Math.max(0, Math.min(1.3, (u + 2.6) / 5.2 * 1.3)) * (u < 2.8 ? 1 : 0);
 }
 function fly(dt) {                                    // no steering in the air
-  car.airT += dt; car.x += car.vx * dt; car.y += car.vy * dt; car.vz -= 16 * dt; car.z += car.vz * dt; comboT = Math.max(comboT, 1); if (car.z > 0) return; const t = car.airT, v = -car.vz; car.z = car.vz = 0; car.air = false; lastWheel = null;
+  car.airT += dt; car.x += car.vx * dt; car.y += car.vy * dt; car.vz -= 16 * dt; car.z += car.vz * dt; comboT = Math.max(comboT, 1); if (car.z > 0) return; const t = car.airT, v = -car.vz; car.z = car.vz = 0; car.air = false; lastWheel = null; if (hopping) { hopping = false; thump(300, .08, .12); return; }
   jolt(Math.min(.8, v * .07)); thump(300, .3, Math.min(.5, v * .05)); for (let i = 0; i < 12; i++) puff(car.x + (Math.random() - .5) * 2, car.y + (Math.random() - .5) * 2, .2, 1); if (t > .35) award(t * 260, t > 1.1 ? 'Huge air' : t > .8 ? 'Big air' : 'Air', car.x, car.y, t > .8);
 }
 /* ---- two wheels: riders who jump clear, and falling off yourself ---- */
 const walkers = [], JACKET = [[.86, .30, .28], [.28, .50, .86], [.96, .74, .26], [.30, .66, .46], [.62, .42, .80], [.92, .93, .97]], wearing = id => JACKET[id % JACKET.length];
 function hopOff(t, vx, vy) { const a = Math.atan2(vy, vx) + (Math.random() < .5 ? 1.2 : -1.2); walkers.push({ x: t.x, y: t.y, z: .8, vx: vx * .25 + Math.cos(a) * 3.2, vy: vy * .25 + Math.sin(a) * 3.2, vz: 5, h: t.h, t: 0, ride: t, c: wearing(t.id) }); }
-function wipeout() { if (!CARS[carId].two || car.down > 0 || car.safe > clock || !driving) return; car.down = 1.3; combo = 0; driftPts = 0; car.vx *= .55; car.vy *= .55; jolt(.6); toast('Wipeout!'); }
+function wipeout() { const q = CARS[carId]; if (!q.two && !q.foot || q.sled || car.down > 0 || car.safe > clock || !driving) return; car.down = 1.3; combo = 0; driftPts = 0; car.vx *= .55; car.vy *= .55; jolt(.6); toast(q.foot ? 'Watch the traffic!' : 'Wipeout!'); }
 function walk(dt) { for (let i = walkers.length - 1; i >= 0; i--) { const p = walkers[i]; p.t += dt; if (p.z > 0 || p.vz > 0) { p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.vz -= 16 * dt; if (p.z < 0) p.z = p.vz = 0; } else p.h = Math.atan2(car.y - p.y, car.x - p.x); if (traffic.includes(p.ride) || p.t > 25 || Math.hypot(p.x - car.x, p.y - car.y) > viewR + 60) walkers.splice(i, 1); } }
-function person(x, y, z, h, c, cross) {
-  const k = .09, C = Math.cos(h), S = Math.sin(h), part = (u, v, z0, z1, w, d, l, col) => { for (let q = z0; q < z1; q += k) spr(x + C * u - S * v, y + S * u + C * v, z + q * CARZ, h, w, d, l, 0, ...col); }; spr(x, y, .07, 0, .8, .8, OFF.dot, 0, .1, .1, .16);
-  for (const s of [-1, 1]) { part(0, s * .13, 0, .8, .22, .2, OFF.sq, [.22, .25, .40]); const up = cross && s > 0 ? .25 + Math.abs(Math.sin(clock * 9)) * .3 : 0; part(up ? .2 : 0, s * .34, .8 + up, 1.35 + up, .18, .15, OFF.sq, c); } part(0, 0, .8, 1.4, .34, .52, OFF.sq, c); part(0, 0, 1.42, 1.78, .42, .42, OFF.dot, [.95, .78, .66]); part(-.03, 0, 1.62, 1.86, .46, .46, OFF.dot, c.map(v => v * .75));
+function person(x, y, z, h, c, cross, gait, amp, L) { // gait and amp swing the legs and arms; L is a look from people.js
+  const k = .09, skin = L ? L.skin : [.95, .78, .66], cold = WHITE(), hat = !L || cold ? c.map(v => v * .75) : L.hair, pants = L ? L.legs : [.22, .25, .40], sleeve = !L || cold ? c : skin, C = Math.cos(h), S = Math.sin(h), part = (u, v, z0, z1, w, d, l, col) => { for (let q = z0; q < z1; q += k) spr(x + C * u - S * v, y + S * u + C * v, z + q * CARZ, h, w, d, l, 0, ...col); }; spr(x, y, .07, 0, .8, .8, OFF.dot, 0, .1, .1, .16);
+  for (const s of [-1, 1]) { const w = amp ? Math.sin(gait + (s > 0 ? Math.PI : 0)) * amp : 0; if (w) for (let q = 0; q < .8; q += k) part(w * (1 - q / .8), s * .13, q, q + .01, .24, .2, OFF.sq, pants); else part(0, s * .13, 0, .8, .22, .2, OFF.sq, pants); const up = cross && s > 0 ? .25 + Math.abs(Math.sin(clock * 9)) * .3 : 0; if (w && !up) for (let q = .8; q < 1.35; q += k) part(-w * .8 * (1.35 - q) / .55, s * .34, q, q + .01, .2, .15, OFF.sq, q > 1.1 ? c : sleeve); else part(up ? .2 : 0, s * .34, .8 + up, 1.35 + up, .18, .15, OFF.sq, up ? sleeve : c); } part(0, 0, .8, 1.4, .34, .52, OFF.sq, c); part(0, 0, 1.42, 1.78, .42, .42, OFF.dot, skin); part(-.03, 0, 1.62, 1.86, .46, .46, OFF.dot, hat);
+}
+function lying(x, y, z, h, c, L) {                    // stretched out after a dive or a fall, head towards h
+  const C = Math.cos(h), S = Math.sin(h), put = (u, z0, z1, l, w, k, col) => { for (let q = z0; q < z1; q += .09) spr(x + C * u, y + S * u, z + q, h, l, w, k, 0, ...col); }; spr(x, y, .07, h, 1.7, .7, OFF.dot, 0, .1, .1, .16);
+  put(-.55, .05, .28, .85, .42, OFF.sq, L ? L.legs : [.22, .25, .40]); put(.1, .05, .36, .62, .56, OFF.sq, c); put(.5, .05, .2, .6, .74, OFF.sq, c.map(v => v * .85)); put(.62, .08, .44, .42, .42, OFF.dot, L ? L.skin : [.95, .78, .66]); put(.68, .2, .48, .4, .46, OFF.dot, L && !WHITE() ? L.hair : c.map(v => v * .75));
+}
+
+/* ---------- on foot ---------- */
+const garaged = [], folk = People(), YOU = { skin: [.95, .78, .66], hair: [.30, .20, .15], legs: [.20, .24, .42] }, MINE = [.96, .84, .36]; let crowdOn = false, stepT = 0, lastFoot = null;
+const onFoot = () => carId === 'foot';
+function stride(s, dt) {                              // walk the way you press, as seen on screen; Shift runs
+  const snow = surf.kind === 'grass' && WHITE(), c = CARS.foot; let a = (keys.right ? 1 : 0) - (keys.left ? 1 : 0), b = (keys.gas ? 1 : 0) - (keys.brake ? 1 : 0); const l = Math.hypot(a, b) || 1, top = s.down > 0 ? 0 : (keys.boost ? c.run : c.walk) * (surf.kind === 'water' ? .4 : snow ? .88 : 1);
+  const C = Math.cos(cam.a), S = Math.sin(cam.a), wx = (a * C - b * S) / l * top, wy = (a * S + b * C) / l * top, k = Math.min(1, dt * (s.down > 0 ? 3 : snow ? 7 : 12)); s.vx += (wx - s.vx) * k; s.vy += (wy - s.vy) * k; s.x += s.vx * dt; s.y += s.vy * dt; s.v = Math.hypot(s.vx, s.vy); s.slip = 0;
+  if (wx || wy) { const d = Math.atan2(wy, wx) - s.h, e = Math.atan2(Math.sin(d), Math.cos(d)); s.h += e * Math.min(1, dt * 14); } s.gait = (s.gait || 0) + s.v * dt * (s.v > 6 ? 2.6 : 3.3);
+}
+function hop() { if (car.air || car.down > 0 || surf.kind === 'water') return; car.air = hopping = true; car.airT = 0; car.z = .05; car.vz = 5.2; }
+function footsteps() {                                // soft steps, and prints left behind in the snow
+  if (car.air || car.v < 1 || car.down > 0) { lastFoot = null; return; } const n = Math.floor((car.gait || 0) / Math.PI); if (n === lastFoot) return; lastFoot = n; const snow = surf.kind === 'grass' && WHITE(); thump(snow ? 2600 : 700, .05, snow ? .05 : .035); if (!snow) return;
+  const c = Math.cos(car.h), s = Math.sin(car.h), e = n % 2 ? .17 : -.17, x = car.x - s * e, y = car.y + c * e, P = [[-.2, -.1], [.2, -.1], [-.2, .1], [.2, -.1], [.2, .1], [-.2, .1]], o = markN % MAXM * 18; marks.set(P.flatMap(([u, v]) => [x + c * u - s * v, y + s * u + c * v, .8]), o); gl.bindBuffer(gl.ARRAY_BUFFER, markB); gl.bufferSubData(gl.ARRAY_BUFFER, o * 4, marks, o, 18); markN++;
+}
+function brush(o, moving) {                           // you, on foot, against a vehicle: a fast one sends you tumbling, and that is all
+  if (o.grace > clock || car.air && car.z > CARS[o.kind].height) return; const [d, nx, ny] = gapCars(car, 'foot', o, o.kind); if (d >= 0) return; car.x -= nx * d; car.y -= ny * d;
+  const vx = moving ? Math.cos(o.h) * o.v : o.vx || 0, vy = moving ? Math.sin(o.h) * o.v : o.vy || 0, hit = -((car.vx - vx) * nx + (car.vy - vy) * ny), sp = Math.hypot(vx, vy); if (sp > 3.5 && hit > 3) { if (car.down > 0) return; wipeout(); if (car.down > 0) { car.vx = vx * .45 + nx * 5; car.vy = vy * .45 + ny * 5; } if (moving && !o.ref) { o.v *= .3; honk(o); } thump(500, .25, .3); } else { const n = car.vx * nx + car.vy * ny; if (n < 0) { car.vx -= n * nx; car.vy -= n * ny; } }
+}
+function wallAt(x, y) { let best = null, m = .35; for (const e of at(edges, x, y)) { const p = closest(x, y, e), d = Math.hypot(x - p[0], y - p[1]); if (d < m && d > 1e-5) { m = d; best = [(x - p[0]) / d, (y - p[1]) / d, .35 - d]; } } return best; }
+const onStreet = (x, y) => at(roadCells, x, y).some(e => { if (!e[4].rank) return false; const p = closest(x, y, e); return Math.hypot(x - p[0], y - p[1]) < e[4].w / 2 + .2; }), pathsAt = (x, y) => { const S = sectorAt(x, y); return S && S.paths || []; };
+const OOPS = ['Whoa!', 'Hey!', 'Yikes!', 'Watch it!', 'Eek!']; let oopsT = 0;
+function shout(p, text) { pops.push({ name: text + p.id, text, x: p.x, y: p.y, t: 0, big: false }); if (pops.length > 8) pops.shift(); }
+const folkEnv = { threats: [], paths: pathsAt, wall: wallAt, road: onStreet, scared(p, q) { if (q.ref !== car) return; shout(p, OOPS[p.id % OOPS.length]); thump(1400, .08, .08); trouble(.05); if (clock > oopsT) { oopsT = clock + 20; toast('Careful, people are walking here'); } } };
+function people(dt) {                                 // who is out, and what they have to watch for
+  const T = folkEnv.threats; T.length = 0; const add = (o, kind, vx, vy, ref) => T.push({ x: o.x, y: o.y, h: o.h, vx, vy, L: EXT[kind][0] + EXT[kind][1], w: EXT[kind][1], ref });
+  if (!onFoot() && !(car.z > 1.9)) add(car, carId, car.vx, car.vy, car); for (const t of traffic) add(t, t.kind, Math.cos(t.h) * t.v, Math.sin(t.h) * t.v); for (const c of cops) add(c, 'police', c.vx, c.vy); for (const o of loose) add(o, o.kind, o.vx, o.vy);
+  const l = folk.list, R = viewR + 70, want = Math.round((air.night > .5 ? 24 : 42) * (air.rain > .5 ? .55 : 1) * (on('game') ? 1.5 : 1)); for (let i = l.length - 1; i >= 0; i--) if (Math.hypot(l[i].x - car.x, l[i].y - car.y) > R + 30) l.splice(i, 1);
+  for (let i = 0; i < (crowdOn ? 1 : want) && l.length < want; i++) { const a = Math.random() * 6.283, r = Math.random() * R; folk.spawn(pathsAt(car.x + Math.cos(a) * r, car.y + Math.sin(a) * r), car.x, car.y, crowdOn ? viewR + 4 : 5, R, (x, y) => !!sectorAt(x, y) && sectorAt(x, y).state === 'live' && !odd(x, y)); } crowdOn = true;
+  folk.step(dt, folkEnv);
+  if (onFoot()) for (const p of l) { const dx = car.x - p.x, dy = car.y - p.y, d = Math.hypot(dx, dy); if (d < .6 && d > .01 && !car.air) { car.x += dx / d * (.6 - d); car.y += dy / d * (.6 - d); } }
+}
+function drawFolk(seen) {
+  for (const p of folk.list) if (sn < MAXS - 1400 && seen(p.x, p.y, 2, 4)) { if (p.state === 'dive' || p.state === 'down') lying(p.x, p.y, p.z, p.h, p.look.c, p.look); else person(p.x, p.y, p.z, p.h, p.look.c, p.state === 'mad' || p.state === 'wave', p.gait, Math.min(.34, p.v * .2), p.look); }
+}
+function hello() { car.hi = clock + 1.4; for (const p of folk.list) if (p.state === 'walk' && Math.hypot(p.x - car.x, p.y - car.y) < 11) { p.state = 'wave'; p.t = -Math.random() * .3; p.from = car; shout(p, p.id % 3 ? 'Hi!' : 'Hello!'); } }
+function getOut() {                                   // step out of the car, or bail out if it is still moving
+  if (!driving || onFoot()) return; if (riding === 'job') { toast('Finish the mission first'); return; } if (job) { toast('You need a car for this mission'); return; } if (car.air) return;
+  const q = CARS[carId], c = car, ch = Math.cos(c.h), sh = Math.sin(c.h), sp = Math.hypot(c.vx, c.vy), bike = q.two; let spot = null; for (const [u, v] of [[.3, 1], [.3, -1], [-q.length / 2 / (q.width / 2 + .9) - .9, 0]]) { const o = EXT[carId][1] + .75, x = c.x + ch * u * (v ? 1 : o) - sh * v * o, y = c.y + sh * u * (v ? 1 : o) + ch * v * o; if (!wallAt(x, y) && !odd(x, y) && clear(c.x, c.y, x, y)) { spot = [x, y, v ? Math.atan2(ch * v, -sh * v) : c.h + Math.PI]; break; } }
+  if (!spot) { toast('No room to get out here'); return; } leave(); if (sp < 7 && !bike) { c.vx = c.vy = 0; const o = loose[loose.length - 1]; if (o) { o.vx *= .3; o.vy *= .3; } } riding = 'foot'; carId = 'foot'; tint = null; car = newState(spot[0], spot[1], spot[2]); near = null; lastWheel = null; driftPts = driftT = 0; boosting = false; snapView = true; thump(300, .09, .25);
+  if (sp > 7) { car.vx = c.vx * .7; car.vy = c.vy * .7; car.down = 1.2; car.h = Math.atan2(c.vy, c.vx); jolt(.5); toast('Bail out!'); }
+}
+function roomy(x, y, r) {                             // clear ground, off the street and away from walls, trees and everything else
+  if (!offRoad(x, y, r + .2) || odd(x, y) || surface(x, y).kind === 'water') return false; for (const e of at(edges, x, y)) { const p = closest(x, y, e); if (Math.hypot(x - p[0], y - p[1]) < r + .2) return false; }
+  let ok = true; near4(trunks, x, y, 4, o => { if (Math.hypot(o.x - x, o.y - y) < o.r + r + .2) ok = false; }); near4(things, x, y, 6, o => { if (o.ok && Math.hypot(o.x - x, o.y - y) < (o.t === 'car' ? CARS[o.kind].length / 2 : KIND[o.t].r) + r) ok = false; }); return ok;
+}
+function park(kind, t, x, y, h, yours) { const o = { t: 'car', kind, tint: t, x, y, h, ok: true, q: .5, extra: true, hot: 0, own: !!yours, seen: 0 }; insert(o); strays.push(o); if (yours) garaged.push(o); return o; }
+function settleIn() {                                 // you on the sidewalk, and your own cars parked close by
+  arrive = false; const a = car, c = Math.cos(a.h), s = Math.sin(a.h), spots = []; for (let u = -48; u <= 48; u += 3) for (let v = -24; v <= 24; v += 1) if (Math.abs(v) > 2) spots.push([a.x + c * u - s * v, a.y + s * u + c * v, Math.hypot(u, v)]); spots.sort((p, q) => p[2] - q[2]);
+  const plain = (x, y) => { for (let d = 2; d < 19; d += 2.5) if (odd(x + Math.sin(cam.a) * d, y - Math.cos(cam.a) * d)) return false; return true; };      // not hidden behind a building
+  const me = spots.find(p => roomy(p[0], p[1], .5) && plain(p[0], p[1])) || spots.find(p => roomy(p[0], p[1], .5)) || [a.x - s * 3, a.y + c * 3], used = [[me[0], me[1], 2.6]], cast = [ownId, ...OWN.filter(k => k !== ownId)].map(k => [k, rgb01(paint[k]), true]); if (WHITE()) cast.push(['snowmobile', tintFor('snowmobile'), false]);
+  spots.sort((p, q) => Math.hypot(p[0] - me[0], p[1] - me[1]) - Math.hypot(q[0] - me[0], q[1] - me[1])); let first = null;
+  for (const [kind, t, yours] of cast) { const l = CARS[kind].length / 2 - .6, w = CARS[kind].width / 2 + .35, fits = p => used.every(o => Math.hypot(o[0] - p[0], o[1] - p[1]) > o[2] + (Math.abs((o[0] - p[0]) * c + (o[1] - p[1]) * s) > 3 ? 2.9 : 1.6)) && [-l, 0, l].every(u => roomy(p[0] + c * u, p[1] + s * u, w)), p = spots.find(p => fits(p) && plain(p[0], p[1])) || spots.find(fits); if (!p && !yours) continue;
+    const q = p || [a.x + c * 8 * (first ? -1 : 1), a.y + s * 8 * (first ? -1 : 1)], o = park(kind, t, q[0], q[1], a.h, yours); used.push([q[0], q[1], 2.9]); if (!first) { first = o; mine = o; } }
+  riding = 'foot'; carId = 'foot'; tint = null; car = newState(me[0], me[1], first ? Math.atan2(first.y - me[1], first.x - me[0]) : a.h); cam.x = car.x; cam.y = car.y; snapView = true; crowdOn = false; folk.list.length = 0; toast('Walk up to a car and press F to drive', 4200);
 }
 function rider(kind, x, y, h, lean, up, c, v, id) {   // someone in the saddle: legs, back, arms and a helmet, leaning with the bike
   const q = CARS[kind], k = .09, C = Math.cos(h), S = Math.sin(h), st = q.seat, r = q.reach, pedal = kind === 'bicycle' ? clock * Math.min(14, Math.abs(v) * 1.5) + id : 0;
@@ -747,12 +809,12 @@ function rider(kind, x, y, h, lean, up, c, v, id) {   // someone in the saddle: 
   part(hu, 0, st + .5, st + .86, .46, .44, OFF.dot, c[2] > .9 ? [.88, .28, .28] : [.92, .94, 1]); part(hu + .12, 0, st + .58, st + .72, .28, .36, OFF.sq, kind === 'bicycle' ? [.95, .78, .66] : [.10, .11, .16]);
 }
 const STOPS = { canopy: ['Stop here to fill up', 'Filled up'], wash: ['Stop here for a wash', 'Squeaky clean'], fast: ['Stop here for a snack', 'Order up'], cafe: ['Stop here for a coffee', 'Coffee to go'] };
-function places(dt) { walk(dt);
+function places(dt) { walk(dt); people(dt);
   for (let i = fuses.length - 1; i >= 0; i--) if ((fuses[i].t -= dt) < 0) { const o = fuses.splice(i, 1)[0].o; if (o.ok) { o.ok = false; explode(o.x, o.y); award(300, 'Chain reaction', o.x, o.y, true); } }
   for (let i = blasts.length - 1; i >= 0; i--) if ((blasts[i].t += dt) > 9) blasts.splice(i, 1);
   for (let i = flyers.length - 1; i >= 0; i--) { const g = flyers[i]; g.t += dt; g.x += Math.cos(g.h) * g.v * dt; g.y += Math.sin(g.h) * g.v * dt; g.z += dt * (3.4 - g.t * .3); if (g.t > 6) flyers.splice(i, 1); }
   const speed = Math.hypot(car.vx, car.vy); stopHint = ''; if (speed > 14 || car.air) { stopT = 0; return; } let at = null;
-  for (const b of buildings) { const q = STOPS[b.u]; if (!q || b.visit > clock || Math.abs(b.x - car.x) + Math.abs(b.y - car.y) > b.rad * 1.5 + 14) continue; let d = inside(b.r, car.x, car.y) ? 0 : 99; if (d) segs(b.r[0], true, (x, y, p, r) => { const c = closest(car.x, car.y, [x, y, p, r]); d = Math.min(d, Math.hypot(c[0] - car.x, c[1] - car.y)); }); if (d < 9) { stopHint = q[0]; if (d < 6.5) at = b; } }
+  for (const b of buildings) { const q = STOPS[b.u]; if (!q || onFoot() && (b.u === 'canopy' || b.u === 'wash') || b.visit > clock || Math.abs(b.x - car.x) + Math.abs(b.y - car.y) > b.rad * 1.5 + 14) continue; let d = inside(b.r, car.x, car.y) ? 0 : 99; if (d) segs(b.r[0], true, (x, y, p, r) => { const c = closest(car.x, car.y, [x, y, p, r]); d = Math.min(d, Math.hypot(c[0] - car.x, c[1] - car.y)); }); if (d < 9) { stopHint = q[0]; if (d < 6.5) at = b; } }
   if (!at || speed > 1.5) { stopT = 0; return; } if ((stopT += dt) < .7) return; stopT = 0; at.visit = clock + 60; boost = 1; award(80, STOPS[at.u][1], car.x, car.y, true); chime(523, 784); if (at.u === 'wash') for (let i = 0; i < 60; i++) bits.push({ x: car.x + (Math.random() - .5) * 4, y: car.y + (Math.random() - .5) * 4, z: 1 + Math.random() * 2, vx: (Math.random() - .5) * 4, vy: (Math.random() - .5) * 4, vz: 3 + Math.random() * 5, c: i % 2 ? [.9, .97, 1] : [.6, .85, 1], s: .3, t: 0 });
 }
 function drawPlaces(seen, st) {
@@ -760,7 +822,7 @@ function drawPlaces(seen, st) {
     if (b.t < .7) { const k = b.t / .7, R = 3 + k * 7; for (let z = 0; z < R * .9; z += st * 2) { const w = 2 * Math.sqrt(Math.max(0, R * R - z * z)) * (1 - k * .25); spr(b.x, b.y, z + k * 3, z + b.t * 6, w, w, OFF.blob, 1, 1, .92 - k * .5 - z * .03, .55 - k * .45); } }
     const f = Math.max(0, 1 - b.t / 9); for (let i = 0; i < 5; i++) { const a = i * 1.26, x = b.x + Math.cos(a) * 1.1, y = b.y + Math.sin(a) * 1.1, H = (1.3 + Math.sin(clock * 13 + i * 2) * .5) * f; for (let z = .1; z < H; z += st) spr(x, y, z, z * 3 + clock * 5, .9 * (1 - z / H * .8), .9 * (1 - z / H * .8), OFF.blob, 1, 1, .75 - z / H * .4, .25); } lamp(b.x, b.y, 0, 0, b.t < .7 ? 34 : 14, (b.t < .7 ? 2 : .9) * f, (b.t < .7 ? 1.2 : .45) * f, .25 * f);
   }
-  for (const p of walkers) if (seen(p.x, p.y, 2, 4)) person(p.x, p.y, p.z, p.h, p.c, p.z <= 0);
+  drawFolk(seen); for (const p of walkers) if (seen(p.x, p.y, 2, 4)) person(p.x, p.y, p.z, p.h, p.c, p.z <= 0);
   for (const g of flyers) if (seen(g.x, g.y, 3, g.z + 2)) { const w = .25 + Math.abs(Math.sin(g.t * 11)) * 1.1, c = Math.cos(g.h), s = Math.sin(g.h); spr(g.x, g.y, .07, g.h, .7, .4, OFF.dot, 0, .1, .1, .16); for (let z = 0; z < .28; z += st) spr(g.x, g.y, g.z + z, g.h, .95, .4, OFF.dot, 0, .50, .42, .36); spr(g.x, g.y, g.z + .25, g.h, .4, w * 1.6, OFF.sq, 0, .40, .33, .29); spr(g.x + c * .6, g.y + s * .6, g.z + .2, g.h, .6, .14, OFF.sq, 0, .1, .1, .12); }
 }
 
@@ -772,34 +834,35 @@ function drive(dt) {
   const busy = crowd(); if (traffic.length > busy) for (const t of traffic.slice()) if (traffic.length > busy && Math.hypot(t.x - car.x, t.y - car.y) > viewR + 24) { net.drop(t); pull1(traffic, t); }
   for (let i = 0; i < (filled ? 1 : busy) && traffic.length < busy; i++) { const mix = tableFor('street', car.x, car.y), snowed = on('snow'); if (snowed) { for (const k of ['bus', 'schoolbus', 'garbage', 'taxi']) delete mix[k]; mix.plow = 260; } for (const o of traffic) if (FLEET[o.kind].tier > 1 && !(snowed && o.kind === 'plow' && traffic.filter(q => q.kind === 'plow').length < 3)) delete mix[o.kind]; const kind = pickKind(Math.random(), mix), t = net.spawn(kind, car.x, car.y, lo, hi, clear); if (t) { t.tint = tintFor(kind); t.siren = wails(kind, t.id); if (on('game') && Math.hypot(t.x + 316, t.y - 186) < 1400 && !t.siren) { t.pace *= .85; if (FLEET[kind].tier < 1 && Math.random() < .6) t.tint = Math.random() < .55 ? [.13, .42, .28] : [1, 1, 1]; } traffic.push(t); } } filled = true;
   for (const t of traffic.slice()) if (Math.hypot(t.x - car.x, t.y - car.y) > viewR + 230) { net.drop(t); pull1(traffic, t); }
-  const ob = (o, kind, v, t) => ({ x: o.x, y: o.y, h: o.h, v, L: EXT[kind][0], w: EXT[kind][1] / 1.1, ref: o, t }), obs = traffic.map(t => ob(t, t.kind, t.v, t)); obs.push(ob(car, carId, car.v)); for (const o of strays) if (o.ok) obs.push(ob(o, o.kind, 0));
+  const ob = (o, kind, v, t) => ({ x: o.x, y: o.y, h: o.h, v, L: EXT[kind][0], w: EXT[kind][1] / 1.1, ref: o, t }), obs = traffic.map(t => ob(t, t.kind, t.v, t)); obs.push(ob(car, carId, onFoot() ? 0 : car.v)); for (const p of folk.list) if (onStreet(p.x, p.y)) obs.push({ x: p.x, y: p.y, h: p.h, v: 0, L: .05, w: .35, ref: p }); for (const o of strays) if (o.ok) obs.push(ob(o, o.kind, 0));
   sirens = traffic.filter(t => t.siren).map(t => ({ x: t.x, y: t.y, h: t.h, v: t.v, ref: t, kind: t.kind })); if (BEACON[carId]) sirens.push({ x: car.x, y: car.y, h: car.h, v: car.v, ref: car, kind: carId }); for (const c of cops) { sirens.push({ x: c.x, y: c.y, h: c.h, v: Math.max(4, c.v), ref: c, kind: 'police' }); obs.push(ob(c, 'police', c.v)); }
   for (const t of traffic) t.h0 = t.h; for (const t of net.step(traffic, dt, clock, obs, honk, sirens)) { net.drop(t); pull1(traffic, t); } for (const t of traffic) if (CARS[t.kind].two) { const w = Math.atan2(Math.sin(t.h - t.h0), Math.cos(t.h - t.h0)) / Math.max(dt, .001); t.tilt = (t.tilt || 0) + (Math.max(-.45, Math.min(.45, -w * t.v * .07)) - (t.tilt || 0)) * Math.min(1, dt * 6); }
   for (const o of strays.slice()) {                   // shaken drivers pull themselves together and carry on
-    if (!o.extra || o === mine) continue; const far = Math.hypot(o.x - car.x, o.y - car.y); if (far > viewR + 230) { takeAway(o); continue; }
+    if (!o.extra || o === mine || o.own) continue; const far = Math.hypot(o.x - car.x, o.y - car.y); if (far > viewR + 230) { takeAway(o); continue; }
     if (o.back && !loose.includes(o) && clock > (o.rest || 0) + 2.5 && far > 5) { const t = o.back; o.back = null; if (net.rejoin(t, o.x, o.y, o.h)) { takeAway(o); t.honkT = clock + 1; traffic.push(t); } }
   }
 }
 function findRide() {                                 // the closest vehicle within reach
-  near = null; let best = 3.4; const look = (o, moving) => { if (!o.ok && !moving || o.grace > clock || Math.abs(o.x - car.x) + Math.abs(o.y - car.y) > 26) return; const d = gapCars(car, carId, o, o.kind)[0]; if (d < best) { best = d; near = o; } };
+  near = null; let best = onFoot() ? 2.4 : 3.4; const look = (o, moving) => { if (!o.ok && !moving || o.grace > clock || Math.abs(o.x - car.x) + Math.abs(o.y - car.y) > 26) return; const d = gapCars(car, carId, o, o.kind)[0]; if (d < best) { best = d; near = o; } };
   near4(things, car.x, car.y, 13, o => { if (o.t === 'car') look(o); }); for (const o of loose) look(o); for (const t of traffic) look(t, true);
 }
 const rgb01 = p => hex(p).map(v => v / 255);
 function leave() {                                    // the car you step out of stays in the world
-  const o = { t: 'car', kind: carId, tint, x: car.x, y: car.y, h: car.h, ok: true, q: .5, extra: true, hot: 0, grace: clock + 1, seen: clock + 3 }; shove(o, car.vx * .9, car.vy * .9, 0); o.moved = false; if (riding === 'own') mine = o;
+  const o = { t: 'car', kind: carId, tint, x: car.x, y: car.y, h: car.h, ok: true, q: .5, extra: true, hot: 0, grace: clock + 1, seen: clock + 3 }; shove(o, car.vx * .9, car.vy * .9, 0); o.moved = false; if (riding === 'own') { mine = o; o.own = true; garaged.push(o); }
 }
-let riding = 'own';
-function enter(kind, t, x, y, h, vx, vy) { carId = kind; tint = t; car = newState(x, y, h); car.vx = vx; car.vy = vy; car.v = vx * Math.cos(h) + vy * Math.sin(h); lastWheel = null; driftPts = driftT = 0; near = null; jolt(.3); thump(420, .16, .3); for (let i = 0; i < 8; i++) puff(x, y, .1, .9); }
+let riding = 'foot';
+function enter(kind, t, x, y, h, vx, vy) { arrive = false; if (onFoot() !== (kind === 'foot')) snapView = true; carId = kind; tint = t; car = newState(x, y, h); car.vx = vx; car.vy = vy; car.v = vx * Math.cos(h) + vy * Math.sin(h); lastWheel = null; driftPts = driftT = 0; near = null; jolt(.3); thump(420, .16, .3); for (let i = 0; i < 8; i++) puff(x, y, .1, .9); }
+function driverOut(o) { const s = Math.sin(o.h), c = Math.cos(o.h), w = EXT[o.kind][1] + .8, x = o.x - s * w, y = o.y + c * w, l = pathsAt(x, y); if (wallAt(x, y) || !l.length) return; const p = folk.make(x, y, l[0].p, 0, 1); let best = 1e9; for (const q of l) for (let i = 0; i < q.p.length / 2; i++) { const d = Math.hypot(q.p[i * 2] - x, q.p[i * 2 + 1] - y); if (d < best) { best = d; p.line = q.p; p.i = i; } } p.state = 'mad'; p.from = car; p.h = o.h; shout(p, 'My car!'); }
 function swap() {
-  if (!driving) return; if (riding === 'job') { toast('Finish the mission first'); return; } findRide(); const o = near; if (!o) { toast('Get next to a car, then press F'); return; }
-  const moving = traffic.includes(o), home = o === mine, vx = moving ? Math.cos(o.h) * o.v : loose.includes(o) ? o.vx : 0, vy = moving ? Math.sin(o.h) * o.v : loose.includes(o) ? o.vy : 0; leave();
-  if (moving) { net.drop(o); pull1(traffic, o); if (CARS[o.kind].two) hopOff(o, 0, 0); } else if (o.extra) takeAway(o); else { if (loose.includes(o)) { pull1(loose, o); insert(o); } pull1(strays, o); o.ok = false; }
-  riding = home ? 'own' : 'found'; enter(o.kind, o.tint, o.x, o.y, o.h, vx, vy); if (chase && chase.hide > .3) { escaped('Switched cars. Clean getaway!'); return; }
+  if (!driving) return; if (riding === 'job') { toast('Finish the mission first'); return; } if (car.down > 0) return; findRide(); const o = near; if (!o) { if (onFoot()) toast('Get next to a car, then press F'); else getOut(); return; }
+  const moving = traffic.includes(o), home = o === mine || !!o.own, vx = moving ? Math.cos(o.h) * o.v : loose.includes(o) ? o.vx : 0, vy = moving ? Math.sin(o.h) * o.v : loose.includes(o) ? o.vy : 0; if (!onFoot()) leave();
+  if (moving) { net.drop(o); pull1(traffic, o); if (CARS[o.kind].two) hopOff(o, 0, 0); else driverOut(o); } else if (o.extra) takeAway(o); else { if (loose.includes(o)) { pull1(loose, o); insert(o); } pull1(strays, o); o.ok = false; }
+  riding = home ? 'own' : 'found'; if (home) ownId = o.kind; enter(o.kind, o.tint, o.x, o.y, o.h, vx, vy); if (chase && chase.hide > .3) { escaped('Switched cars. Clean getaway!'); return; }
   if (home) toast('Back in your ' + CARS[ownId].name); else { const fresh = !driven.has(o.kind); driven.add(o.kind); const tier = FLEET[o.kind].tier; toast(CARS[o.kind].name + (fresh ? ', ' + TIERS[tier].toLowerCase() + '. ' + driven.size + ' of ' + Object.keys(CARS).length + ' found' : '')); if (fresh) { try { localStorage.setItem('michigan-driver-found', JSON.stringify([...driven])); } catch (e) { /* private mode */ } } if (fresh) award(CASH[tier], tier > 1 ? TIERS[tier] + ' find' : 'New ride', car.x, car.y, true); else if (BEACON[carId]) toast('Lights and siren on. Traffic will pull over.'); }
 }
 function callCar() {                                  // your own car, wherever you are
   if (!driving) return; if (chase) { toast('Not with the police behind you'); return; } if (riding === 'job') { toast('Finish the mission first'); return; } if (riding === 'own') { toast('You are already in your own car'); return; }
-  if (mine) takeAway(mine); const c = car; riding = 'own'; enter(ownId, rgb01(paint[ownId]), c.x, c.y, c.h, c.vx, c.vy); toast('Back in your ' + CARS[ownId].name);
+  for (const o of garaged.slice()) if (o.kind === ownId) takeAway(o); const c = car; riding = 'own'; enter(ownId, rgb01(paint[ownId]), c.x, c.y, c.h, c.vx, c.vy); toast('Back in your ' + CARS[ownId].name);
 }
 function hits() {
   const q = CARS[carId], [hl, hw] = EXT[carId], ch = Math.cos(car.h), sh = Math.sin(car.h), speed = Math.hypot(car.vx, car.vy);
@@ -810,7 +873,7 @@ function hits() {
     if (o.t === 'car') { bump(o); return; } if (o.t === 'ramp') { ramp(o); return; } if (o.t === 'goose') { if (Math.hypot(o.x - car.x, o.y - car.y) < 5 + speed * .3) shoo(o); return; } if ((car.z || 0) > K.h) return;
     const [d, nx, ny] = gap(o.x, o.y);
     if (d < hw + K.r) {
-      if (speed < 2.2) { push(nx, ny, hw + K.r - d, 1); return; }
+      if (onFoot() ? K.cost > .02 || speed < 6 : speed < 2.2) { push(nx, ny, hw + K.r - d, 1); return; }
       o.ok = false; trouble(o.t === 'lamp' || o.t === 'tent' ? .05 : .015); const k = 1 - K.cost * q.plow * (boosting ? .3 : 1); car.vx *= k; car.vy *= k; burst(o, K, speed); jolt(.05 + K.cost * 3);
       thump(o.t === 'bank' || o.t === 'bush' ? 700 : o.t === 'snowman' ? 900 : 2400, .18, .22);
       if (o.t === 'hydrant') geysers.push({ x: o.x, y: o.y, t: 14 });
@@ -821,7 +884,7 @@ function hits() {
   if (!car.air) for (const c of cops.slice()) ram(c);
   near4(trunks, car.x, car.y, 9, o => {
     const [d, nx, ny] = gap(o.x, o.y);
-    if (d < hw + o.r) { const hit = push(nx, ny, hw + o.r - d, 1.2); o.seen = clock + 3; if (hit > 3) crash(hit, o.x, o.y); }
+    if (d < hw + o.r) { const hit = push(nx, ny, hw + o.r - d, 1.2); o.seen = clock + 3; if (hit > 3 && !onFoot()) crash(hit, o.x, o.y); }
     else nearMiss(o, d - hw - o.r, speed);
   });
 }
@@ -852,16 +915,16 @@ function scoring(dt) {
   else if (driftPts) { if (driftT > .45) award(driftPts, driftT > 2.5 ? 'Huge drift' : driftT > 1.2 ? 'Great drift' : 'Drift', car.x, car.y, driftT > 1.2); driftPts = driftT = 0; }
   if (comboT > 0 && (comboT -= dt) <= 0) combo = 0;
   if (boost < .01) spent = true; else if (!keys.boost || boost > .3) spent = false;      // an empty boost stays off until it is let go or partly refilled; otherwise it sputters on and off
-  boosting = keys.boost && !spent && surf.kind !== 'water'; if (boosting) { boost = Math.max(0, boost - dt * .34); } else boost = Math.min(1, boost + dt * .035);
+  boosting = keys.boost && !onFoot() && !spent && surf.kind !== 'water'; if (boosting) { boost = Math.max(0, boost - dt * .34); } else boost = Math.min(1, boost + dt * .035);
 }
 
 /* ---------- tyre marks and smoke ---------- */
 function tracks(inp, dt) {
-  const q = CARS[carId], S = SHAPE[carId], ch = Math.cos(car.h), sh = Math.sin(car.h), v = Math.abs(car.v), snow = surf.kind === 'grass';
+  if (onFoot()) { lastWheel = null; skidding = false; footsteps(); return; } const q = CARS[carId], S = SHAPE[carId], ch = Math.cos(car.h), sh = Math.sin(car.h), v = Math.abs(car.v), snow = surf.kind === 'grass';
   if (car.air) { lastWheel = null; skidding = false; return; } const launch = inp.gas && v > .2 && v < (carId === 'models' ? 7 : 3.5);
   skidding = surf.kind !== 'water' && (car.slip > 1.9 || boosting && v < 20 || inp.hand && v > 3 || inp.brake && car.v > 9 || launch);
   const spray = snow && v > 7;
-  puffT += dt; const now = [-1, 1].map(s => { const fx = (S.axles[1] === undefined ? -.3 : S.axles[1]) * q.length * SHAPE[carId].scale, fy = q.two ? 0 : s * (q.width / 2 - .16) * SHAPE[carId].scale; return [car.x + ch * fx - sh * fy, car.y + sh * fx + ch * fy]; });
+  puffT += dt; const now = [-1, 1].map(s => { const fx = (S.axles[1] === undefined ? -.3 : S.axles[1]) * q.length * SHAPE[carId].scale, fy = q.sled ? s * .55 : q.two ? 0 : s * (q.width / 2 - .16) * SHAPE[carId].scale; return [car.x + ch * fx - sh * fy, car.y + sh * fx + ch * fy]; });
   if ((skidding || spray) && puffT > (skidding ? .022 : .035)) { puffT = 0; for (const w of now) puff(w[0], w[1], .22, spray ? .55 + v * .025 : .8); }
   if ((skidding || snow) && v > .4) {
     if (lastWheel) { if (Math.hypot(now[0][0] - lastWheel[0][0], now[0][1] - lastWheel[0][1]) < .35) return;
@@ -896,7 +959,7 @@ function card(id) { const c = CARS[id], prize = Object.values(PRIZES).find(p => 
     <dl><dt>Power</dt><dd>${c.hp} hp</dd><dt>0–60</dt><dd>${c.zeroSixty.toFixed(1)} s</dd><dt>Weight</dt><dd>${Math.round(c.mass * 2.20462).toLocaleString('en-US')} lb</dd>${c.trim ? `<dt>Trim</dt><dd>${c.trim}</dd>` : ''}</dl>
     <div class="paints"></div>`;
   $('cars').append(d); swatches(id); makePreview(id);
-  d.onclick = e => { const p = e.target.dataset && e.target.dataset.p; if (p) { paint[id] = p; makePreview(id); } if (id !== carId || riding !== 'own') { if (mine) takeAway(mine); riding = 'own'; const v = car; carId = id; car = newState(v.x, v.y, v.h); } ownId = id; tint = rgb01(paint[id]); mark(); };
+  d.onclick = e => { const p = e.target.dataset && e.target.dataset.p; if (p) { paint[id] = p; makePreview(id); } if (onFoot()) for (const o of garaged) { if (o.kind === id) { o.tint = rgb01(paint[id]); mine = o; } } else if (id !== carId || riding !== 'own') { if (mine) takeAway(mine); riding = 'own'; const v = car; carId = id; car = newState(v.x, v.y, v.h); } ownId = id; if (!onFoot()) tint = rgb01(paint[id]); mark(); };
   d.onkeydown = e => { if (e.target === d && (e.code === 'Enter' || e.code === 'Space')) { e.preventDefault(); d.click(); } };
 }
 function prizes() { for (const g in PRIZES) { const id = PRIZES[g][0]; if (!rides.includes(id) && DUCKS.every(d => g !== 'all' && d.g !== g || ducks.has(d.id))) { rides.push(id); card(id); } } }
@@ -906,7 +969,7 @@ for (const g of new Set(START.map(s => s.group))) { const el = document.createEl
 function place(i) { car = onRoad(START[i].b.x, START[i].b.y, START[i].lane); choice = i; focus = START[i].b; cam.x = driving ? car.x : focus.x; cam.y = driving ? car.y : focus.y; snapView = true; lastWheel = null; }
 let moved = false; $('start').onchange = e => { place(+e.target.value); moved = true; };
 function garage(open) { if (open && job) endJob(); if (open && chase) endChase(); if (open) showFound(); driving = !open; if (open) focus = null; else { cam.x = car.x; cam.y = car.y; cam.lx = cam.ly = 0; shake = 0; pull = 1; }   // cut straight to the car
-  $('garage').hidden = !open; $('hud').hidden = open; if (!open && moved) { restock(); riding = 'own'; carId = ownId; tint = rgb01(paint[ownId]); score = combo = driftPts = 0; boost = .6; moved = false; } for (const k in keys) keys[k] = false; snapView = true; if (!open) document.activeElement.blur(); }
+  $('garage').hidden = !open; $('hud').hidden = open; if (!open && moved) { restock(); riding = 'foot'; carId = 'foot'; tint = null; arrive = true; score = combo = driftPts = 0; boost = .6; moved = false; } for (const k in keys) keys[k] = false; snapView = true; if (!open) document.activeElement.blur(); }
 $('go').onclick = () => { garage(false); audio(); };
 
 /* ---------- time, seasons and weather ---------- */
@@ -1002,7 +1065,7 @@ function copStep(c, dt, speed) {
   return d;
 }
 function ram(c) {                                     // you and a police car, whoever hits whom
-  const [d, nx, ny] = gapCars(car, carId, c, 'police'); if (d >= 0) return; const hit = -((car.vx - c.vx) * nx + (car.vy - c.vy) * ny), mine = CARS[carId].mass * (boosting ? 1.8 : 1), m = CARS.police.mass / (CARS.police.mass + mine); car.x -= nx * d * m; car.y -= ny * d * m; c.x += nx * d * (1 - m); c.y += ny * d * (1 - m); if (hit <= 0) return;
+  if (onFoot()) { brush({ kind: 'police', x: c.x, y: c.y, h: c.h, v: c.v, ref: c }, true); return; } const [d, nx, ny] = gapCars(car, carId, c, 'police'); if (d >= 0) return; const hit = -((car.vx - c.vx) * nx + (car.vy - c.vy) * ny), mine = CARS[carId].mass * (boosting ? 1.8 : 1), m = CARS.police.mass / (CARS.police.mass + mine); car.x -= nx * d * m; car.y -= ny * d * m; c.x += nx * d * (1 - m); c.y += ny * d * (1 - m); if (hit <= 0) return;
   const push = -(car.vx * nx + car.vy * ny); car.vx += nx * hit * 1.15 * m; car.vy += ny * hit * 1.15 * m; c.vx -= nx * hit * 1.15 * (1 - m); c.vy -= ny * hit * 1.15 * (1 - m); if (hit > 3) { jolt(hit * .03); thump(420, .3, Math.min(.5, hit * .025)); }
   if (chase && hit > 8.5 && push > hit * .55) { pull1(cops, c); const o = { t: 'car', kind: 'police', tint: c.tint, x: c.x, y: c.y, h: c.h, ok: true, q: .5, extra: true, hot: clock + 1.5, seen: clock + 3 }; shove(o, c.vx, c.vy, (Math.random() - .5) * hit * .3); burst(o, KIND.car, hit); chase.down++; chase.next = Math.min(chase.next, 4); award(250, 'Police car down', c.x, c.y, true); }
 }
@@ -1162,7 +1225,7 @@ const B = M.bounds, MS = .25, mini = document.createElement('canvas');
 function drawMini() {
   const cv = $('map'), c = cv.getContext('2d'), n = cv.width; c.imageSmoothingEnabled = false; c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = '#4a5578'; c.fillRect(0, 0, n, n);
   c.translate(n / 2, n / 2); c.rotate(cam.a); c.drawImage(mini, Math.round(-(car.x - B[0]) * MS), Math.round(-(B[3] - car.y) * MS));
-  const dot = (o, col, r) => { const x = (o.x - car.x) * MS, y = -(o.y - car.y) * MS; c.fillStyle = col; c.fillRect(Math.round(x) - r, Math.round(y) - r, r * 2, r * 2); }; for (const t of traffic) dot(t, '#141628', 1.5); for (const c of cops) { dot(c, '#ffffff', 4); dot(c, Math.floor(clock * 4 + c.n) % 2 ? '#ff3a44' : '#3a6aff', 3); } if (job) { const X = x => (x - car.x) * MS, Y = y => -(y - car.y) * MS; if (job.path) { c.strokeStyle = '#ffd84a'; c.lineWidth = 2.5; c.beginPath(); job.path.pts.forEach((p, i) => { if (i < job.pi - 1 || i > job.pi + 120) return; c.lineTo(X(p[0]), Y(p[1])); }); c.stroke(); } if (job.snow) for (const q of job.snow) if (!q.gone && Math.abs(q.x - car.x) + Math.abs(q.y - car.y) < 400) dot(q, '#ffffff', 1); if (job.target) { const q = job.target, d = Math.hypot(q.x - car.x, q.y - car.y), k = Math.min(1, 168 / d); dot({ x: car.x + (q.x - car.x) * k, y: car.y + (q.y - car.y) * k }, '#141628', 4.5); dot({ x: car.x + (q.x - car.x) * k, y: car.y + (q.y - car.y) * k }, '#ffd84a', 3.5); } } if (ev && ev.E.at && !job) { const q = { x: ev.E.at[0], y: ev.E.at[1] }, k = Math.min(1, 172 / Math.hypot(q.x - car.x, q.y - car.y)), p = { x: car.x + (q.x - car.x) * k, y: car.y + (q.y - car.y) * k }; dot(p, '#141628', 5); dot(p, Math.floor(clock * 2) % 2 ? '#7fe8a0' : '#d8ffe4', 4); } if (mine) { dot(mine, '#141628', 4); dot(mine, '#ff6a7a', 3); }
+  const dot = (o, col, r) => { const x = (o.x - car.x) * MS, y = -(o.y - car.y) * MS; c.fillStyle = col; c.fillRect(Math.round(x) - r, Math.round(y) - r, r * 2, r * 2); }; for (const t of traffic) dot(t, '#141628', 1.5); for (const c of cops) { dot(c, '#ffffff', 4); dot(c, Math.floor(clock * 4 + c.n) % 2 ? '#ff3a44' : '#3a6aff', 3); } for (const o of garaged) dot(o, '#ffd070', 2.5); if (job) { const X = x => (x - car.x) * MS, Y = y => -(y - car.y) * MS; if (job.path) { c.strokeStyle = '#ffd84a'; c.lineWidth = 2.5; c.beginPath(); job.path.pts.forEach((p, i) => { if (i < job.pi - 1 || i > job.pi + 120) return; c.lineTo(X(p[0]), Y(p[1])); }); c.stroke(); } if (job.snow) for (const q of job.snow) if (!q.gone && Math.abs(q.x - car.x) + Math.abs(q.y - car.y) < 400) dot(q, '#ffffff', 1); if (job.target) { const q = job.target, d = Math.hypot(q.x - car.x, q.y - car.y), k = Math.min(1, 168 / d); dot({ x: car.x + (q.x - car.x) * k, y: car.y + (q.y - car.y) * k }, '#141628', 4.5); dot({ x: car.x + (q.x - car.x) * k, y: car.y + (q.y - car.y) * k }, '#ffd84a', 3.5); } } if (ev && ev.E.at && !job) { const q = { x: ev.E.at[0], y: ev.E.at[1] }, k = Math.min(1, 172 / Math.hypot(q.x - car.x, q.y - car.y)), p = { x: car.x + (q.x - car.x) * k, y: car.y + (q.y - car.y) * k }; dot(p, '#141628', 5); dot(p, Math.floor(clock * 2) % 2 ? '#7fe8a0' : '#d8ffe4', 4); } if (mine) { dot(mine, '#141628', 4); dot(mine, '#ff6a7a', 3); }
   c.setTransform(1, 0, 0, 1, n / 2, n / 2); c.rotate(cam.a - car.h + Math.PI / 2); c.fillStyle = '#ffd070'; c.strokeStyle = '#141628'; c.lineWidth = 2; c.beginPath(); c.moveTo(0, -6); c.lineTo(4, 5); c.lineTo(-4, 5); c.closePath(); c.stroke(); c.fill();
 }
 
@@ -1245,7 +1308,7 @@ function drawThings(seen, px1, st) {
       case 'ramp': { const c = Math.cos(o.h), s = Math.sin(o.h); for (let z = .05; z < 1.3; z += st) { const u0 = -2.6 + z / 1.3 * 5.2, L = 2.6 - u0, m = (u0 + 2.6) / 2, e = Math.floor(z / .22) % 2; spr(o.x + c * m, o.y + s * m, z, o.h, L, 3.2, OFF.sq, 0, e ? .95 : .78, e ? .78 : .56, e ? .25 : .34); } for (const v of [-1.5, 1.5]) col(at2(o, 2.5, v), 0, 1.45, .18, .18, OFF.sq, .9, .3, .25); break; }
       case 'goose': { const c = Math.cos(o.h), s = Math.sin(o.h), n = Math.sin(clock * .9 + q * 9) > .5 ? .18 : .75; for (let z = .15; z < .5; z += st) spr(o.x, o.y, z, o.h, .75, .42, OFF.dot, 0, .52, .44, .38); spr(o.x - c * .3, o.y - s * .3, .4, o.h, .25, .3, OFF.sq, 0, .95, .95, .95); for (let z = Math.min(.4, n); z < Math.max(.5, n); z += st) spr(o.x + c * .38, o.y + s * .38, z, o.h, .14, .14, OFF.sq, 0, .1, .1, .13); spr(o.x + c * .46, o.y + s * .46, n, o.h, .32, .17, OFF.sq, 0, .1, .1, .13); spr(o.x + c * .4, o.y + s * .4, n - .04, o.h, .14, .2, OFF.sq, 0, .95, .95, .95); break; }
       case 'gnome': col(o, 0, .55, .6, .6, OFF.dot, .28, .46, .76); col(o, .55, .8, .5, .5, OFF.dot, .95, .92, .88); for (let z = .8; z < 1.45; z += st) { const k = .56 * (1.5 - z) / .7; spr(o.x, o.y, z, 0, k, k, OFF.dot, 0, .86, .26, .28); } break;
-      case 'car': { const live = o.back && !(o.hot > clock + 9), blink = (o.extra && o !== mine && o.back || o.hot > 0 && clock - o.hot < 6) && Math.floor(clock * 3) % 2; stack(o.kind, o.x, o.y, o.h, o.tint, live ? .01 : 0, far, !!o.extra, CARS[o.kind].two ? o.back || o.hot > 0 ? .95 : .14 : 0); const Z = CARS[o.kind].height * CARZ * (o.kind === 'pickup' ? .99 : 1); if (W8 && !CARS[o.kind].two && !['tractor', 'monster', 'icecream', 'convertible', 'plow'].includes(o.kind) && !o.extra && !(o.hot > 0)) spr(o.x, o.y, Z + .05, o.h, 1.9, 1.3, OFF.blob, 0, .82, .88, 1); if (blink) lamp(o.x, o.y, 0, 0, 7, .9, .5, .1); break; }
+      case 'car': { const live = o.back && !(o.hot > clock + 9), blink = (o.extra && o !== mine && o.back || o.hot > 0 && clock - o.hot < 6) && Math.floor(clock * 3) % 2; stack(o.kind, o.x, o.y, o.h, o.tint, live ? .01 : 0, far, !!o.extra, CARS[o.kind].two && !CARS[o.kind].sled ? o.back || o.hot > 0 ? .95 : .14 : 0); const Z = CARS[o.kind].height * CARZ * (o.kind === 'pickup' ? .99 : 1); if (W8 && !CARS[o.kind].two && !['tractor', 'monster', 'icecream', 'convertible', 'plow'].includes(o.kind) && !o.extra && !(o.hot > 0)) spr(o.x, o.y, Z + .05, o.h, 1.9, 1.3, OFF.blob, 0, .82, .88, 1); if (blink) lamp(o.x, o.y, 0, 0, 7, .9, .5, .1); break; }
     }
   };
   for (let i = I0; i <= I1; i++) for (let j = J0; j <= J1; j++) { const a = things.get(key(i, j)); if (a) for (const o of a) one(o); }
@@ -1271,6 +1334,7 @@ function beacon(kind, x, y, h, id, on, up) {              // flashing roof light
   f || !blue ? lamp(x, y, 0, 0, 11, f ? .75 : .2, .1, .08) : lamp(x, y, 0, 0, 11, .1, .22, .85);
 }
 function carStack() {
+  if (onFoot()) { if (car.down > 0) lying(car.x, car.y, Math.max(0, Math.sin(Math.min(1, (1.3 - car.down) * 2.2) * Math.PI)) * .8, car.h, MINE, YOU); else person(car.x, car.y, car.z || (surf.kind === 'water' ? -.8 : 0), car.h, MINE, car.hi > clock, car.gait || 0, car.air ? .45 : Math.min(.5, car.v * .075), YOU); return; }
   const two = CARS[carId].two;
   const lean = two ? car.down > 0 ? 1 : car.tilt || 0 : Math.max(-.07, Math.min(.07, (car.yaw || 0) * car.v * .008)) * (SHAPE[carId].top && CARS[carId].height < 1.5 ? 1 : 1.6), c = (tint || rgb01(paint[ownId])).map(v => v * 1.12);
   stack(carId, car.x, car.y, car.h, c, car.braking ? .02 : .01, false, true, lean, car.z ? -car.z : surf.kind === 'water' ? .8 : 0, car.steer);
@@ -1279,7 +1343,7 @@ function carStack() {
 }
 function flush(n0, n1) { gl.bindVertexArray(vSpr.v); gl.bindBuffer(gl.ARRAY_BUFFER, vSpr.b); if (n0 === 0) gl.bufferSubData(gl.ARRAY_BUFFER, 0, sprBuf, 0, sn * 12); const o = n0 * 48; gl.vertexAttribPointer(1, 4, gl.FLOAT, false, 48, o); gl.vertexAttribPointer(2, 4, gl.FLOAT, false, 48, o + 16); gl.vertexAttribPointer(3, 4, gl.FLOAT, false, 48, o + 32); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, n1 - n0); }
 function render() {
-  stamp++; ppm = PPMS[driving && watching ? 5 : driving || !focus ? zoom : focus.rad > 60 ? 4 : focus.rad > 25 ? 3 : 1]; cr = Math.cos(cam.a); sr = Math.sin(cam.a); if (Math.abs(cr) < 1e-6) cr = 0; if (Math.abs(sr) < 1e-6) sr = 0;
+  stamp++; ppm = PPMS[driving && watching ? 5 : driving || !focus ? onFoot() ? Math.max(0, zoom - 1) : zoom : focus.rad > 60 ? 4 : focus.rad > 25 ? 3 : 1]; cr = Math.cos(cam.a); sr = Math.sin(cam.a); if (Math.abs(cr) < 1e-6) cr = 0; if (Math.abs(sr) < 1e-6) sr = 0;
   const side = driving || W < 900 ? 0 : -250 / PX * dpr / ppm, vx = cam.x * cr + cam.y * sr + side + sx, vy = -cam.x * sr + cam.y * cr + sy, qx = Math.round(vx * ppm) / ppm, qy = Math.round(vy * ppm * GY) / ppm / GY; PE = PX * pull;
   cam.cx = qx * cr - qy * sr; cam.cy = qx * sr + qy * cr; fx = (vx - qx) * ppm + (FW - view.width / PE) / 2; fy = (vy - qy) * ppm * GY + (FH - view.height / PE) / 2;
   const hw = view.width / PE / 2 / ppm + 1, hh = view.height / PE / 2 / ppm / GY + 1, odd = Math.abs(turn) % 2 === 1;
@@ -1311,7 +1375,7 @@ function render() {
   drawSmoke(vis); const c0 = sn; if (driving) carStack(); const c1 = sn; if (driving && boosting) { const q = CARS[carId], ch = Math.cos(car.h), sh = Math.sin(car.h); for (const y of q.two ? [0] : [-.55, .55]) for (let i = 0; i < 9; i++) { const d = q.length / 2 * SHAPE[carId].scale + i * .28, w = .62 * (1 - i / 10) * (.7 + Math.random() * .5); spr(car.x - ch * d - sh * y, car.y - sh * d + ch * y, .4 + (car.z || 0), car.h, w, w, OFF.dot, 1, i < 3 ? 1 : .35, i < 3 ? 1 : .75, 1); } } for (const p of puffs) { const f = 1 - p.t / p.life; spr(p.x, p.y, p.z + .4, 0, p.r * 2, p.r * 2, OFF.dot, 0, SEASON.puff[0], SEASON.puff[1], SEASON.puff[2], f * .75); } for (const b of bits) if (sn < MAXS) spr(b.x, b.y, b.z, b.t * 9, b.s, b.s, OFF.sq, 0, b.c[0], b.c[1], b.c[2]); drawSparks(); const c2 = sn;
   flush(0, c0);
   if (c1 > c0) {
-    gl.depthFunc(gl.GREATER); gl.depthMask(false); gl.enable(gl.BLEND); gl.uniform4f(pSpr.u.uG, 1, .82, .45, .75); flush(c0 + 8, c0 + 9); gl.disable(gl.BLEND); gl.depthMask(true); gl.depthFunc(gl.LEQUAL);
+    gl.depthFunc(gl.GREATER); gl.depthMask(false); gl.enable(gl.BLEND); gl.uniform4f(pSpr.u.uG, 1, .82, .45, .75); if (onFoot()) flush(c0 + 1, c1); else flush(c0 + 8, c0 + 9); gl.disable(gl.BLEND); gl.depthMask(true); gl.depthFunc(gl.LEQUAL);
     gl.depthMask(false); gl.uniform4f(pSpr.u.uG, .05, .05, .10, .01); for (const [x, y] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { gl.uniform2f(pSpr.u.uO, x * 2 / FW, y * 2 / FH); flush(c0, c1); }
     gl.uniform2f(pSpr.u.uO, 0, 0); gl.uniform4f(pSpr.u.uG, 0, 0, 0, 0); gl.depthMask(true); flush(c0, c1);
   }
@@ -1326,7 +1390,7 @@ function render() {
     if (c1) flush(0, c1);
   }
   // lights
-  if (driving) {
+  if (driving && onFoot()) lamp(car.x, car.y, 0, 0, 10, .36 * air.night, .33 * air.night, .26 * air.night); else if (driving) {
     const q = CARS[carId], ch = Math.cos(car.h), sh = Math.sin(car.h), f = q.length / 2 * SHAPE[carId].scale;
     for (const s of q.two ? [0] : [-.62, .62]) beam(car.x + ch * (f - .5) - sh * s, car.y + sh * (f - .5) + ch * s, car.h, 1, 26, .58, .56, .42);
     beam(car.x + ch * (f + 1), car.y + sh * (f + 1), 0, 0, 4, .5, .48, .36); const b = car.braking ? 1 : .38; beam(car.x - ch * (f + .8), car.y - sh * (f + .8), 0, 0, car.braking ? 9 : 6, b, .10 * b, .16 * b);
@@ -1350,6 +1414,7 @@ function drawLabels(vis) {
   lctx.textAlign = 'center'; lctx.textBaseline = 'middle';
   if (near) { const [x, y] = toScreen(near.x, near.y, CARS[near.kind].height + 1), X = Math.round(x), Y = Math.round(y - 14 + Math.sin(clock * 7) * 3); lctx.fillStyle = '#12142a'; lctx.fillRect(X - 15, Y - 15, 30, 28); lctx.fillStyle = '#ffd070'; lctx.fillRect(X - 12, Y - 12, 24, 22); lctx.fillStyle = '#12142a'; lctx.font = '18px Silkscreen, monospace'; lctx.fillText('F', X + 1, Y); lctx.fillStyle = '#ffd070'; lctx.beginPath(); lctx.moveTo(X - 6, Y + 14); lctx.lineTo(X + 6, Y + 14); lctx.lineTo(X, Y + 21); lctx.fill(); }
   if (job && job.target && !job.over) pointer(job.target);
+  if (onFoot()) for (const o of garaged) if (o !== near) { const [x, y] = toScreen(o.x, o.y, CARS[o.kind].height + 1); if (x < 20 || x > W - 20 || y < 20 || y > H - 20) continue; const X = Math.round(x), Y = Math.round(y - 8 + Math.sin(clock * 4) * 3); for (const [r, c] of [[13, '#12142a'], [8, '#ffd070']]) { lctx.fillStyle = c; lctx.beginPath(); lctx.moveTo(X - r, Y - r * .7); lctx.lineTo(X + r, Y - r * .7); lctx.lineTo(X, Y + r * .8); lctx.fill(); } }
   pops.forEach((p, i) => { const [x, y] = toScreen(p.x, p.y, 2), X = Math.round(Math.max(90, Math.min(W - 90, x))), Y = Math.round(Math.max(110, Math.min(H - 60, y - 30 - p.t * 46 - (pops.length - i) * 4))); lctx.font = (p.big ? 26 : 18) + 'px Silkscreen, monospace'; lctx.fillStyle = '#12142a'; for (const [a, b] of [[-2, 0], [2, 0], [0, -2], [0, 2], [3, 3]]) lctx.fillText(p.text, X + a, Y + b); lctx.fillStyle = p.big ? '#ffd070' : '#f4f6ff'; lctx.fillText(p.text, X, Y); });
 }
 function drawNames(vis) {
@@ -1364,12 +1429,12 @@ function drawNames(vis) {
 /* ---------- loop ---------- */
 let last = performance.now(), acc = 0, hudT = 0;
 function simulate(dt) {
-  if (job) jobStep(dt); if (job && job.count > 0) { drive(dt); return; }
+  if (arrive) settleIn(); if (onFoot() && keys.hand) hop(); if (job) jobStep(dt); if (job && job.count > 0) { drive(dt); return; }
   const inp = { gas: keys.gas ? 1 : 0, brake: keys.brake ? 1 : 0, steer: (keys.left ? 1 : 0) - (keys.right ? 1 : 0), hand: !!keys.hand, boost: boosting }; if (car.down > 0) { inp.gas = inp.brake = inp.steer = 0; inp.boost = false; inp.hand = true; if ((car.down -= dt) <= 0) { car.down = 0; car.safe = clock + 1.5; } }
   acc += dt; surf = surface(car.x, car.y); let bump = 0;
-  while (acc >= 1 / 120) { if (car.air) fly(1 / 120); else step(car, CARS[carId], inp, SURF[surf.kind], 1 / 120); bump = Math.max(bump, collide(car, CARS[carId])); acc -= 1 / 120; }
-  if (CARS[carId].two) { const w = car.air ? 0 : Math.max(-.6, Math.min(.6, -(car.yaw || 0) * car.v * .045)); car.tilt = (car.tilt || 0) + (w - (car.tilt || 0)) * Math.min(1, dt * 9); }
-  if (bump > 3) crash(bump, car.x + car.vx * .01, car.y); if (!car.air) car.z = 0; hits(); places(dt); scoring(dt); tumble(dt); drive(dt); chaseStep(dt); duckStep(dt); eventStep(dt); sky9(dt); tracks(inp, dt); smoke(dt);
+  while (acc >= 1 / 120) { if (car.air) fly(1 / 120); else if (onFoot()) stride(car, 1 / 120); else step(car, CARS[carId], inp, SURF[surf.kind], 1 / 120); bump = Math.max(bump, collide(car, CARS[carId])); acc -= 1 / 120; }
+  if (CARS[carId].sled) car.tilt = (car.tilt || 0) + (Math.max(-.16, Math.min(.16, -(car.yaw || 0) * car.v * .01)) - (car.tilt || 0)) * Math.min(1, dt * 9); else if (CARS[carId].two) { const w = car.air ? 0 : Math.max(-.6, Math.min(.6, -(car.yaw || 0) * car.v * .045)); car.tilt = (car.tilt || 0) + (w - (car.tilt || 0)) * Math.min(1, dt * 9); }
+  if (bump > 3 && !onFoot()) crash(bump, car.x + car.vx * .01, car.y); if (!car.air) car.z = 0; hits(); places(dt); scoring(dt); tumble(dt); drive(dt); chaseStep(dt); duckStep(dt); eventStep(dt); sky9(dt); tracks(inp, dt); smoke(dt);
 }
 function follow(dt) {
   const fast = driving ? Math.min(1, Math.max(0, (Math.hypot(car.vx, car.vy) - 8) / 32) + (boosting ? .25 : 0)) : 0;      // the view widens with speed
@@ -1384,9 +1449,9 @@ function follow(dt) {
 function hud(now) {
   if (toastT && now > toastT) { $('toast').classList.remove('on'); toastT = 0; }
   if (now < hudT) return; hudT = now + 90;
-  $('mph').textContent = Math.round(Math.abs(car.v) / MPH); $('gear').textContent = car.v < -.3 ? 'R' : 'D';
+  $('mph').textContent = Math.round(Math.abs(car.v) / MPH); $('gear').textContent = onFoot() ? '' : car.v < -.3 ? 'R' : 'D';
   $('score').textContent = score.toLocaleString('en-US'); $('best').textContent = 'Best ' + best.toLocaleString('en-US'); const m = Math.min(8, 1 + Math.floor(combo / 4)); $('combo').textContent = driftPts > 40 ? 'Drift ' + Math.round(driftPts) : combo > 1 ? combo + ' chain' + (m > 1 ? '  x' + m : '') : ''; $('fuel').style.width = Math.round(boost * 100) + '%'; $('fuel').classList.toggle('hot', !!boosting);
-  findRide(); if (riding === 'job') near = null; $('swap').hidden = $('swapBtn').hidden = !near; if (near) $('swapName').textContent = (near === mine ? 'your ' : '') + CARS[near.kind].name + (near !== mine && FLEET[near.kind].tier > 1 ? ' (' + TIERS[FLEET[near.kind].tier].toLowerCase() + ')' : ''); $('ride').textContent = riding === 'own' ? '' : CARS[carId].name; $('home').hidden = $('mineBtn').hidden = riding !== 'found'; jobHud();
+  findRide(); if (riding === 'job') near = null; { const out = !near && !onFoot() && riding !== 'job' && !job, still = out && Math.hypot(car.vx, car.vy) < 1; $('swap').hidden = !near && !still; $('swapBtn').hidden = !near && !out; $('swapBtn').textContent = near ? onFoot() ? 'Get in' : 'Swap' : 'Get out'; $('swapBtn').style.fontSize = '12px'; if (still) $('swapName').textContent = 'Get out'; document.body.classList.toggle('foot', onFoot()); } if (near) $('swapName').textContent = (near.own ? 'Take your ' : 'Take the ') + CARS[near.kind].name + (!near.own && FLEET[near.kind].tier > 1 ? ' (' + TIERS[FLEET[near.kind].tier].toLowerCase() + ')' : ''); $('ride').textContent = riding === 'own' ? '' : CARS[carId].name; $('home').hidden = $('mineBtn').hidden = riding !== 'found' && !(onFoot() && !near && !garaged.some(o => Math.hypot(o.x - car.x, o.y - car.y) < 60)); jobHud();
   $('road').textContent = surf.name || (car.x < -2500 ? 'Lansing' : car.x > 2300 ? 'Okemos' : 'Campus'); let by = null, nd = 110;
   for (const b of buildings) if (b.n) { const d = Math.max(0, Math.hypot(b.x - car.x, b.y - car.y) - b.rad * .7); if (d < nd) { nd = d; by = b; } }
   $('near').textContent = surf.kind === 'water' ? 'In the water. Press R to get out.' : stopHint ? stopHint : duckNear ? Math.hypot(duckNear.x - car.x, duckNear.y - car.y) < 45 ? 'Quack! Very close' : 'You hear quacking nearby' : by ? 'Near ' + by.n : ''; $('chase').hidden = !chase; if (chase) { const k = 1 + Math.min(4, Math.floor(chase.t / 20)) * .5; $('chase').classList.toggle('hid', chase.hide > .3); $('chaseN').textContent = chase.pot.toLocaleString('en-US') + (k > 1 ? ' x' + k : ''); $('chaseT').textContent = chase.bust > .25 ? 'Move or get busted!' : chase.hide > .3 ? 'Out of sight: ' + Math.ceil(6 - chase.hide) : 'Police chase. Lose them!'; } { const E = ev && !job && ev.E, d = E && E.at ? Math.hypot(car.x - E.at[0], car.y - E.at[1]) : 0; $('event').hidden = !E || !!chase; if (E) $('event').textContent = !E.at ? E.name : d > E.watch ? E.say + ', ' + (d / 1609).toFixed(1) + ' mi' : watching ? E.say : E.say + '. Park to watch'; } drawMini();
@@ -1398,5 +1463,5 @@ function frame(now) {
   weatherNow(dt); hum(dt); follow(dt); render(); requestAnimationFrame(frame);
 }
 weatherNow(0, true); tint = rgb01(paint[ownId]); mark(); if (document.fonts) document.fonts.load('16px Silkscreen'); requestAnimationFrame(frame);
-window.GAME = { explode, walkers, flyers, blasts, KIND, DUCKS, ducks, rides, room: (x, y) => { let e = 99, t = 99; for (const q of at(edges, x, y)) { const p = closest(x, y, q); e = Math.min(e, Math.hypot(x - p[0], y - p[1])); } near4(trunks, x, y, 6, o => { t = Math.min(t, Math.hypot(x - o.x, y - o.y) - o.r); }); return { kind: surface(x, y).kind, in: !!sectorAt(x, y) && odd(x, y), e, t }; }, cops, get chase() { return chase; }, get heat() { return heat; }, startChase, trouble, get ev() { return ev; }, startEvent, endEvent, extras, sparks, shells, get watching() { return watching; }, get seats() { return seats; }, get sirens() { return sirens; }, traffic, enter, tableFor, tintFor, showFound, driven, get shake() { return shake; }, tick: dt => { clock += dt; simulate(dt); follow(dt); }, get car() { return car; }, set car(v) { car = v; }, get surf() { return surf; }, cam, keys, place, garage, render, simulate, follow, surface, buildings, START, onRoad, newState, puffs, bits, things, live, stream, get all() { return [...live.values()].flatMap(S => S.all || []); }, settle: async (ms) => { const t0 = performance.now(); while (performance.now() - t0 < (ms || 20000)) { const p = driving ? car : focus || car; if (stream(p.x, p.y, 200) && ![...live.values()].some(S => S.state === 'load' || S.state === 'build')) break; await new Promise(r => setTimeout(r, 4)); } return performance.now() - t0; }, loose, get score() { return score; }, get boost() { return boost; }, set boost(v) { boost = v; }, get combo() { return combo; }, get pull() { return pull; }, get marks() { return markN; }, zoomTo: z => { zoom = z; snapView = true; }, turnTo: t => { turn = t; cam.a = t * Math.PI / 2; snapView = true; }, setCar: (id, c) => { carId = id; tint = c || [1, 1, 1]; }, traffic, strays, net, swap, callCar, knock, startJob, endJob, showJobs, sky, air, setSky, weatherNow, SURF, JOBS, router, get job() { return job; }, get result() { return result; }, get jobsOpen() { return jobsOpen; }, get near() { return near; }, get mine() { return mine; }, get riding() { return riding; }, get carId() { return carId; }, findRide };
+window.GAME = { folk, garaged, park, getOut, hello, hop, settleIn, set arrive(v) { arrive = v; }, explode, walkers, flyers, blasts, KIND, DUCKS, ducks, rides, room: (x, y) => { let e = 99, t = 99; for (const q of at(edges, x, y)) { const p = closest(x, y, q); e = Math.min(e, Math.hypot(x - p[0], y - p[1])); } near4(trunks, x, y, 6, o => { t = Math.min(t, Math.hypot(x - o.x, y - o.y) - o.r); }); return { kind: surface(x, y).kind, in: !!sectorAt(x, y) && odd(x, y), e, t }; }, cops, get chase() { return chase; }, get heat() { return heat; }, startChase, trouble, get ev() { return ev; }, startEvent, endEvent, extras, sparks, shells, get watching() { return watching; }, get seats() { return seats; }, get sirens() { return sirens; }, traffic, enter, tableFor, tintFor, showFound, driven, get shake() { return shake; }, tick: dt => { clock += dt; simulate(dt); follow(dt); }, get car() { return car; }, set car(v) { car = v; }, get surf() { return surf; }, cam, keys, place, garage, render, simulate, follow, surface, buildings, START, onRoad, newState, puffs, bits, things, live, stream, get all() { return [...live.values()].flatMap(S => S.all || []); }, settle: async (ms) => { const t0 = performance.now(); while (performance.now() - t0 < (ms || 20000)) { const p = driving ? car : focus || car; if (stream(p.x, p.y, 200) && ![...live.values()].some(S => S.state === 'load' || S.state === 'build')) break; await new Promise(r => setTimeout(r, 4)); } return performance.now() - t0; }, loose, get score() { return score; }, get boost() { return boost; }, set boost(v) { boost = v; }, get combo() { return combo; }, get pull() { return pull; }, get marks() { return markN; }, zoomTo: z => { zoom = z; snapView = true; }, turnTo: t => { turn = t; cam.a = t * Math.PI / 2; snapView = true; }, setCar: (id, c) => { carId = id; tint = c || [1, 1, 1]; }, traffic, strays, net, swap, callCar, knock, startJob, endJob, showJobs, sky, air, setSky, weatherNow, SURF, JOBS, router, get job() { return job; }, get result() { return result; }, get jobsOpen() { return jobsOpen; }, get near() { return near; }, get mine() { return mine; }, get riding() { return riding; }, get carId() { return carId; }, findRide };
 })();
