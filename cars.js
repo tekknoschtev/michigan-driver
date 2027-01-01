@@ -56,10 +56,20 @@ Object.assign(CARS, {
   jetski: { name: 'Jet ski', two: true, sled: true, boat: true, seat: .78, reach: .34, length: 3, width: 1.1, height: 1.2, wheelbase: 1.9, mass: 330, hp: 180, zeroSixty: 3.9, topMph: 72, turnDia: 9, cda: .7, grip: .58, regen: .12, body: 1, snow: .3, plow: 1 },
   boat: { name: 'Speedboat', two: true, sled: true, boat: true, seat: .62, reach: .22, length: 5.8, width: 2.2, height: 1.5, wheelbase: 3.2, mass: 1300, hp: 420, zeroSixty: 6.2, topMph: 62, turnDia: 11, cda: 1.2, grip: .5, regen: .09, body: .7, snow: .3, plow: 1 }
 });
+// one of each in the whole town, always at its own spot (ONEOFF below). Open seats, so you can see yourself at the wheel; sit: how far forward that seat is
+Object.assign(CARS, {
+  resurfacer: { name: 'Ice resurfacer', two: true, sled: true, seat: 1.5, reach: .14, sit: -.85, length: 4.1, width: 2.1, height: 2.1, wheelbase: 2.1, mass: 4300, hp: 190, zeroSixty: 0, launch: 3.2, topMph: 26, boostTop: 1.8, turnDia: 7, cda: 2, grip: .84, regen: .06, body: 1, snow: 1.2, plow: 0 },
+  oldfire: { name: '1930s fire engine', two: true, sled: true, seat: 1.42, reach: .14, sit: 1.1, length: 7.6, width: 2.1, height: 2.1, wheelbase: 4.5, mass: 5600, hp: 330, zeroSixty: 15, topMph: 62, turnDia: 15, cda: 2.4, grip: .66, regen: .04, body: .5, snow: .6, plow: .2 },
+  runabout: { name: '1901 horseless carriage', two: true, sled: true, seat: 1.02, reach: .1, sit: 0, length: 2.6, width: 1.5, height: 1.5, wheelbase: 1.7, mass: 330, hp: 9, zeroSixty: 0, launch: 2.6, topMph: 24, boostTop: 2, turnDia: 5.5, cda: .9, grip: .72, regen: .05, body: 1.2, snow: .6, plow: .6 },
+  rover: { name: 'Moon rover', two: true, sled: true, seat: .84, reach: .1, sit: -.1, float: .34, length: 3.2, width: 2.1, height: 2.1, wheelbase: 2.3, mass: 420, hp: 90, zeroSixty: 0, launch: 5, topMph: 52, turnDia: 6, cda: .9, grip: .84, regen: .05, body: 1.2, snow: 1.15, plow: 0 },
+  ballcart: { name: 'Bullpen cart', two: true, sled: true, seat: .8, reach: .1, sit: .35, length: 3.1, width: 1.7, height: 2.1, wheelbase: 1.9, mass: 540, hp: 48, zeroSixty: 0, launch: 3.8, topMph: 38, turnDia: 6, cda: .9, grip: .84, regen: .05, body: 1.2, snow: .6, plow: .6 },
+  cowvan: { name: 'Ice cream cow', length: 5.2, width: 2.1, height: 2.6, wheelbase: 3.1, mass: 2500, hp: 220, zeroSixty: 9.5, topMph: 88, turnDia: 12, cda: 1.5, grip: .7, regen: .04, body: .6, snow: .6, plow: .4 },
+  shopcart: { name: 'Giant shopping cart', two: true, sled: true, seat: 1.1, reach: .14, sit: .1, length: 3.5, width: 1.9, height: 2.3, wheelbase: 2.4, mass: 700, hp: 210, zeroSixty: 5.2, topMph: 82, turnDia: 6, cda: .8, grip: .74, regen: .03, body: 1.3, snow: .5, plow: .8 }
+});
 // You, on foot. Kept out of every list of vehicles.
 Object.defineProperty(CARS, 'foot', { enumerable: false, value: { name: 'On foot', foot: true, length: .5, width: .5, height: 1.85, wheelbase: 1, mass: 80, hp: 0, topMph: 20, plow: 1, walk: 4.6, run: 8.8 } });
 /* Who is out there. street and park are chances out of roughly 1000; seasons and where limit it; only one of each rare kind is on the road at a time. */
-const TIERS = ['Common', 'Uncommon', 'Rare', 'Very rare', 'Legendary'], WARM = ['spring', 'summer'], CASH = [250, 400, 750, 1500, 3000];
+const TIERS = ['Common', 'Uncommon', 'Rare', 'Very rare', 'Legendary', 'One of a kind'], WARM = ['spring', 'summer'], CASH = [250, 400, 750, 1500, 3000, 2500];
 const FLEET = {
   hatch: { tier: 0, street: 200, park: 230 }, sedan: { tier: 0, street: 200, park: 220 }, crv: { tier: 0, street: 160, park: 190 }, pickup: { tier: 0, street: 140, park: 150 }, minivan: { tier: 0, street: 110, park: 110 },
   models: { tier: 1, street: 45, park: 50 }, van: { tier: 1, street: 55, park: 40, paints: [[.95, .96, 1], [.95, .96, 1], [.55, .57, .65], [.9, .75, .4]] }, coupe: { tier: 1, street: 35, park: 35 }, bus: { tier: 1, street: 30, paints: [[.93, .95, .98], [.16, .46, .34], [.16, .46, .34]] },
@@ -78,6 +88,17 @@ const FLEET = {
   boat: { tier: 2, dock: (w, s) => s === 'winter' ? 12 : 40, hint: 'Tied up along the rivers', paints: [[.86, .24, .24], [.18, .36, .66], [.16, .50, .42], [.94, .60, .22]] },
   monster: { tier: 4, street: 1, park: .3, paints: [[.50, .22, .72], [.16, .62, .30], [.92, .30, .12]] }
 };
+/* The one-offs: where each is parked (x, y, heading), found with tools/find_spots.js. They never turn up in traffic. */
+const ONEOFF = {
+  resurfacer: { at: [-705, 126, .2], hint: 'Resting between hockey games', paints: [[.93, .95, 1]] },
+  cowvan: { at: [165, -232.5, 0], seasons: WARM, hint: 'Spring and summer, where campus makes its ice cream', paints: [[.97, .97, .99]] },
+  rover: { at: [405, -115.5, .5], hint: 'Landed by the planetarium', paints: [[.86, .88, .93]] },
+  ballcart: { at: [-5284, 915, .8], hint: 'Waiting on the infield in downtown Lansing', paints: [[.97, .96, .94]] },
+  runabout: { at: [-5499, 514, .3], hint: 'Outside the museum of Lansing-built cars', paints: [[.56, .14, .16]] },
+  oldfire: { at: [-5552, 2306, 0], hint: 'On show in Old Town', paints: [[.84, .14, .13]] },
+  shopcart: { at: [5030, -432.5, 1.1], hint: 'Somebody left it at the mall in Okemos', paints: [[.90, .22, .24]] }
+};
+for (const id in ONEOFF) FLEET[id] = { tier: 5, ...ONEOFF[id] };
 function odds(id, what, season, snowing, raining, x, y) {
   const f = FLEET[id], w = f[what]; if (!w || f.seasons && !f.seasons.includes(season) || f.dry && raining > .3 || f.where && !f.where(x, y)) return 0; return typeof w === 'function' ? w(snowing, season) : w;
 }
@@ -219,6 +240,8 @@ const SHAPE = {
   garbage: { box: true, seg: 2, step: 2, axles: [.33, -.25], wheelR: .5, scale: 1 }, fire: { box: true, seg: 2, step: 2, axles: [.29, -.27], wheelR: .5, scale: 1 }, tractor: { box: true, step: 2, axles: [], wheelR: .5, scale: 1.1 }, monster: { box: true, step: 2, axles: [], wheelR: .85, scale: 1.1 },
   cruiser: { box: true, axles: [], wheelR: .34, scale: 1.3 }, sportbike: { box: true, axles: [], wheelR: .31, scale: 1.3 }, moped: { box: true, axles: [], wheelR: .24, scale: 1.3 }, bicycle: { box: true, axles: [], wheelR: .34, scale: 1.3 }, snowmobile: { box: true, axles: [], wheelR: .2, scale: 1.25 }, jetski: { box: true, axles: [], wheelR: .2, scale: 1.25 }, boat: { box: true, axles: [], wheelR: .2, scale: 1.1 }
 };
+for (const [id, seg, scale] of [['resurfacer', 1, 1.15], ['oldfire', 2, 1.05], ['runabout', 1, 1.25], ['rover', 1, 1.2], ['ballcart', 1, 1.2], ['cowvan', 1, 1.15], ['shopcart', 1, 1.2]]) SHAPE[id] = { box: true, seg, step: seg, axles: [], wheelR: .3, scale };
+SHAPE.cowvan.axles = [.3, -.3]; SHAPE.cowvan.wheelR = .36;
 SHAPE.taxi = { ...SHAPE.sedan, sign: 'taxi' }; SHAPE.police = { ...SHAPE.sedan, sign: 'bar', doorWhite: true };
 for (const id in SHAPE) { const S = SHAPE[id]; S.scale = S.scale || 1.2; S.seg = S.seg || 1; S.step = S.step || 1; S.layers = Math.ceil(CARS[id].height / LAYER / S.step) + (S.rails ? 1 : 0); }
 const LAMP0 = [250, 250, 240], LIT = [255, 212, 138], AMBER = [255, 172, 44];
@@ -346,6 +369,64 @@ const BOX = {                                        // vehicles that are easier
     if (x > -2.3 && x <= 1.35 && ay < hw - .14) { if (z < .42) return [168, 122, 82]; if (x < -1.5 && z < .66 || x > -.45 && x < .1 && ay < .9 && ay > .05 && z < .62) return [236, 226, 210]; if (x > -.62 && x <= -.45 && z < .92 && ay > .05 && ay < .9) return [214, 200, 182]; if (x > .55 && x < .95 && z < .86) return FRAME; }
     if (x > .8 && x < 1.3 && z >= .8 && z < 1.3 && Math.abs(x - 1.3 + (z - .8) * .8) < .1 && ay < .92) return ay > .84 || z > 1.22 ? STEEL : PANE; return null;
   },
+  resurfacer(x, ay, z, P, RED) {
+    for (const c of [1.15, -.95]) { const w = tyre(x, z, ay, c, .42, .62, 1.0, [214, 220, 232]); if (w) return w; if (ay > .56 && Math.hypot(x - c, z - .42) < .5) return null; }
+    if (x < -1.3) { if (x < -2.0 || ay > 1.04) return null; return z > .1 && z < .62 ? z < .2 ? FRAME : z > .48 ? [70, 120, 200] : STEEL : x > -1.5 && ay < .8 && z < 1.25 ? x < -1.42 && ay > .6 && z > 1 ? RED : P : null; }      // the blade that smooths the ice
+    if (x > -.3) {                                   // the big snow tank
+      const top = 1.98 - Math.max(0, x - 1.2) * .35; if (x > 2.04 || ay > .98 || z < .35 || z > top) return null; if (z < .5) return FRAME;
+      if (x > 1.9 && z > .8 && z < 1.05 && ay > .62) return LAMP0; if (z > 1.2 && z < 1.42) return [60, 110, 200]; if (z > 1.1 && z < 1.2) return [226, 62, 58];
+      return z > top - .14 && ay < .84 && x < 1.85 && x > -.16 ? [206, 228, 250] : P.map(v => v * (z < .8 ? .86 : 1));
+    }
+    if (ay > .96 || z < .35) return null; if (z < 1.12) return z < .5 ? FRAME : P.map(v => v * .9); if (x < -.72 && x > -1.24 && ay < .32 && z < 1.46) return RUBBER; if (x < -1.14 && ay < .32 && z < 1.85) return RUBBER; return x > -.52 && x < -.44 && ay < .2 && z > 1.55 && z < 1.64 ? FRAME : null;
+  },
+  oldfire(x, ay, z, P, RED) {
+    const GOLD = [236, 190, 84]; for (const c of [2.45, -2.05]) { const w = tyre(x, z, ay, c, .5, .72, 1.02, [226, 70, 56]); if (w) return w; const d = Math.hypot(x - c, z - .5); if (ay > .66 && ay < 1.05 && z > .5 && d > .54 && d < .68) return P.map(v => v * .9); if (ay > .66 && d < .56) return null; }
+    if (Math.abs(x) > 3.8) return null; if (x > 3.62) return z > .45 && z < .62 && ay < .95 ? STEEL : null; if (z < .44) return null; if (z < .62 && ay < .95 && (x < 1.7 || ay < .5)) return ay > .8 && x > -1.3 && x < 1.7 ? STEEL : FRAME;
+    if (x > 1.75) { if (x < 3.3 && ay < .56 - Math.max(0, x - 2.2) * .08 && z < 1.42 - (ay > .34 ? (ay - .34) * .8 : 0)) return x > 3.18 ? ay > .38 || z > 1.28 ? STEEL : FRAME : ((x % .2) + .2) % .2 < .07 && ay > .4 && z > .8 && z < 1.15 ? FRAME : z > 1.34 && ay < .07 ? STEEL : P;
+      if (Math.hypot(x - 3.3, (z - 1.14) * 1.1) < .2 && ay > .55 && ay < .82) return x > 3.36 ? LAMP0 : GOLD; if (Math.hypot(x - 2.1, ay, (z - 1.56) * .9) < .18) return GOLD; return null; }
+    if (x > 1.62 && z > 1.3 && z < 1.98 && ay < .8) return ay > .74 || z > 1.9 ? GOLD : z > 1.45 ? PANE : P; if (x > .55 && z < 1.4) return ay > .8 && ay < .92 && z < 1.25 ? P : ay < .8 && z < .8 ? FRAME : x < 1.12 && ay < .76 ? LEATHER : null; if (x > .45 && x <= .62 && ay < .8 && z < 1.85) return LEATHER;
+    if (x > .45) return null; if (ay < 1.0 && z < 1.5) { if (x < -3.55) return ay > .74 && z > .9 && z < 1.1 ? RED : z < .72 ? STEEL : x < -3.68 ? null : P; if (ay > .9 && (z > 1.34 && z < 1.42 || z > .82 && z < .9)) return GOLD; if (ay > .9 && x > -1.1 && x < .1 && z > .95 && z < 1.3) return Math.hypot((x + .5) * 1, z - 1.12) < .15 ? GOLD : P.map(v => v * .82); return z > 1.34 && ay < .72 ? [226, 214, 186] : P; }
+    if (z > 1.62 && z < 1.84 && ay > .62 && ay < 1 && x > -3.7 && x < .3) return ay < .7 || ay > .92 || ((x % .42) + .42) % .42 < .12 ? [206, 158, 96] : null;      // wooden ladders
+    return z >= 1.5 && z <= 1.62 && ay > .74 && ay < .9 && (Math.abs(x + .3) < .1 || Math.abs(x + 3) < .1) ? GOLD : null;
+  },
+  runabout(x, ay, z, P, RED) {
+    for (const c of [.85, -.85]) if (ay > .6 && ay < .7) { const d = Math.hypot(x - c, z - .38); if (d < .4) return d > .3 ? RUBBER : d < .09 ? [226, 180, 80] : Math.abs(Math.sin(Math.atan2(z - .38, x - c) * 4)) < .34 ? [236, 200, 120] : null; }
+    if (ay < .6 && Math.abs(Math.abs(x) - .85) < .05 && z > .33 && z < .43) return FRAME; if (ay > .36 && ay < .44 && Math.abs(x) < .9 && z > .42 && z < .52) return FRAME;
+    const curl = Math.hypot(x - 1.0, z - .86); if (x > .9 && ay < .46 && curl > .22 && curl < .32 && z > .56) return P;             // the curled dashboard
+    if (x > -1.1 && x < 1 && ay < .46 && z > .52 && z < .64) return z > .58 && x > .1 ? [150, 104, 70] : P; if (x > -1.05 && x < .08 && ay < .46 && z > .6 && z < .86) return z > .74 && z < .8 && ay > .38 ? [236, 190, 84] : P;
+    if (x > -.5 && x < .08 && ay < .5 && z >= .86 && z < 1.0) return LEATHER; if (x > -.6 && x < -.42 && ay < .5 && z >= .86 && z < 1.42) return LEATHER; if (x > -.5 && x < 0 && ay > .44 && ay < .52 && z < 1.18 && z > .9) return LEATHER;
+    if (ay > .48 && ay < .62 && Math.abs(x - .72) < .09 && z > .66 && z < .9) return x > .76 ? LAMP0 : [236, 190, 84]; if (ay < .05 && bar(x, z, .62, .62, .22, 1.18, .05)) return [236, 190, 84]; return x < -1.05 && x > -1.14 && z > .62 && z < .74 && ay > .3 && ay < .44 ? RED : null;
+  },
+  rover(x, ay, z, P, RED) {
+    const ORANGE = [240, 138, 48]; for (const c of [1.15, -1.15]) { const d = Math.hypot(x - c, z - .4); if (ay > .74 && ay < 1.04) { if (d < .42) return d > .3 ? ((Math.atan2(z - .4, x - c) * 3 + 20) % 1) < .4 ? [150, 156, 170] : [112, 118, 132] : d < .12 ? [236, 200, 90] : [66, 70, 82]; if (d > .47 && d < .56 && z > .55) return ORANGE; } }
+    if (Math.abs(Math.abs(x) - 1.15) < .05 && ay < .76 && z > .36 && z < .46) return STEEL; if (Math.abs(x) < 1.5 && ay < .62 && z > .46 && z < .6) return ((x * 5 + 20) % 1) < .5 ? P : P.map(v => v * .88);
+    if (x > -.45 && x < .1 && ay < .58 && ay > .02 && z > .6 && z < .82) return ORANGE; if (x > -.56 && x < -.42 && ay < .58 && z > .6 && z < 1.3) return ((z * 6) % 1) < .5 ? ORANGE : CREAM; if (x > .42 && x < .58 && ay < .3 && z > .6 && z < 1.02) return z > .92 ? [60, 120, 214] : STEEL;
+    if (x < -.68 && x > -1.48 && ay < .58 && z >= .6 && z < 1.06) return x < -1.4 && ay > .4 && z < .8 ? RED : [236, 196, 84];                       // gold foil
+    if (Math.abs(x - 1.3) < .05 && ay < .05 && z >= .6 && z < 1.6) return STEEL; const r = Math.hypot(x - 1.3, ay); if (z > 1.55 && z < 2.0 && Math.abs(r - (z - 1.5) * 1.1) < .09) return CREAM; if (r < .06 && z < 2.08 && z > 1.55) return ORANGE; return x > 1.42 && x < 1.52 && ay > .4 && ay < .6 && z > .6 && z < .76 ? LAMP0 : null;
+  },
+  ballcart(x, ay, z, P, RED) {
+    const w = tyre(x, z, ay, .95, .3, .52, .78, STEEL) || tyre(x, z, ay, -.95, .3, .52, .78, STEEL); if (w) return w; const NAVY = [44, 62, 128], r = Math.hypot(x + .55, ay, z - 1.0);
+    if (x < .2 && r < .86 && z > .3) { const s = Math.abs(ay - .44 - (z - 1) * (z - 1) * .45); return r > .74 && s < .05 ? [222, 50, 56] : x < -1.3 && ay > .3 && ay < .5 && z < .85 && z > .7 ? RED : P; }             // the ball
+    if (x > -.2 && x < 1.5 && ay < .78 && z > .26 && z < .46) return x > 1.4 && ay > .46 ? LAMP0 : NAVY; if (x > 1.12 && x < 1.5 && ay < .72 && z >= .46 && z < .92 - (x - 1.12) * .5) return x > 1.36 && ay > .44 && z < .7 && z > .54 ? LAMP0 : NAVY;
+    if (x > .14 && x < .58 && ay < .62 && z < .78 && z > .4) return LEATHER; if (x > 1.0 && x < 1.1 && ay < .2 && z > 1.0 && z < 1.1) return FRAME; if (Math.abs(x - 1.2) < .05 && ay > .6 && ay < .7 && z > .8 && z < 1.84) return STEEL;
+    const d = Math.hypot((x - .15) / 1.05, ay / .84); if (z > 1.84 && z < 1.92 && d < 1) return NAVY; return x > 1 && x < 1.55 && z > 1.8 && z < 1.88 && ay < .6 ? [222, 50, 56] : null;       // a cap for a roof
+  },
+  cowvan(x, ay, z, P, RED) {
+    if (arch(x, z, ay, 5.2, [.3, -.3], .36, .74)) return null; const PINK = [244, 160, 172], BLOT = [48, 46, 58], nose = x > 1.75, spot = (a, b, c, e) => ((x - a) / c) ** 2 + ((z - b) / e) ** 2 < 1;
+    if (x < -2.5) return x > -2.6 && ay < .06 && z > .7 && z < 1.9 ? z < .95 ? BLOT : P : null; if (x > 2.3) return x < 2.6 && ay < .6 && z > .5 && z < 1.06 ? x > 2.52 && ay > .2 && ay < .36 && z > .72 && z < .9 ? BLOT : PINK : null;
+    if (z >= 2.15) { if (x > 1.2 && x < 1.42) { if (ay > .46 && ay < .62 + (z - 2.15) * .5 && z < 2.58) return [236, 214, 170]; } if (x > 1.1 && x < 1.36 && ay > .7 && ay < 1.04 && z < 2.34) return ay < .96 ? PINK : BLOT; if (x < .3 && x > -1.5) { const r = Math.hypot(x + .6, ay), R = .42 - (z - 2.15) * .8; if (r < R) return z > 2.45 ? [226, 50, 60] : CREAM; } }
+    const hw = nose ? .92 : 1.0, top = nose ? 1.3 - (x - 1.75) * .25 : x > 1.1 ? 2.15 - (x - 1.1) * .95 : 2.15; if (ay > hw - Math.max(0, z - 1.3) * .08 || z < .28 || z > top) return null; if (z < .42) return FRAME;
+    if (x > 2.2) return ay > .62 && z > .78 && z < 1 ? LAMP0 : P; if (x < -2.4) return ay > .78 && z > .8 && z < 1.1 ? RED : z > 1.3 && z < 1.85 && ay < .7 ? PANE : P; if (x > .55 && z > 1.3 && z < 1.95 && (ay > .78 || x > 1.2)) return Math.abs(x - 1.0) < .06 && ay > .78 ? P : PANE;
+    if (ay > .84 && x > -1.5 && x < .1) { if (z > 1.2 && z < 1.72) return LIT; if (z >= 1.72 && z < 1.9) return ((x % .4) + .4) % .4 < .2 ? PINK : CREAM; }
+    return ay > .8 && (spot(-.6, .78, .5, .26) || spot(.75, .95, .32, .2) || spot(-2, 1.5, .4, .4) || spot(1.7, .9, .22, .2)) || z > 1.95 && (Math.hypot(x + 1.9, ay - .3) < .42 || Math.hypot(x - .7, ay - .1) < .34) || nose && z > 1.1 && ay < .3 && x < 2.1 ? BLOT : P;
+  },
+  shopcart(x, ay, z, P, RED) {
+    for (const c of [1.15, -1.15]) { const q = .62; if (Math.abs(ay - q) < .1) { const d = Math.hypot(x - c, z - .22); if (d < .23) return d < .1 ? STEEL : RUBBER; } if (Math.abs(ay - q) < .06 && Math.abs(x - c) < .06 && z > .4 && z < .62) return STEEL; }
+    if (Math.abs(x) < 1.4 && ay > .54 && ay < .68 && z > .5 && z < .62 || Math.abs(Math.abs(x) - 1.3) < .06 && ay < .6 && z > .5 && z < .62) return STEEL; if (ay > .54 && ay < .66 && bar(x, z, -1.2, .6, -1.45, 1.95, .07)) return STEEL;
+    if (x < -1.45 && x > -1.66 && ay < .9 && z > 1.95 && z < 2.14) return P; const f = (z - .85) / 1.05; if (f < 0 || f > 1) return null; const front = 1.2 + f * .45, back = -1.3 - f * .08, hw = .66 + f * .22; if (x > front || x < back || ay > hw) return null; if (f < .08) return ((x * 4 + 20) % 1) < .35 || ((ay * 4) % 1) < .35 ? STEEL : [120, 128, 146];
+    const skin = ay > hw - .1 || x > front - .1 || x < back + .1; if (x > -.35 && x < .3 && ay < .5 && z < 1.08) return P; if (x > -.46 && x < -.35 && ay < .5 && z < 1.6) return P; if (!skin) return x > .75 && z < 1.3 && ay < .5 ? ay < .22 ? [110, 190, 110] : [236, 180, 90] : null;
+    if (f > .9) return P; if (x > front - .1 && ay > .4 && ay < .58 && f > .3 && f < .5) return LAMP0; if (x < back + .1 && ay > .44 && ay < .6 && f > .3 && f < .46) return RED; const u = ay > hw - .1 ? x : ay; return ((u * 3.4 + 20) % 1) < .32 || ((f * 4) % 1) < .28 ? [206, 212, 226] : null;
+  },
   monster(x, ay, z, P, RED) {
     for (const c of [1.65, -1.65]) { const w = tyre(x, z, ay, c, .86, .86, 1.45, [214, 220, 232]); if (w) return w; if (Math.abs(x - c) < .12 && z > .76 && z < .98 && ay < .9) return [196, 60, 50]; }
     if (z < 1.45) return z > 1 && ay > .5 && ay < .66 && Math.abs(Math.abs(x) - 1.65 + (z - 1) * .9) < .09 ? [240, 200, 70] : z > 1.2 && ay < .55 && Math.abs(x) < 2.2 ? FRAME : null;
@@ -471,6 +552,6 @@ function wheelLayers(id) {
   return out;
 }
 
-root.Cars = { CARS, OWN, FLEET, TIERS, CASH, odds, ARCADE, SHAPE, LAYER, TEX, PXM, MPH, step, newState, timeTo60, accelAt, carLayers, wheelLayers };
+root.Cars = { CARS, OWN, FLEET, ONEOFF, TIERS, CASH, odds, ARCADE, SHAPE, LAYER, TEX, PXM, MPH, step, newState, timeTo60, accelAt, carLayers, wheelLayers };
 if (typeof module !== 'undefined') module.exports = root.Cars;
 })(typeof window !== 'undefined' ? window : globalThis);

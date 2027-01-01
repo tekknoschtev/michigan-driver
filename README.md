@@ -38,6 +38,9 @@ The year is saved in the browser every 10 seconds and when you leave. Free Play 
 ## Two wheels
 `two: true` in `cars.js` marks a vehicle with a rider. Bicycles wait at the map's real bike racks and keep to the edge of smaller streets, where traffic goes round them. Motorcycles are rare in winter. A hard knock throws you off for a moment. Hitting a rider scores nothing and ends your chain; they always jump clear.
 
+## One of a kind
+Seven vehicles exist only once, each parked at a spot that suits it (`ONEOFF` in `cars.js`). They never turn up in traffic, they glow until you have driven them, and the collection gives a hint for each. Leave one behind and it goes back to its spot. Once found, its spot is marked pink on the map. The moon rover floats over jumps (`float`), and the ice cream cow is only out in spring and summer. `await ODD()` from `tools/oddities.js` checks them in the page, and `await SHOW.rides()` from `tools/show.js` draws them side by side.
+
 ## On foot and other people
 In Free Play you start on the sidewalk with your cars parked close by (`settleIn` in `game.js`). WASD walks the way you press on screen, Shift runs, Space jumps, H waves. F gets in or out, G always gets out, and getting out at speed means a tumble. A car that hits you knocks you over for a moment and that is all.
 
