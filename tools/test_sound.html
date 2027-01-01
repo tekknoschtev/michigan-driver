@@ -1,0 +1,14 @@
+<!doctype html><title>Sound check</title><pre id="o">Working</pre><script src="../sound.js"></script><script>
+// Renders ten seconds of driving per car without speakers and reports levels, clicks and pitch.
+async function check(car) {
+  const rate = 44100, T = 12, c = new OfflineAudioContext(1, rate * T, rate), k = SoundKit(c), st = { car, on: true, v: 0, gas: 0, boost: false, slip: 0, snow: false }, dt = 1 / 60;
+  const step = t => { st.gas = t > 1 && t < 7 ? 1 : 0; st.boost = t > 5 && t < 6.5; st.slip = t > 8 && t < 9 ? 9 : 0; st.v = Math.max(0, st.v + (st.gas ? (car === 'ev' ? 9 : 5.5) * (1 - st.v / 55) : -2.5) * dt); st.on = t < 11; k.update(st, dt, t); if (Math.abs(t - 9.5) < dt / 2) k.thump(260, .4, .6, t); };
+  step(0); for (let i = 8; i < rate * T / 128; i += 6) { const t = i * 128 / rate; c.suspend(t).then(() => { step(t); c.resume(); }); }
+  const d = (await c.startRendering()).getChannelData(0), out = [];
+  for (let s = 0; s < T; s++) { let e = 0, pk = 0, jump = 0, z = [], re; for (let i = s * rate; i < (s + 1) * rate; i++) { e += d[i] * d[i]; pk = Math.max(pk, Math.abs(d[i])); if (i) jump = Math.max(jump, Math.abs(d[i] - d[i - 1])); }
+    const p = []; for (let h = 0; h < 5; h++) { const lo = [40, 120, 300, 800, 2500][h], hi = [120, 300, 800, 2500, 8000][h]; let m = 0; for (let f = lo; f < hi; f *= 1.06) { let a = 0, b = 0; const w = 2 * Math.PI * f / rate; for (let i = 0; i < 4096; i++) { const x = d[s * rate + 20000 + i] * (.5 - .5 * Math.cos(2 * Math.PI * i / 4096)); a += x * Math.cos(w * i); b += x * Math.sin(w * i); } m += a * a + b * b; } p.push(Math.round(10 * Math.log10(m + 1e-9))); }
+    out.push({ s, rms: +(20 * Math.log10(Math.sqrt(e / rate) + 1e-9)).toFixed(1), peak: +pk.toFixed(2), jump: +jump.toFixed(3), bands: p.join(' ') }); }
+  return out;
+}
+(async () => { window.result = { ev: await check('ev'), four: await check('four'), eight: await check('eight'), diesel: await check('diesel') }; document.getElementById('o').textContent = Object.entries(result).map(([k, v]) => k + '\n' + v.map(r => JSON.stringify(r)).join('\n')).join('\n'); })();
+</script>

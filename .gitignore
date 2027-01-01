@@ -1,0 +1,9 @@
+# Raw map download (38 MB). tools/extract_osm.py makes it again.
+data/raw/
+data/campus.osm.json
+# Python environment for the map tools
+tools/.venv/
+__pycache__/
+# Old copies from before this repository existed
+versions/
+.claude/

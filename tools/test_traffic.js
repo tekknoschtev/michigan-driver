@@ -1,0 +1,20 @@
+// node tools/test_traffic.js : five simulated minutes of traffic with no player.
+global.window = {}; require('../data/main.js'); const C = require('../cars.js'); let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+const net = require('../traffic.js')(window.MAP, C.CARS, rnd), kinds = Object.keys(C.CARS), cars = []; let bad = 0;
+const check = (n, v, lo, hi) => { const ok = v >= lo && v <= hi; if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL'), n, +v.toFixed(3), `[${lo}..${hi}]`); };
+const roads = window.MAP.roads.filter(r => r[0] > 0 || r[1] === 5), offRoad = (x, y) => { let best = 1e9; for (const r of roads) for (let i = 0; i + 3 < r[5].length; i += 2) { const p = r[5], ax = p[i], ay = p[i + 1], dx = p[i + 2] - ax, dy = p[i + 3] - ay, t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1))); best = Math.min(best, Math.hypot(ax + dx * t - x, ay + dy * t - y) - r[1] / 2); } return best; };
+const [px, py] = (process.argv[2] || '0,300').split(',').map(Number), obs = () => cars.map(t => ({ x: t.x, y: t.y, h: t.h, v: t.v, L: C.CARS[t.kind].length / 2 - C.CARS[t.kind].width / 2, w: C.CARS[t.kind].width / 2, ref: t, t }));
+const O = {}, W = {}; let clock = 0, sum = 0, n = 0, off = 0, offN = 0, jump = 0, turn = 0, over = 0, pairs = 0, nan = 0, stopped = 0, worst = 0, red = 0; const dt = 1 / 30, T0 = Date.now();
+for (let f = 0; f < 9000; f++) {
+  clock += dt; while (cars.length < 45) { const t = net.spawn(kinds[Math.floor(rnd() * kinds.length)], px, py, f ? 200 : 0, 420, q => cars.every(o => Math.hypot(o.x - q.x, o.y - q.y) > 14)); if (!t) break; cars.push(t); }
+  const was = cars.map(t => [t, t.x, t.y, t.h, t.v]); for (const t of net.step(cars, dt, clock, obs(), () => {})) { net.drop(t); cars.splice(cars.indexOf(t), 1); }
+  for (const [t, x, y, h, v] of was) { if (!isFinite(t.x + t.y + t.h + t.v)) nan++; jump = Math.max(jump, Math.hypot(t.x - x, t.y - y) - Math.max(v, t.v) * dt); turn = Math.max(turn, Math.abs(Math.atan2(Math.sin(t.h - h), Math.cos(t.h - h)))); sum += t.v; n++; if (t.v < .4) stopped++; t.idle = t.v < .4 ? (t.idle || 0) + dt : 0; worst = Math.max(worst, t.idle); if (process.env.V) { if (t.idle > 40) { const k = t.kind + ' ' + (t.why || '') + ' ' + t.x.toFixed(0) + ',' + t.y.toFixed(0) + ' stuck' + t.stuck.toFixed(0) + ' by ' + (t.blk ? t.blk.kind + t.blk.why + t.blk.x.toFixed(0) + ',' + t.blk.y.toFixed(0) : ''); if (Object.keys(W).length < 14) W[k] = 1; } const q = Math.abs(Math.atan2(Math.sin(t.h - h), Math.cos(t.h - h))); if (q > .2) { const k = 'turn ' + t.kind + t.v.toFixed(0) + ' at ' + x.toFixed(0) + ',' + y.toFixed(0); if (Object.keys(W).length < 14) W[k] = q; } } }
+  for (let i = cars.length - 1; i >= 0; i--) if (Math.hypot(cars[i].x - px, cars[i].y - py) > 460) { net.drop(cars[i]); cars.splice(i, 1); }
+  if (f % 15 === 0) for (let i = 0; i < cars.length; i++) for (let j = 0; j < i; j++) { pairs++; const a = cars[i], b = cars[j]; if (Math.hypot(a.x - b.x, a.y - b.y) < 1.9) over++; if (Math.hypot(a.x - b.x, a.y - b.y) < 1.9 && process.env.V) { const k = Math.round(Math.abs(Math.atan2(Math.sin(a.h - b.h), Math.cos(a.h - b.h))) * 57 / 30) * 30 + (a.pass === b || b.pass === a ? ' ghost' : '') + (a.v < .4 || b.v < .4 ? ' still' : ' moving') + (a.legs.find(l => l.s1 >= a.d)?.e.rank); O[k] = (O[k] || 0) + 1; } }
+  if (f % 90 === 0) for (const t of cars) { const d = offRoad(t.x, t.y); offN++; if (d > .3) off++; }
+}
+console.log('streets', net.edges.length, 'junctions', [...net.nodes.values()].filter(n => n.ways > 2).length, 'ms per simulated second', ((Date.now() - T0) / 300).toFixed(1));
+check('cars on the road', cars.length, 35, 45); check('broken numbers', nan, 0, 0); check('average mph', sum / n * 2.237, 8, 35); check('share standing still', stopped / n, 0, .45); check('longest wait, s', worst, 0, 60);
+check('biggest jump in a frame, m', jump, 0, .6); check('biggest turn in a frame, rad', turn, 0, .25); check('share off the pavement', off / offN, 0, .03); check('cars overlapping, share of car-moments', over / (9000 / 15 * 45), 0, .01);
+if (process.env.V) console.log(O, W);
+process.exit(bad ? 1 : 0);

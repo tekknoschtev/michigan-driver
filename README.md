@@ -1,0 +1,71 @@
+# Michigan Driver
+
+A browser demo: drive a 2015 Tesla Model S or a 2021 Honda CR-V Hybrid around sprite-stacked Lansing, East Lansing and Okemos, with the Michigan State University campus in the middle.
+
+**Play:** double-click `index.html`. No install, no server, works offline.
+
+WASD or arrows drive, Space drifts, Shift boosts, F takes the nearest vehicle (parked or moving), C brings back your own car, wheel or +/- zooms, Q and E turn the camera a quarter turn, J opens missions, Tab opens the full map, 1, 2, 3 and 4 change the time, season, weather and local event, L toggles labels, R puts you back on a road, M mutes the sound, Esc opens the garage.
+
+Drifts, near misses and smashing things score points and refill the boost. Doing them back to back builds a chain that multiplies the score. Trees and buildings are solid; parked cars get shoved. The best score is kept in the browser.
+
+Traffic keeps to the real roads, stops at lights and takes turns at junctions. Dodging it scores; hitting it hard knocks a car loose until its driver recovers. There are 21 vehicle types. Picking a new starting place in the garage puts every car back and returns you to your own.
+
+## What is real and what is guessed
+- Roads, footprints, water, paths and about 4,000 individual trees come from OpenStreetMap (ODbL, credit required and shown in the garage).
+- Lane counts, lanes each way and centre turn lanes come from OpenStreetMap where it has them. Streets without a count are drawn with two lanes, or one for narrow one-way ramps. Small residential streets have no painted lines.
+- Most building heights are estimates. OSM has floor counts for about 1,200 of roughly 27,600 buildings. Edit the `HALLS` table in `tools/build_map.py` to correct a building, then rebuild.
+- What a building is (dorm, academic, house, shop, apartments, solar roof) comes from OSM. Its wall colour, window pattern, door, dormers and shop signs are guesses in `looks.js`. To correct one, add it to `NAMED` there.
+- Roofs are gabled or hipped where OSM says so, otherwise generated. Yard trees and woodland trees are generated.
+- Hand-made: Spartan Stadium, Beaumont Tower, the Spartan statue, The Rock, the power plant stacks and the water tower. In Lansing and Okemos: the Capitol dome, the top of Boji Tower, the three Eckert stacks, Jackson Field's diamond and lights, and the Meridian clock tower. All modelled by eye.
+- Anything taller than 30 m is drawn shorter than life, so towers don't hide whole blocks. Freeway bridges are drawn over the streets below, but everything is on one level, so you can turn off a bridge.
+- Bushes, benches, trash cans, cones, snowbanks, snowmen, most signs and every parked car are invented. `game.js` places them along the real roads, paths, walls and parking lots.
+- Traffic, its speeds, the light timing and the campus bus livery are invented. Everything except the Tesla and CR-V is generic, with estimated numbers.
+- For the Tesla and CR-V, car length, width, height, weight, power and 0-60 are published figures. Values marked `est` in `cars.js` (grip, drag, regen strength, CR-V top speed) are tuning guesses. The Tesla is assumed to be an 85D.
+
+## Handling
+Real specs set each car's character, then `ARCADE` in `cars.js` exaggerates them: more push, more grip, long powered drifts and a boost. Turn those numbers down to get closer to the real cars.
+
+## Sound
+`sound.js` makes everything from oscillators and noise. The Tesla has a motor whine; the CR-V has a four-cylinder note with invented gears, and its engine shuts off when coasting slowly. `tools/test_sound.html` (through a local server) renders both and prints levels.
+
+## Time, seasons and weather
+Pick them in the garage or press 1, 2 and 3 while driving. The choice is kept in the browser; a snowy night is the default. "Passing by" runs a full day in 12 minutes and "Changing" switches the weather every minute or two. All colours and amounts are in `sky.js`: light and shadow by hour (`DAY`), ground, roof and leaf colours (`SEASONS`, `LEAVES`), and rain, snow, fog and street grip (`WEATHER`). Plow missions always switch to winter and change back afterwards. Seconds per hour is `HOUR`.
+
+## Vehicles and rarity
+`FLEET` in `cars.js` sets each vehicle's tier (common to legendary), its chance on the street and in parking lots (out of about 1000), its seasons and its colours. Only one of each rare kind is in traffic at a time. Plows are winter only and depend on the snow; tractors keep to the south and east edges; convertibles wait for dry, warm weather. Taking a new kind pays more the rarer it is, and the garage lists what you have found.
+
+## Emergency vehicles
+Traffic pulls to the curb and stops for any vehicle with its siren on, and holds at junctions ahead of it (`giveWay` in `traffic.js`). It works for ambulances, fire engines and some police cars in traffic, for police chasing you, and for the one you drive. `node tools/test_siren.js` checks it (add `-5900 800` for Lansing).
+
+## Local events
+Game day, snow day and Capitol fireworks are listed in `town.js`. "Surprise me" starts one now and then while you drive; they pause during missions. Parking near the stadium or the Capitol pulls the view out to watch.
+
+## Police chases
+Smashing things raises `heat` in `game.js` (`trouble`). When it fills, a chase starts and points go into a pot. Six seconds out of sight banks it; being stopped next to a police car loses it. There are none during missions, and the garage can turn them off. `tools/chase_bot.js` is a test driver.
+
+## Golden ducks
+Fifteen are hidden. Places, hints and paints are in `DUCKS` in `town.js`, and the vehicles for finishing an area in `PRIZES`. `tools/find_spots.js` finds open ground that a car can reach. Found ducks are kept in the browser.
+
+## Look
+The starting look is a snowy pixel-art night. Camera tilt is `GY` and `KZ` at the top of `game.js`. Colours of the ground are in `C` at the top of `ground.js`, with the seasonal ones in `sky.js`. The camera angle is a free value (`cam.a`), and quarter turns keep pixels crisp.
+Spots of street lamps are partly invented: OSM has 50 of them on this map. The pixel font is Silkscreen (OFL, in `vendor/`).
+
+## Files
+- `game.js` renderer, collisions, camera, menus. `ground.js` paints the ground. `cars.js` specs, physics and car artwork. `looks.js` building styles. `sound.js` audio. `sky.js` time, seasons and weather. `traffic.js` the street network and other drivers.
+- `data/main.js` and `data/s/` are generated. Don't edit it by hand.
+
+## Missions
+Press J for the list. Stops, limits and gold times (`par`) are all in the `JOBS` list at the top of `missions.js`; the same file finds the quickest way by street. `node tools/test_missions.js` checks that every stop can be reached. `tools/bot.js` is a test driver that plays a mission through the real controls. Gold times are estimates based on its runs. Best times are kept in the browser.
+
+## Rebuild or grow the map
+1. Download the Michigan extract and cut out the area: the two commands at the top of `tools/extract_osm.py`. To grow the map, widen its box and `BBOX` in `tools/build_map.py`.
+2. Build: `tools/.venv/Scripts/python tools/build_map.py` (about two minutes).
+3. Checks: `node tools/test_physics.js` and `node tools/test_traffic.js` (add `-6000,800` to test downtown Lansing).
+
+The map is cut into 640 m squares, one file each in `data/s`. The game loads the ones near the car, builds them a few milliseconds per frame, and drops them again far behind. `data/main.js` holds what the whole map needs: every road, the water, outlines for the map view, and the starting places (`places` in `build_map.py`).
+
+## Ideas for later
+Multiplayer with names over the cars, and more cars and missions. (Traffic, vehicle switching, Lansing and Okemos, missions, and day/night, seasons and weather are done.)
+
+## Credits
+Map data © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, available under the Open Database License (ODbL). This covers everything in `data/`. The font is Silkscreen (OFL) and polygon filling uses earcut (ISC); their licences are in `vendor/`. A fan-made demo, not affiliated with MSU, Tesla or Honda.

@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>Michigan Driver</title>
+<meta name="claude:search" content="A pixel-art browser driving game set in the real streets of Lansing, East Lansing and Okemos, Michigan, including the State Capitol and the Michigan State University campus. Pick a 2015 Tesla Model S or a 2021 Honda CR-V Hybrid, choose a paint colour, a starting landmark, the time of day, the season and the weather, then boost, drift and smash through real streets for points, dodge traffic, hop into any vehicle you find, take on timed missions such as races, pizza deliveries, bus routes and snow plowing for medals, and pass sprite-stacked buildings with glowing windows.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="view" aria-label="Game view"></canvas>
+<canvas id="labels" aria-hidden="true"></canvas>
+
+<canvas id="atlas" hidden aria-label="Full map"></canvas>
+<div id="loading">Loading the streets</div>
+<div id="hud" hidden>
+  <div id="street"><b id="road"></b><span id="near"></span><span id="event" hidden></span><span id="chase" hidden><b id="chaseN"></b><i id="chaseT"></i></span></div>
+  <canvas id="map" width="96" height="96" aria-label="Minimap"></canvas>
+  <div id="points"><b id="score">0</b><span id="best"></span><em id="combo"></em></div>
+  <div id="tank" aria-label="Boost"><i id="fuel"></i><span>Boost</span></div>
+  <div id="speed"><b id="mph">0</b><span>mph</span><i id="gear">D</i><span id="ride"></span></div>
+  <div id="swap" hidden><b>F</b> Take the <span id="swapName"></span></div>
+  <div id="home" hidden><b>C</b> Call your own car</div>
+  <div id="help">WASD: drive &nbsp; Space: drift &nbsp; Shift: boost &nbsp; F: take a car &nbsp; J: missions &nbsp; Tab: map &nbsp; 1 2 3 4: time, season, weather, events &nbsp; Q/E: turn &nbsp; R: reset &nbsp; Esc: garage</div>
+  <div id="job" hidden><b id="jobTime"></b><span id="jobLine"></span><span id="jobGoal"></span></div>
+  <div id="count" hidden></div>
+  <div id="toast" role="status"></div>
+  <div id="touch">
+    <button data-k="left" aria-label="Steer left">◀</button><button data-k="right" aria-label="Steer right">▶</button>
+    <button data-k="brake" aria-label="Brake or reverse">Brake</button><button data-k="gas" aria-label="Accelerate">Go</button>
+    <button data-k="hand">Drift</button><button data-k="boost">Boost</button>
+    <button id="swapBtn" hidden>Swap</button><button id="mineBtn" hidden>My car</button>
+    <button id="garageBtn">Garage</button><button id="jobsBtn">Missions</button>
+  </div>
+</div>
+
+<section id="jobs" hidden aria-label="Missions"><div id="sheet"></div></section>
+
+<main id="garage">
+  <h1>Michigan Driver</h1>
+  <p class="lead">Lansing, East Lansing and Okemos</p>
+  <div id="cars" role="radiogroup" aria-label="Car"></div>
+  <div class="row">
+    <label for="start">Start at</label>
+    <select id="start"></select>
+  </div>
+  <div class="row sky">
+    <label>Time<select id="sky-time"></select></label><label>Season<select id="sky-season"></select></label><label>Weather<select id="sky-weather"></select></label><label>In town<select id="sky-event"></select></label><label>Police<select id="sky-police"></select></label>
+  </div>
+  <div class="row">
+    <button id="go">Drive</button>
+    <button id="goJobs">Missions</button>
+  </div>
+  <details class="found"><summary>Vehicles found: <b id="foundN"></b></summary><ul id="found"></ul></details>
+  <details class="found"><summary>Golden ducks: <b id="duckN"></b></summary><p class="duckNote">Each duck unlocks a paint. Find every duck in an area for a new ride. Listen for quacking when you get close.</p><ul id="ducks"></ul></details>
+  <p class="credit">Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>. A fan-made demo, not affiliated with MSU, Tesla or Honda.</p>
+</main>
+
+<script src="vendor/earcut.min.js"></script>
+<script src="data/main.js"></script>
+<script src="cars.js"></script>
+<script src="ground.js"></script>
+<script src="looks.js"></script>
+<script src="sound.js"></script>
+<script src="traffic.js"></script>
+<script src="sky.js"></script>
+<script src="town.js"></script>
+<script src="missions.js"></script>
+<script src="game.js"></script>
+</body>
+</html>

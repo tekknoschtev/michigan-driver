@@ -1,0 +1,753 @@
+{
+  "version": 0.6,
+  "generator": "Overpass API via overpass-rust v.0.5.0",
+  "osm3s": {
+    "timestamp_osm_base": "2026-12-31T21:24:20Z",
+    "copyright": "The data included in this document is from www.openstreetmap.org. The data is made available under ODbL."
+  },
+  "elements": [
+
+{
+  "type": "node",
+  "id": 280887439,
+  "lat": 42.7310830,
+  "lon": -84.4875188,
+  "tags": {
+    "artwork_type": "statue",
+    "material": "metal",
+    "name": "Spartan Statue",
+    "tourism": "artwork"
+  }
+},
+{
+  "type": "node",
+  "id": 285617568,
+  "lat": 42.7281002,
+  "lon": -84.4775643,
+  "tags": {
+    "name": "The Rock",
+    "natural": "rock",
+    "tourism": "attraction",
+    "wikidata": "Q7761243",
+    "wikipedia": "en:The Rock (Michigan State University)"
+  }
+},
+{
+  "type": "node",
+  "id": 1486568102,
+  "lat": 42.7222772,
+  "lon": -84.4741407,
+  "tags": {
+    "amenity": "fountain"
+  }
+},
+{
+  "type": "node",
+  "id": 2728940230,
+  "lat": 42.7211049,
+  "lon": -84.4715223,
+  "tags": {
+    "artwork_type": "statue",
+    "name": "Pegasus",
+    "tourism": "artwork"
+  }
+},
+{
+  "type": "node",
+  "id": 3348017545,
+  "lat": 42.7332486,
+  "lon": -84.4806412,
+  "tags": {
+    "historic": "memorial",
+    "memorial": "plaque",
+    "name": "Women's Building Justin Morrill Hall"
+  }
+},
+{
+  "type": "node",
+  "id": 4804655669,
+  "lat": 42.7222755,
+  "lon": -84.4738111,
+  "tags": {
+    "artwork_type": "sculpture",
+    "name": "Sun Seed",
+    "tourism": "artwork"
+  }
+},
+{
+  "type": "node",
+  "id": 4804655670,
+  "lat": 42.7222780,
+  "lon": -84.4743645,
+  "tags": {
+    "artwork_type": "sculpture",
+    "name": "Windows",
+    "tourism": "artwork"
+  }
+},
+{
+  "type": "node",
+  "id": 4804655671,
+  "lat": 42.7222758,
+  "lon": -84.4732971,
+  "tags": {
+    "artwork_type": "statue",
+    "name": "Liberty Hyde Baily",
+    "tourism": "artwork"
+  }
+},
+{
+  "type": "node",
+  "id": 6433295155,
+  "lat": 42.7175720,
+  "lon": -84.4845159,
+  "tags": {
+    "man_made": "chimney"
+  }
+},
+{
+  "type": "node",
+  "id": 8180511949,
+  "lat": 42.7337653,
+  "lon": -84.4778143,
+  "tags": {
+    "amenity": "fountain"
+  }
+},
+{
+  "type": "node",
+  "id": 8294314485,
+  "lat": 42.7235012,
+  "lon": -84.4758793,
+  "tags": {
+    "artwork_type": "statue",
+    "tourism": "artwork"
+  }
+},
+{
+  "type": "node",
+  "id": 8294837056,
+  "lat": 42.7208000,
+  "lon": -84.4741434,
+  "tags": {
+    "amenity": "fountain"
+  }
+},
+{
+  "type": "node",
+  "id": 8735178562,
+  "lat": 42.7331833,
+  "lon": -84.4805801,
+  "tags": {
+    "historic": "memorial",
+    "memorial": "plaque",
+    "name": "The Nation's Pioneer Land-Grant University"
+  }
+},
+{
+  "type": "node",
+  "id": 8846564674,
+  "lat": 42.7176064,
+  "lon": -84.4840439,
+  "tags": {
+    "man_made": "chimney"
+  }
+},
+{
+  "type": "node",
+  "id": 9374508905,
+  "lat": 42.7236589,
+  "lon": -84.4766175,
+  "tags": {
+    "artwork_type": "statue",
+    "tourism": "artwork"
+  }
+},
+{
+  "type": "node",
+  "id": 9375201695,
+  "lat": 42.7245986,
+  "lon": -84.4709050,
+  "tags": {
+    "artwork_type": "sculpture",
+    "name": "Orpheus",
+    "tourism": "artwork"
+  }
+},
+{
+  "type": "node",
+  "id": 9375201696,
+  "lat": 42.7246447,
+  "lon": -84.4708456,
+  "tags": {
+    "artwork_type": "sculpture",
+    "tourism": "artwork"
+  }
+},
+{
+  "type": "node",
+  "id": 9382517709,
+  "lat": 42.7274849,
+  "lon": -84.4933837,
+  "tags": {
+    "artwork_type": "installation",
+    "name": "Victoria",
+    "tourism": "artwork"
+  }
+},
+{
+  "type": "node",
+  "id": 9382851733,
+  "lat": 42.7315727,
+  "lon": -84.4832644,
+  "tags": {
+    "amenity": "fountain"
+  }
+},
+{
+  "type": "node",
+  "id": 9674202027,
+  "lat": 42.7273255,
+  "lon": -84.4917902,
+  "tags": {
+    "artwork_type": "statue",
+    "name": "Earvin \"Magic\" Johnson",
+    "subject:wikidata": "Q134183",
+    "subject:wikipedia": "en:Magic Johnson",
+    "tourism": "artwork"
+  }
+},
+{
+  "type": "node",
+  "id": 9695400393,
+  "lat": 42.7242983,
+  "lon": -84.4750424,
+  "tags": {
+    "artwork_type": "installation",
+    "tourism": "artwork"
+  }
+},
+{
+  "type": "node",
+  "id": 9715681296,
+  "lat": 42.7336835,
+  "lon": -84.4809780,
+  "tags": {
+    "artist_name": "Bill Barrett",
+    "artwork_type": "installation",
+    "name": "Twyla",
+    "tourism": "artwork"
+  }
+},
+{
+  "type": "node",
+  "id": 9715735256,
+  "lat": 42.7324293,
+  "lon": -84.4757339,
+  "tags": {
+    "artwork_type": "installation",
+    "tourism": "artwork"
+  }
+},
+{
+  "type": "node",
+  "id": 9718935303,
+  "lat": 42.7301742,
+  "lon": -84.4811189,
+  "tags": {
+    "artwork_type": "statue",
+    "tourism": "artwork"
+  }
+},
+{
+  "type": "node",
+  "id": 9721169304,
+  "lat": 42.7303994,
+  "lon": -84.4733630,
+  "tags": {
+    "artwork_type": "installation",
+    "tourism": "artwork"
+  }
+},
+{
+  "type": "node",
+  "id": 9732892292,
+  "lat": 42.7164283,
+  "lon": -84.4824320,
+  "tags": {
+    "man_made": "tower",
+    "tower:type": "communication"
+  }
+},
+{
+  "type": "node",
+  "id": 9848806799,
+  "lat": 42.7319697,
+  "lon": -84.4772338,
+  "tags": {
+    "artist_name": "Will Ryman",
+    "artwork_type": "installation",
+    "name": "Bird",
+    "tourism": "artwork"
+  }
+},
+{
+  "type": "node",
+  "id": 9848955473,
+  "lat": 42.7337764,
+  "lon": -84.4779846,
+  "tags": {
+    "artist_name": "Nancy Leiserowitz",
+    "artwork_type": "installation",
+    "name": "Cassiopeia",
+    "tourism": "artwork"
+  }
+},
+{
+  "type": "node",
+  "id": 9938258711,
+  "lat": 42.7339120,
+  "lon": -84.4769697,
+  "tags": {
+    "artist_name": "Evan Lewis",
+    "artwork_type": "sculpture",
+    "material": "metal",
+    "name": "Anima Librata",
+    "start_date": "2004",
+    "tourism": "artwork"
+  }
+},
+{
+  "type": "node",
+  "id": 10052386379,
+  "lat": 42.7355014,
+  "lon": -84.4816317,
+  "tags": {
+    "artwork_type": "mural",
+    "tourism": "artwork"
+  }
+},
+{
+  "type": "node",
+  "id": 12219446802,
+  "lat": 42.7314630,
+  "lon": -84.4809160,
+  "tags": {
+    "historic": "monument",
+    "name": "Saints' Rest",
+    "wikidata": "Q7402392",
+    "wikipedia": "en:Saints' Rest"
+  }
+},
+{
+  "type": "node",
+  "id": 12702410041,
+  "lat": 42.7310121,
+  "lon": -84.4799624,
+  "tags": {
+    "historic": "monument",
+    "name": "Justin S. Morrill Hall of Agriculture"
+  }
+},
+{
+  "type": "node",
+  "id": 12763105630,
+  "lat": 42.7333354,
+  "lon": -84.4770178,
+  "tags": {
+    "artwork_type": "installation",
+    "tourism": "artwork"
+  }
+},
+{
+  "type": "node",
+  "id": 12763105631,
+  "lat": 42.7332984,
+  "lon": -84.4768865,
+  "tags": {
+    "artwork_type": "installation",
+    "tourism": "artwork"
+  }
+},
+{
+  "type": "node",
+  "id": 12793315366,
+  "lat": 42.7326761,
+  "lon": -84.4760784,
+  "tags": {
+    "artwork_type": "installation",
+    "tourism": "artwork"
+  }
+},
+{
+  "type": "node",
+  "id": 12795219388,
+  "lat": 42.7317175,
+  "lon": -84.4848047,
+  "tags": {
+    "historic": "monument",
+    "name": "Botanical Laboratory"
+  }
+},
+{
+  "type": "node",
+  "id": 12798183389,
+  "lat": 42.7314859,
+  "lon": -84.4832789,
+  "tags": {
+    "amenity": "fountain"
+  }
+},
+{
+  "type": "node",
+  "id": 12801556778,
+  "lat": 42.7293562,
+  "lon": -84.4869298,
+  "tags": {
+    "artwork_type": "installation",
+    "tourism": "artwork"
+  }
+},
+{
+  "type": "way",
+  "id": 26095337,
+  "center": {
+    "lat": 42.7319553,
+    "lon": -84.4822930
+  },
+  "tags": {
+    "building": "yes",
+    "name": "John W. Beaumont Memorial Tower",
+    "operator": "Michigan State University",
+    "tourism": "attraction",
+    "wikidata": "Q4877600",
+    "wikipedia": "en:Beaumont Tower"
+  }
+},
+{
+  "type": "way",
+  "id": 955869818,
+  "center": {
+    "lat": 42.7175896,
+    "lon": -84.4842773
+  },
+  "tags": {
+    "building": "storage_tank",
+    "man_made": "storage_tank"
+  }
+},
+{
+  "type": "way",
+  "id": 955869819,
+  "center": {
+    "lat": 42.7176276,
+    "lon": -84.4835520
+  },
+  "tags": {
+    "building": "storage_tank",
+    "man_made": "storage_tank"
+  }
+},
+{
+  "type": "way",
+  "id": 968544187,
+  "center": {
+    "lat": 42.7331801,
+    "lon": -84.4806894
+  },
+  "tags": {
+    "historic": "monument"
+  }
+},
+{
+  "type": "way",
+  "id": 1052671513,
+  "center": {
+    "lat": 42.7264912,
+    "lon": -84.4889302
+  },
+  "tags": {
+    "building": "yes",
+    "man_made": "tower"
+  }
+},
+{
+  "type": "way",
+  "id": 1054547383,
+  "center": {
+    "lat": 42.7249670,
+    "lon": -84.4848875
+  },
+  "tags": {
+    "building": "yes",
+    "man_made": "tower"
+  }
+},
+{
+  "type": "way",
+  "id": 1055113231,
+  "center": {
+    "lat": 42.7234729,
+    "lon": -84.4724757
+  },
+  "tags": {
+    "building": "yes",
+    "man_made": "storage_tank"
+  }
+},
+{
+  "type": "way",
+  "id": 1055113232,
+  "center": {
+    "lat": 42.7234725,
+    "lon": -84.4724407
+  },
+  "tags": {
+    "building": "yes",
+    "man_made": "storage_tank"
+  }
+},
+{
+  "type": "way",
+  "id": 1055113233,
+  "center": {
+    "lat": 42.7234720,
+    "lon": -84.4724199
+  },
+  "tags": {
+    "building": "yes",
+    "man_made": "storage_tank"
+  }
+},
+{
+  "type": "way",
+  "id": 1055113234,
+  "center": {
+    "lat": 42.7234724,
+    "lon": -84.4723998
+  },
+  "tags": {
+    "building": "yes",
+    "man_made": "storage_tank"
+  }
+},
+{
+  "type": "way",
+  "id": 1055113235,
+  "center": {
+    "lat": 42.7234488,
+    "lon": -84.4738533
+  },
+  "tags": {
+    "building": "yes",
+    "man_made": "storage_tank"
+  }
+},
+{
+  "type": "way",
+  "id": 1055113240,
+  "center": {
+    "lat": 42.7242254,
+    "lon": -84.4726089
+  },
+  "tags": {
+    "building": "yes",
+    "man_made": "storage_tank"
+  }
+},
+{
+  "type": "way",
+  "id": 1055113241,
+  "center": {
+    "lat": 42.7242254,
+    "lon": -84.4726646
+  },
+  "tags": {
+    "building": "yes",
+    "man_made": "storage_tank"
+  }
+},
+{
+  "type": "way",
+  "id": 1055113242,
+  "center": {
+    "lat": 42.7241842,
+    "lon": -84.4726811
+  },
+  "tags": {
+    "building": "yes",
+    "man_made": "storage_tank"
+  }
+},
+{
+  "type": "way",
+  "id": 1055395134,
+  "center": {
+    "lat": 42.7165026,
+    "lon": -84.4680965
+  },
+  "tags": {
+    "building": "yes",
+    "man_made": "storage_tank"
+  }
+},
+{
+  "type": "way",
+  "id": 1056092083,
+  "center": {
+    "lat": 42.7226950,
+    "lon": -84.4748938
+  },
+  "tags": {
+    "building": "yes",
+    "man_made": "storage_tank"
+  }
+},
+{
+  "type": "way",
+  "id": 1056092128,
+  "center": {
+    "lat": 42.7218830,
+    "lon": -84.4701306
+  },
+  "tags": {
+    "building": "yes",
+    "man_made": "storage_tank"
+  }
+},
+{
+  "type": "way",
+  "id": 1057254562,
+  "center": {
+    "lat": 42.7346934,
+    "lon": -84.4860748
+  },
+  "tags": {
+    "amenity": "fountain"
+  }
+},
+{
+  "type": "way",
+  "id": 1057958454,
+  "center": {
+    "lat": 42.7317605,
+    "lon": -84.4769591
+  },
+  "tags": {
+    "amenity": "fountain"
+  }
+},
+{
+  "type": "way",
+  "id": 1059311701,
+  "center": {
+    "lat": 42.7181585,
+    "lon": -84.4821141
+  },
+  "tags": {
+    "man_made": "water_tower"
+  }
+},
+{
+  "type": "way",
+  "id": 1548332527,
+  "center": {
+    "lat": 42.7226326,
+    "lon": -84.4896308
+  },
+  "tags": {
+    "building:levels": "6",
+    "building:material": "brick",
+    "building:part": "yes",
+    "roof:shape": "flat"
+  }
+},
+{
+  "type": "way",
+  "id": 1548332528,
+  "center": {
+    "lat": 42.7226768,
+    "lon": -84.4895589
+  },
+  "tags": {
+    "building:levels": "1",
+    "building:part": "yes",
+    "roof:shape": "flat"
+  }
+},
+{
+  "type": "way",
+  "id": 1548332529,
+  "center": {
+    "lat": 42.7228480,
+    "lon": -84.4890161
+  },
+  "tags": {
+    "building:levels": "2",
+    "building:part": "yes",
+    "roof:shape": "flat"
+  }
+},
+{
+  "type": "way",
+  "id": 1548332530,
+  "center": {
+    "lat": 42.7232216,
+    "lon": -84.4891090
+  },
+  "tags": {
+    "building:levels": "1",
+    "building:part": "yes",
+    "roof:shape": "flat"
+  }
+},
+{
+  "type": "way",
+  "id": 1548332531,
+  "center": {
+    "lat": 42.7227961,
+    "lon": -84.4884479
+  },
+  "tags": {
+    "building:levels": "1",
+    "building:part": "yes",
+    "roof:shape": "flat"
+  }
+},
+{
+  "type": "way",
+  "id": 1548332532,
+  "center": {
+    "lat": 42.7227619,
+    "lon": -84.4883342
+  },
+  "tags": {
+    "building:levels": "6",
+    "building:material": "brick",
+    "building:part": "yes",
+    "roof:shape": "flat"
+  }
+},
+{
+  "type": "relation",
+  "id": 19053382,
+  "center": {
+    "lat": 42.7310173,
+    "lon": -84.4849455
+  },
+  "tags": {
+    "access": "yes",
+    "leisure": "garden",
+    "name": "W. J. Beal Botanical Garden and Campus Arboretum",
+    "operator": "Michigan State University",
+    "operator:type": "public",
+    "tourism": "attraction",
+    "type": "multipolygon",
+    "website": "https://bealbotanicalgarden.msu.edu/",
+    "wikidata": "Q7945707",
+    "wikipedia": "en:W. J. Beal Botanical Garden"
+  }
+}
+
+  ]
+}
