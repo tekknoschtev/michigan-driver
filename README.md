@@ -49,6 +49,9 @@ Real specs set each car's character, then `ARCADE` in `cars.js` exaggerates them
 ## Sound
 `sound.js` makes everything from oscillators and noise. The Tesla has a motor whine; the CR-V has a four-cylinder note with invented gears, and its engine shuts off when coasting slowly. `tools/test_sound.html` (through a local server) renders both and prints levels.
 
+## Taxi fares
+Take any taxi and its light comes on: someone nearby waves from the curb, and there is no clock until they get in. Stop next to them, then stop in the ring at their destination. Longer trips pay more. Getting there fast earns the full tip, and every hard knock costs a fifth of it. The clock carries over from fare to fare and gets tighter, and the shift ends when it runs out or you leave the cab. Police and local events stay on until your first passenger. The amounts and times are `fare` and `tip` in `missions.js`. Medal amounts are estimates, because the test driver gets stuck too often to be a fair measure. `await TAXI()` from `tools/taxi.js` checks it in the page.
+
 ## Time, seasons and weather
 Pick them in the garage or press 1, 2 and 3 while driving. The choice is kept in the browser; a snowy night is the default. "Passing by" runs a full day in 12 minutes and "Changing" switches the weather every minute or two. All colours and amounts are in `sky.js`: light and shadow by hour (`DAY`), ground, roof and leaf colours (`SEASONS`, `LEAVES`), and rain, snow, fog and street grip (`WEATHER`). Plow missions always switch to winter and change back afterwards. Seconds per hour is `HOUR`.
 
