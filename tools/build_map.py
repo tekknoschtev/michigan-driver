@@ -15,7 +15,8 @@ from shapely.strtree import STRtree
 
 ROOT = Path(__file__).resolve().parent.parent
 ORIGIN = (42.7265, -84.4810)
-BBOX = (42.7085, -84.5660, 42.7490, -84.4050)
+BBOX = (42.7085, -84.5660, 42.7700, -84.3830)
+FIRST = (42.7075, -84.5675, 42.7500, -84.4035)       # the map before Lake Lansing. Its features are read first, so its buildings keep their looks
 CAMPUS = (42.7160, -84.4980, 42.7375, -84.4600)       # where the campus-only name rules below apply
 SZ = 640                                             # must be a multiple of the 64 m ground tiles in game.js
 KY = 111132.0
@@ -26,6 +27,8 @@ def xy(p): return ((p['lon'] - ORIGIN[1]) * KX, (p['lat'] - ORIGIN[0]) * KY)
 WORLD = box(*xy({'lat': BBOX[0], 'lon': BBOX[1]}), *xy({'lat': BBOX[2], 'lon': BBOX[3]}))
 
 els = json.load(open(ROOT / 'data/raw/area.osm.json', encoding='utf8'))['elements']
+def early(e): p = e if e['type'] == 'node' else next((q for m in e.get('members', [e]) for q in m.get('geometry') or [] if q), None); return bool(p) and FIRST[0] <= p['lat'] <= FIRST[2] and FIRST[1] <= p['lon'] <= FIRST[3]
+els.sort(key=lambda e: not early(e))
 CAMPUS_BOX = box(*xy({'lat': CAMPUS[0], 'lon': CAMPUS[1]}), *xy({'lat': CAMPUS[2], 'lon': CAMPUS[3]}))
 extras = json.load(open(ROOT / 'data/extras.osm.json', encoding='utf8'))['elements']
 
@@ -585,12 +588,14 @@ def of(label, n, big=None):
     else: q = find(n)
     f = sum(q['r'], []); X, Y = f[::2], f[1::2]; return spot(label, (min(X) + max(X)) / 2, (min(Y) + max(Y)) / 2, math.hypot(max(X) - min(X), max(Y) - min(Y)) / 2 + 2, q['h'])
 def ll(label, lat, lon): return spot(label, *xy({'lat': lat, 'lon': lon}))
+LAKE = [ll('Lake Lansing', 42.7548, -84.4069)]
 places = [['Campus', [of('Spartan Stadium', 'Spartan Stadium'), of('Beaumont Tower', 'Beaumont Tower'), of('The Spartan statue', 'The Spartan statue'), of('The Rock on Farm Lane', 'The Rock'),
             of('Breslin Center', 'Breslin'), of('MSU Union and Grand River', 'MSU Union'), of('Broad Art Museum', 'Broad Art'), of('Wells Hall', 'Wells Hall'), of('Main Library', 'Main Library'),
             of('Brody Hall', 'Brody Hall'), of('Hubbard Hall', 'Hubbard Hall'), of('Wharton Center', 'Wharton')]],
           ['Lansing', [of('Michigan State Capitol', 'Michigan State Capitol'), of('Boji Tower', 'Boji Tower'), of('Jackson Field', 'Jackson Field'), ll('Old Town', 42.7474, -84.5485), ll('REO Town', 42.7212, -84.5526),
             of('Eckert power station', 'Eckert'), ll('Potter Park Zoo', 42.7183, -84.5279), ll('Frandor', 42.7357, -84.5117)]],
-          ['Okemos', [of('Meridian Mall', 'Meridian Mall'), ll('Downtown Okemos', 42.7222, -84.4275), ll('Meridian clock tower', *CLOCK)]]]
+          ['Okemos', [of('Meridian Mall', 'Meridian Mall'), ll('Downtown Okemos', 42.7222, -84.4275), ll('Meridian clock tower', *CLOCK)]],
+          ['Haslett', LAKE]]
 
 # --------------------------------------------------- write the files
 def nodes(k, v): return [[round(c, 1) for c in xy(e)] for e in els if e['type'] == 'node' and e['tags'].get(k) == v and WORLD.contains(Point(*xy(e)))]

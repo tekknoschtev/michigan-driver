@@ -191,13 +191,14 @@ function surface(x, y, z) {                           // z: how high the one ask
   if (kind === 'grass') for (const a of (sectorAt(x, y) || NONE).flats) if (x > a.bb[0] && x < a.bb[2] && y > a.bb[1] && y < a.bb[3] && inside(a.r, x, y)) { kind = a.k === 'water' ? 'water' : 'road'; }
   return { kind, name: named ? M.names[named.name] : '' };
 }
-const SURF = { road: { grip: 1, drag: 0 }, grass: { grip: .6, drag: .55, snow: true }, water: { grip: .35, drag: 3 } };
+const SURF = { road: { grip: 1, drag: 0 }, grass: { grip: .6, drag: .55, snow: true }, water: { grip: .35, drag: 3 } }, AFLOAT = { grip: .95, drag: .03 }, AGROUND = { grip: .7, drag: 9 }, under = (id, kind) => CARS[id].boat ? kind === 'water' ? AFLOAT : AGROUND : SURF[kind];
 function collide(s, c) {
   const R = c.width / 2, reach = c.length / 2 - R; let hit = 0;
   const nc = Math.max(3, Math.ceil(reach * 2 / R) + 1);
   for (let ic = 0; ic < nc; ic++) { const o = reach * (1 - 2 * ic / (nc - 1));
     const px = s.x + Math.cos(s.h) * o, py = s.y + Math.sin(s.h) * o;
-    for (const e of at(edges, px, py)) { if (!stops(e, (s.e || 0) + (s.z || 0))) continue;
+    for (const e of at(edges, px, py)) { if (!stops(e, (s.e || 0) + (s.z || 0)) || c.boat && e[4] && e[4].hi > 1.7) continue;      // boats pass under bridge railings
+
       const p = closest(px, py, e); let nx = px - p[0], ny = py - p[1]; const d = Math.hypot(nx, ny);
       if (d >= R || d < 1e-6) continue; nx /= d; ny /= d;
       s.x += nx * (R - d); s.y += ny * (R - d);
@@ -509,11 +510,12 @@ const START = M.places.flatMap(([group, list]) => list.map(s => ({ label: s.l, g
 /* ---------- up and down ---------- */
 const born = (x, y, h, e) => { const s = newState(x, y, h); s.e = e === undefined ? high.level(x, y) : e; return s; };
 function settle(s, dt) {                              // keep the car on the surface below it, or let it leave the ground
+  if (CARS[carId].boat && !(s.e > 1)) { s.e = s.climb = 0; return; }      // the river runs under every bridge
   if (s.e === undefined) s.e = high.level(s.x, s.y); const f = high.floor(s.x, s.y, s.e + (s.z || 0)), d = s.e - f, climb = -d / dt; s.e = f; if (s.air) { s.z += d; s.climb = 0; return; }
   if (d > .5) { s.air = true; s.airT = 0; s.z = (s.z || 0) + d; s.vz = 0; s.climb = 0; return; }
   if (Math.abs(climb) > 7) { s.climb = 0; return; } const up = s.climb || 0; s.climb = up + (climb - up) * .12; if (!onFoot() && up - climb > 2.6 && Math.hypot(s.vx, s.vy) > 20) { s.air = true; s.airT = 0; s.z = .03; s.vz = Math.min(6, up - climb); s.climb = 0; }      // over the crest too fast
 }
-const sinkTo = (o, dt) => { const f = high.floor(o.x, o.y, o.e || 0); o.e = (o.e || 0) > f ? Math.max(f, o.e - 11 * dt) : f; };
+const sinkTo = (o, dt) => { const f = o.kind && CARS[o.kind].boat && !(o.e > 1) ? 0 : high.floor(o.x, o.y, o.e || 0); o.e = (o.e || 0) > f ? Math.max(f, o.e - 11 * dt) : f; };
 function onRoad(x, y, minRank) {
   let best = null, bd = 1e9;
   for (const r of Ground.roads) if (r.rank >= minRank) segs(r.p, false, (a, b, c, d) => { if (Math.hypot(c - a, d - b) < 4) return; const p = closest(x, y, [a, b, c, d]), q = Math.hypot(x - p[0], y - p[1]); if (q < bd) { bd = q; best = [p[0], p[1], Math.atan2(d - b, c - a), r]; } });
@@ -614,7 +616,9 @@ function* furnish(S) {
 for (const r of S.roads) if (r.rank && !r.lift) { along(r.p, 380, (x, y, dx, dy) => {      // plywood ramps on the verge, with a clear run before and after
   if (rnd(x, y, 14) > .6) return; const o = r.w / 2 + 2.5, a = x + dy * o, b = y - dx * o; for (let k = -12; k <= 28; k += 4) { const p = a + dx * k, q = b + dy * k; if (solidAt(p, q) || !offRoad(p, q, k > 20 ? -9 : .9) || !noTrees(p, q, 2.3)) return; } if (free(a, b, .9)) add('ramp', a, b, Math.atan2(dy, dx)); }); yield; }
 for (const [x, y] of S.racks) { const a = rnd(x, y, 21) * 3.14, n = 2 + Math.floor(rnd(x, y, 22) * (WHITE() ? 2 : 5)); for (let i = 0; i < n; i++) { const p = x + Math.cos(a) * (i - n / 2) * .8, q = y + Math.sin(a) * (i - n / 2) * .8, kind = rnd(p, q, 23) < (WHITE() ? .03 : .08) ? 'moped' : 'bicycle'; if (own(p, q) && !solidAt(p, q) && offRoad(p, q, .6)) add('car', p, q, a + Math.PI / 2, { kind, tint: tintFor(kind, rnd(p, q, 24)) }); } } yield;
-for (const a of S.areas) if (a.k === 'water') { for (const r of a.r) along([...r, r[0], r[1]], 70, (x, y, dx, dy) => { if (rnd(x, y, 15) > .45) return; const s = free(x + dy * 5, y - dx * 5, 1) ? 1 : -1; for (let i = 0; i < 7; i++) { const p = x + dy * 5 * s + (rnd(x, y, 20 + i) - .5) * 7, q = y - dx * 5 * s + (rnd(x, y, 30 + i) - .5) * 7; if (free(p, q, 1)) add('goose', p, q, rnd(p, q, 2) * 6.28); } }); yield; }
+for (const a of S.areas) if (a.k === 'water') { for (const r of a.r) along([...r, r[0], r[1]], 70, (x, y, dx, dy) => { if (rnd(x, y, 15) > .45) return; const s = free(x + dy * 5, y - dx * 5, 1) ? 1 : -1; for (let i = 0; i < 7; i++) { const p = x + dy * 5 * s + (rnd(x, y, 20 + i) - .5) * 7, q = y - dx * 5 * s + (rnd(x, y, 30 + i) - .5) * 7; if (free(p, q, 1)) add('goose', p, q, rnd(p, q, 2) * 6.28); } }); yield;
+  for (const r of a.r) along([...r, r[0], r[1]], 45, (x, y, dx, dy) => { if (rnd(x, y, 41) > .7 || x - S.i * SZ < 12 || y - S.j * SZ < 12 || (S.i + 1) * SZ - x < 12 || (S.j + 1) * SZ - y < 12) return; const W = (p, q) => inside(a.r, p, q), s = W(x + dy * 2, y - dx * 2) ? 1 : -1, at = o => [x + dy * o * s, y - dx * o * s]; if (!W(...at(2)) || !W(...at(6)) || !W(...at(10))) return;
+    const table = tableFor('dock', x, y), kind = pickKind(rnd(x, y, 42), { ...table, none: a.bb[2] - a.bb[0] > 250 && a.bb[3] - a.bb[1] > 250 ? 50 : 170 }); if (kind === 'none' || !kind) return; const [p, q] = at(kind === 'boat' ? 2.3 : 1.7); for (const u of [-3.2, 0, 3.2]) if (!W(p + dx * u, q + dy * u) || solidAt(p + dx * u, q + dy * u) || !offRoad(p + dx * u, q + dy * u, 1.5)) return; if (!own(p, q)) return; add('car', p, q, Math.atan2(dy, dx), { kind, tint: tintFor(kind, rnd(x, y, 43)) }); }); yield; }
 for (const l of S.lamps) addLamp(l[0], l[1], false);
 for (const r of S.roads) if (r.rank && !r.lift) { along(r.p, r.rank > 1 ? 30 : 42, (x, y, dx, dy, n) => { const o = (n % 2 ? 1 : -1) * (r.w / 2 + 1.4); if (!r.ws || offRoad(x - dy * o, y + dx * o, .5)) addLamp(x - dy * o, y + dx * o, false); }); yield; }
 for (const p of S.paths) if (!p.kind) { along(p.p, 44, (x, y, dx, dy) => addLamp(x - dy * 1.6, y + dx * 1.6, true)); yield; }
@@ -710,10 +714,10 @@ addEventListener('keydown', e => {
   if (e.repeat) return;
   if (e.code === 'KeyQ' || e.code === 'KeyE') { turn += e.code === 'KeyQ' ? 1 : -1; toast('Looking ' + FACES[((turn % 4) + 4) % 4]); }
   if (e.code === 'KeyL') { showLabels = !showLabels; toast(showLabels ? 'Labels on' : 'Labels off'); }
-  if (e.code === 'KeyR') { car = onRoad(car.x, car.y, 0); lastWheel = null; combo = 0; }
+  if (e.code === 'KeyR') { car = CARS[carId].boat && refloat() || onRoad(car.x, car.y, 0); lastWheel = null; combo = 0; }
   if (e.code === 'Digit1') stepSky('time'); if (e.code === 'Digit2') stepSky('season'); if (e.code === 'Digit3') stepSky('weather'); if (e.code === 'Digit4') stepSky('event');
   if (e.code === 'KeyF') swap(); if (e.code === 'KeyG') getOut();
-  if (e.code === 'KeyC') callCar();
+  if (e.code === 'KeyC') callCar(); if (e.code === 'KeyV') watchShow();
   if (e.code === 'KeyH' && onFoot()) hello();
   if (e.code === 'KeyH') { if (kit && sound && !onFoot()) kit.horn(hornOf(carId), .7, 0, ac.currentTime); near4(things, car.x, car.y, 32, o => { if (o.t === 'goose' && o.ok) shoo(o); }); }
   if (e.code === 'KeyM') { sound = !sound; audio(); toast(sound ? 'Sound on' : 'Sound off'); }
@@ -730,9 +734,9 @@ let toastT = 0; function toast(t, ms) { $('toast').textContent = t; $('toast').c
 
 let ac = null, kit = null;
 function audio() { if (sound && !ac && window.AudioContext) { ac = new AudioContext(); kit = SoundKit(ac); } if (ac && ac.state === 'suspended') ac.resume(); }
-const VOICE = { models: 'ev', crv: 'four', hatch: 'four', coupe: 'eight', pickup: 'eight', van: 'diesel', bus: 'diesel', plow: 'diesel', sedan: 'four', minivan: 'four', taxi: 'four', convertible: 'eight', police: 'eight', classic: 'eight', monster: 'eight', schoolbus: 'diesel', ambulance: 'diesel', icecream: 'diesel', garbage: 'diesel', tractor: 'diesel', fire: 'diesel', cruiser: 'eight', sportbike: 'sport', moped: 'moped', bicycle: 'none', snowmobile: 'sport', foot: 'none' };
+const VOICE = { models: 'ev', crv: 'four', hatch: 'four', coupe: 'eight', pickup: 'eight', van: 'diesel', bus: 'diesel', plow: 'diesel', sedan: 'four', minivan: 'four', taxi: 'four', convertible: 'eight', police: 'eight', classic: 'eight', monster: 'eight', schoolbus: 'diesel', ambulance: 'diesel', icecream: 'diesel', garbage: 'diesel', tractor: 'diesel', fire: 'diesel', cruiser: 'eight', sportbike: 'sport', moped: 'moped', bicycle: 'none', snowmobile: 'sport', jetski: 'sport', boat: 'eight', foot: 'none' };
 const hornOf = kind => kind === 'bicycle' ? 'bell' : CARS[kind].mass > 9000 ? 'big' : kind === 'hatch' || kind === 'moped' ? 'small' : 'car';
-function hum(dt) { if (kit) kit.update({ car: VOICE[carId],  on: driving && sound, v: car.v, gas: keys.gas || keys.brake && car.v < 0 ? 1 : 0, boost: driving && boosting, slip: surf.kind === 'water' ? 0 : Math.max(0, (car.slip || 0) - 1), snow: surf.kind === 'grass', rain: air.rain, gust: Math.max(air.snow - 1, air.rain - 1, 0) }, dt, ac.currentTime); if (kit) { let q = null, l = 0; if (driving && sound && !jobsOpen && !bigMap) for (const s of sirens) { const k = s.ref === car ? .7 : loud(s); if (k > l) { l = k; q = s; } } kit.siren(l, q ? q.kind : '', q && q.ref !== car ? side(q) : 0, ac.currentTime); } }
+function hum(dt) { if (kit) kit.update({ car: VOICE[carId],  on: driving && sound, v: car.v, gas: keys.gas || keys.brake && car.v < 0 ? 1 : 0, boost: driving && boosting, slip: surf.kind === 'water' || CARS[carId].boat ? 0 : Math.max(0, (car.slip || 0) - 1), snow: surf.kind === 'grass', rain: air.rain, gust: Math.max(air.snow - 1, air.rain - 1, 0) }, dt, ac.currentTime); if (kit) { let q = null, l = 0; if (driving && sound && !jobsOpen && !bigMap) for (const s of sirens) { const k = s.ref === car ? .7 : loud(s); if (k > l) { l = k; q = s; } } kit.siren(l, q ? q.kind : '', q && q.ref !== car ? side(q) : 0, ac.currentTime); } }
 document.addEventListener('visibilitychange', () => { if (ac) document.hidden ? ac.suspend() : ac.resume(); });
 
 /* ---------- score, smashing and particles ---------- */
@@ -750,7 +754,7 @@ function burst(o, K, v) {
   const n = Math.round(6 + K.h * 5); for (let i = 0; i < n && bits.length < 420; i++) bits.push({ x: o.x + (Math.random() - .5) * K.r, y: o.y + (Math.random() - .5) * K.r, z: Math.random() * K.h, vx: car.vx * (.35 + Math.random() * .6) + (Math.random() - .5) * 7, vy: car.vy * (.35 + Math.random() * .6) + (Math.random() - .5) * 7, vz: 2 + Math.random() * 6, c: hex(K.bits[i % K.bits.length]).map(q => q / 255), s: .18 + Math.random() * .28, t: 0 });
   if (K.snow || o.t === 'bush') for (let i = 0; i < 6; i++) puff(o.x + (Math.random() - .5) * 1.5, o.y + (Math.random() - .5) * 1.5, .3, .8);
 }
-function puff(x, y, k, r) { if (puffs.length < 320) puffs.push({ x, y, z: .3 + (car.e || 0), vx: car.vx * k + (Math.random() - .5) * 2.6, vy: car.vy * k + (Math.random() - .5) * 2.6, r: r * (.6 + Math.random() * .6), t: 0, life: .7 + Math.random() * .8 }); }
+function puff(x, y, k, r, c) { if (puffs.length < 320) puffs.push({ x, y, z: .3 + (car.e || 0), vx: car.vx * k + (Math.random() - .5) * 2.6, vy: car.vy * k + (Math.random() - .5) * 2.6, r: r * (.6 + Math.random() * .6), t: 0, c, life: .7 + Math.random() * .8 }); }
 function thump(f, len, vol) { if (kit && sound && driving) kit.thump(f, len, vol, ac.currentTime); }
 function near4(map, x, y, r, fn) { for (let i = Math.floor((x - r) / CELL); i <= Math.floor((x + r) / CELL); i++) for (let j = Math.floor((y - r) / CELL); j <= Math.floor((y + r) / CELL); j++) { const a = map.get(key(i, j)); if (a) for (const o of a.slice()) fn(o); } }
 function push(nx, ny, depth, bounce) { car.x += nx * depth; car.y += ny * depth; const vn = car.vx * nx + car.vy * ny; if (vn < 0) { car.vx -= bounce * vn * nx; car.vy -= bounce * vn * ny; } return -vn; }
@@ -951,6 +955,8 @@ function leave() {                                    // the car you step out of
   const o = { t: 'car', kind: carId, tint, x: car.x, y: car.y, e: car.e, h: car.h, ok: true, q: .5, extra: true, hot: 0, grace: clock + 1, seen: clock + 3 }; shove(o, car.vx * .9, car.vy * .9, 0); o.moved = false; if (riding === 'own') { mine = o; o.own = true; garaged.push(o); }
 }
 let riding = 'foot';
+const wet = (x, y, r) => { for (let i = 0; i < 8; i++) if (surface(x + Math.cos(i * .785) * r, y + Math.sin(i * .785) * r).kind !== 'water') return false; return surface(x, y).kind === 'water'; };      // open water for r metres around
+function refloat() { for (const gap of [4, 2.2]) for (let d = 0; d < 90; d += 3) for (let i = 0; i < 16; i++) { const x = car.x + Math.cos(i * .393) * d, y = car.y + Math.sin(i * .393) * d; if (wet(x, y, gap)) { let h = car.h, far = 0; for (let k = 0; k < 12; k++) { let n = 0; const a = car.h + k * .524; while (n < 40 && surface(x + Math.cos(a) * n, y + Math.sin(a) * n).kind === 'water') n += 3; if (n > far) { far = n; h = a; } } return born(x, y, h, 0); } } return null; }
 function enter(kind, t, x, y, h, vx, vy, e) { arrive = false; if (onFoot() !== (kind === 'foot')) snapView = true; carId = kind; tint = t; car = born(x, y, h, e); car.vx = vx; car.vy = vy; car.v = vx * Math.cos(h) + vy * Math.sin(h); lastWheel = null; driftPts = driftT = 0; near = null; jolt(.3); thump(420, .16, .3); for (let i = 0; i < 8; i++) puff(x, y, .1, .9); }
 function driverOut(o) { const s = Math.sin(o.h), c = Math.cos(o.h), w = EXT[o.kind][1] + .8, x = o.x - s * w, y = o.y + c * w, l = pathsAt(x, y); if (wallAt(x, y, o.e) || !l.length) return; const p = folk.make(x, y, l[0].p, 0, 1); let best = 1e9; for (const q of l) for (let i = 0; i < q.p.length / 2; i++) { const d = Math.hypot(q.p[i * 2] - x, q.p[i * 2 + 1] - y); if (d < best) { best = d; p.line = q.p; p.i = i; } } p.state = 'mad'; p.from = car; p.h = o.h; shout(p, 'My car!'); }
 function swap() {
@@ -962,7 +968,7 @@ function swap() {
 }
 function callCar() {                                  // your own car, wherever you are
   if (!driving) return; if (chase) { toast('Not with the police behind you'); return; } if (riding === 'job') { toast('Finish the mission first'); return; } if (riding === 'own') { toast('You are already in your own car'); return; }
-  for (const o of garaged.slice()) if (o.kind === ownId) takeAway(o); const c = car; riding = 'own'; enter(ownId, rgb01(paint[ownId]), c.x, c.y, c.h, c.vx, c.vy, c.e); toast('Back in your ' + CARS[ownId].name);
+  for (const o of garaged.slice()) if (o.kind === ownId) takeAway(o); const c = surf.kind === 'water' ? onRoad(car.x, car.y, 0) : car; riding = 'own'; enter(ownId, rgb01(paint[ownId]), c.x, c.y, c.h, c.vx, c.vy, c.e); toast('Back in your ' + CARS[ownId].name);
 }
 function hits() {
   const q = CARS[carId], [hl, hw] = EXT[carId], ch = Math.cos(car.h), sh = Math.sin(car.h), speed = Math.hypot(car.vx, car.vy);
@@ -1012,16 +1018,21 @@ function tumble(dt) {                                  // shoved cars, debris, b
 }
 function scoring(dt) {
   const speed = Math.hypot(car.vx, car.vy);
-  if (car.drift && car.slip > 2.2 && speed > 7 && surf.kind !== 'water') { driftT += dt; driftPts += car.slip * speed * dt * .75; boost = Math.min(1, boost + dt * .22); comboT = Math.max(comboT, 1.2); }
+  if (car.drift && car.slip > 2.2 && speed > 7 && (surf.kind !== 'water' || CARS[carId].boat)) { driftT += dt; driftPts += car.slip * speed * dt * .75; boost = Math.min(1, boost + dt * .22); comboT = Math.max(comboT, 1.2); }
   else if (driftPts) { if (driftT > .45) award(driftPts, driftT > 2.5 ? 'Huge drift' : driftT > 1.2 ? 'Great drift' : 'Drift', car.x, car.y, driftT > 1.2); driftPts = driftT = 0; }
   if (comboT > 0 && (comboT -= dt) <= 0) combo = 0;
   if (boost < .01) spent = true; else if (!keys.boost || boost > .3) spent = false;      // an empty boost stays off until it is let go or partly refilled; otherwise it sputters on and off
-  boosting = keys.boost && !onFoot() && !spent && surf.kind !== 'water'; if (boosting) { boost = Math.max(0, boost - dt * .34); } else boost = Math.min(1, boost + dt * .035);
+  boosting = keys.boost && !onFoot() && !spent && (CARS[carId].boat ? surf.kind === 'water' : surf.kind !== 'water'); if (boosting) { boost = Math.max(0, boost - dt * .34); } else boost = Math.min(1, boost + dt * .035);
 }
 
 /* ---------- tyre marks and smoke ---------- */
+const FOAM = [.84, .93, 1];
+function wake(dt) {                                   // foam behind a boat, and spray off the bow when it is quick
+  if (surf.kind !== 'water' || Math.hypot(car.vx, car.vy) < 1.5) return; puffT += dt; if (puffT < .03) return; puffT = 0; const q = CARS[carId], c = Math.cos(car.h), s = Math.sin(car.h), L = q.length / 2 * SHAPE[carId].scale, w = q.width / 2, v = Math.hypot(car.vx, car.vy);
+  for (const k of [-1, 1]) { puff(car.x - c * L - s * w * k * .8, car.y - s * L + c * w * k * .8, .05, .5 + Math.min(.6, v * .02), FOAM); if (v > 9 && bits.length < 380) bits.push({ x: car.x + c * L * .5 - s * w * k, y: car.y + s * L * .5 + c * w * k, z: .2, vx: car.vx * .5 - s * k * (2 + Math.random() * 3), vy: car.vy * .5 + c * k * (2 + Math.random() * 3), vz: 2 + Math.random() * v * .12, c: [.80, .92, 1], s: .16 + Math.random() * .16, t: 1.7 }); }
+}
 function tracks(inp, dt) {
-  if (onFoot()) { lastWheel = null; skidding = false; footsteps(); return; } const q = CARS[carId], S = SHAPE[carId], ch = Math.cos(car.h), sh = Math.sin(car.h), v = Math.abs(car.v), snow = surf.kind === 'grass';
+  if (onFoot()) { lastWheel = null; skidding = false; footsteps(); return; } if (CARS[carId].boat) { lastWheel = null; skidding = false; wake(dt); return; } const q = CARS[carId], S = SHAPE[carId], ch = Math.cos(car.h), sh = Math.sin(car.h), v = Math.abs(car.v), snow = surf.kind === 'grass';
   if (car.air) { lastWheel = null; skidding = false; return; } const launch = inp.gas && v > .2 && v < (carId === 'models' ? 7 : 3.5);
   skidding = surf.kind !== 'water' && (car.slip > 1.9 || boosting && v < 20 || inp.hand && v > 3 || inp.brake && car.v > 9 || launch);
   const spray = snow && v > 7;
@@ -1172,14 +1183,14 @@ function ram(c) {                                     // you and a police car, w
 }
 
 /* ---------- local events ---------- */
-let ev = null, evT = 0, evLast = '', evWait = 75, seats = null, watchT = 0, watching = false; const sparks = [], shells = [], flares = [], extras = [];
+let ev = null, evT = 0, evLast = '', evWait = 75, seats = null, watching = false; const sparks = [], shells = [], flares = [], extras = [];
 function on(id) { return ev && ev.id === id && !busy(); }
 function crowd() { const E = ev && !busy() && ev.E; return E && (!E.at || Math.hypot(car.x - E.at[0], car.y - E.at[1]) < E.reach) ? E.cars : CROWD; }
 function startEvent(id, chosen) {
   const E = Town.EVENTS[id]; if (chosen && id === 'snow') { setSky('season', 'winter', true); setSky('weather', 'wet', true); } if (chosen && id === 'fireworks' && air.night < .6) setSky('time', 'night', true);
   ev = { id, E, t: 0, end: chosen ? 1e9 : 260, next: 3, score: 25, seen: false, n: 0 }; evLast = id; if (driving) { toast(E.say, 3200); chime(587, 784, 988); }
 }
-function endEvent(say) { if (!ev) return; if (say && driving) toast(ev.E.name + ' is over'); ev = null; evT = 0; evWait = 130 + Math.random() * 110; watching = false; watchT = 0; }
+function endEvent(say) { if (!ev) return; if (say && driving) toast(ev.E.name + ' is over'); ev = null; evT = 0; evWait = 130 + Math.random() * 110; watching = false; }
 function clearExtras() { for (const o of extras) offGrid(o); extras.length = 0; }
 function extra(t, x, y, h) {                          // a prop that belongs to an event, if there is room for it
   const S = sectorAt(x, y), K = KIND[t]; if (!S || S.state !== 'live') return false; for (const [a, b] of [[0, 0], [1.9, 0], [-1.9, 0], [0, 1.9], [0, -1.9]]) if (surface(x + a, y + b).kind !== 'grass') return false;
@@ -1188,12 +1199,18 @@ function extra(t, x, y, h) {                          // a prop that belongs to 
 }
 function inBuilding(x, y) { return buildings.some(b => Math.hypot(b.x - x, b.y - y) < b.rad && !b.open && odd(x, y)); }
 function odd(x, y) { const S = sectorAt(x, y); for (const b of S.buildings || []) if (inside(b.r, x, y)) return true; for (const m of S.landmarks || []) if (inside(m.r, x, y)) return true; return false; }
+const TOUCH = matchMedia('(pointer: coarse)').matches; $('event').onclick = () => watchShow();
+const canWatch = () => !!ev && !busy() && !chase && !!ev.E.watch && Math.hypot(car.x - ev.E.at[0], car.y - ev.E.at[1]) < ev.E.watch;
+function watchShow() {                                // the view only ever goes to the show when you ask for it
+  if (!driving || !canWatch()) return; if (watching) { watching = false; snapView = true; return; } if (Math.hypot(car.vx, car.vy) > 2) { toast('Stop first, then watch'); return; }
+  watching = true; snapView = true; if (!ev.seen) { ev.seen = true; boost = 1; award(400, 'Front row seat', car.x, car.y, true); }
+}
 function eventStep(dt) {
   for (let i = extras.length - 1; i >= 0; i--) { const o = extras[i], d = Math.hypot(o.x - car.x, o.y - car.y); if (d > 1100 || !ev && d > viewR + 12) { offGrid(o); extras.splice(i, 1); } }
   if (busy()) { watching = false; return; }
   if (!ev) { if (Town.EVENTS[sky.event]) { startEvent(sky.event, true); return; } if (sky.event === 'surprise' && (evT += dt) > evWait) { const d = id => Math.hypot(car.x - Town.EVENTS[id].at[0], car.y - Town.EVENTS[id].at[1]), c = { game: d('game') < 3000 ? 3 : 1, fireworks: air.night > .6 ? d('fireworks') < 3000 ? 3 : 1 : 0, snow: WHITE() && air.snow > .5 ? 1.6 : 0 }; if (evLast) c[evLast] = 0; for (const k in c) if (!c[k]) delete c[k]; if (Object.keys(c).length) startEvent(pickKind(Math.random(), c)); else evT = evWait - 20; } return; }
   ev.t += dt; if (ev.t > ev.end) { endEvent(true); return; } const E = ev.E, d = E.at ? Math.hypot(car.x - E.at[0], car.y - E.at[1]) : 1e9, speed = Math.hypot(car.vx, car.vy);
-  watchT = E.watch && d < E.watch && speed < 1 && !chase ? watchT + dt : 0; if (!watching && watchT > 1.4) { watching = true; snapView = true; if (!ev.seen) { ev.seen = true; boost = 1; award(400, 'Front row seat', car.x, car.y, true); } } else if (watching && !watchT) { watching = false; snapView = true; }
+  if (watching && (!(d < E.watch) || speed > 2 || chase)) watching = false;      // drive off and the view follows you again
   if ((ev.score -= dt) < 0) { ev.score = 1;
     if (ev.id === 'snow') { for (let i = 0; i < 14 && extras.length < 46; i++) { const a = Math.random() * 6.28, r = viewR + 10 + Math.random() * 110; extra('snowman', car.x + Math.cos(a) * r, car.y + Math.sin(a) * r, 0); } for (const o of extras.slice()) if (Math.hypot(o.x - car.x, o.y - car.y) > viewR + 200) { offGrid(o); pull1(extras, o); } }
   }
@@ -1485,8 +1502,8 @@ function carStack() {
   if (onFoot()) { if (car.down > 0) lying(car.x, car.y, Math.max(0, Math.sin(Math.min(1, (1.3 - car.down) * 2.2) * Math.PI)) * .8, car.h, MINE, YOU); else person(car.x, car.y, car.z || (surf.kind === 'water' ? -.8 : 0), car.h, MINE, car.hi > clock, car.gait || 0, car.air ? .45 : Math.min(.5, car.v * .075), YOU); return; }
   const two = CARS[carId].two;
   const lean = two ? car.down > 0 ? 1 : car.tilt || 0 : Math.max(-.07, Math.min(.07, (car.yaw || 0) * car.v * .008)) * (SHAPE[carId].top && CARS[carId].height < 1.5 ? 1 : 1.6), c = (tint || rgb01(paint[ownId])).map(v => v * 1.12);
-  stack(carId, car.x, car.y, car.h, c, car.braking ? .02 : .01, false, true, lean, car.z ? -car.z : surf.kind === 'water' ? .8 : 0, car.steer);
-  if (two) { const c9 = [.96, .84, .36]; if (car.down > 0) { const u = Math.sin(car.down / 1.3 * Math.PI), a = Math.atan2(car.vy, car.vx); person(car.x + Math.cos(a) * u * 2.4, car.y + Math.sin(a) * u * 2.4, Math.max(0, u - .35) * 1.6, a + (1.3 - car.down) * 7, c9); } else rider(carId, car.x, car.y, car.h, car.tilt || 0, car.z || (surf.kind === 'water' ? -.8 : 0), c9, car.v, 0); }
+  stack(carId, car.x, car.y, car.h, c, car.braking ? .02 : .01, false, true, lean, car.z ? -car.z : surf.kind === 'water' ? CARS[carId].boat ? .12 - Math.sin(clock * 2.2) * .05 : .8 : 0, car.steer);
+  if (two) { const c9 = [.96, .84, .36]; if (car.down > 0) { const u = Math.sin(car.down / 1.3 * Math.PI), a = Math.atan2(car.vy, car.vx); person(car.x + Math.cos(a) * u * 2.4, car.y + Math.sin(a) * u * 2.4, Math.max(0, u - .35) * 1.6, a + (1.3 - car.down) * 7, c9); } else rider(carId, car.x, car.y, car.h, car.tilt || 0, car.z || (surf.kind === 'water' ? CARS[carId].boat ? Math.sin(clock * 2.2) * .05 - .12 : -.8 : 0), c9, car.v, 0); }
   beacon(carId, car.x, car.y, car.h, 0, true, car.z);
 }
 function flush(n0, n1) { gl.bindVertexArray(vSpr.v); gl.bindBuffer(gl.ARRAY_BUFFER, vSpr.b); if (n0 === 0) gl.bufferSubData(gl.ARRAY_BUFFER, 0, sprBuf, 0, sn * 12); const o = n0 * 48; gl.vertexAttribPointer(1, 4, gl.FLOAT, false, 48, o); gl.vertexAttribPointer(2, 4, gl.FLOAT, false, 48, o + 16); gl.vertexAttribPointer(3, 4, gl.FLOAT, false, 48, o + 32); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, n1 - n0); }
@@ -1521,7 +1538,7 @@ function render() {
   sn = 0; ln = 0; const st = 1.3 / (KZ * ppm);
   raiseTo(0); const px1 = 1 / (KZ * ppm); drawThings(seen, px1, st);
   for (const s of signals) if (seen(s.x, s.y, 8, 6)) { raiseTo(s.e); for (let z = 0; z < 4.6; z += st) spr(s.x, s.y, z, 0, z > 2.7 ? .75 : .3, z > 2.7 ? .75 : .3, OFF.sq, .5, .15, .17, .26); const S = net.signals[s.i], G = net.light(S, S.h, clock), g = G === 'go', am = G === 'slow'; spr(s.x, s.y, 4.7, 0, .75, .75, OFF.sq, .5, .3, .33, .45); for (let z = g ? 3 : am ? 3.45 : 3.9; z < (g ? 3.4 : am ? 3.85 : 4.3); z += st / 2) spr(s.x - sr * -.1, s.y - cr * .1, z, cam.a, .62, .75, OFF.sq, 1, g ? .3 : 1, g ? 1 : am ? .75 : .25, g ? .6 : .25); lamp(s.x, s.y, 0, 0, 6, g ? .1 : .7, g ? .6 : am ? .5 : .12, g ? .3 : .12); } raiseTo(0);
-  drawSmoke(vis); const c0 = sn; if (driving) carStack(); const c1 = sn; if (driving && boosting) { const q = CARS[carId], ch = Math.cos(car.h), sh = Math.sin(car.h); for (const y of q.two ? [0] : [-.55, .55]) for (let i = 0; i < 9; i++) { const d = q.length / 2 * SHAPE[carId].scale + i * .28, w = .62 * (1 - i / 10) * (.7 + Math.random() * .5); spr(car.x - ch * d - sh * y, car.y - sh * d + ch * y, .4 + (car.z || 0), car.h, w, w, OFF.dot, 1, i < 3 ? 1 : .35, i < 3 ? 1 : .75, 1); } } raiseTo(0); for (const p of puffs) { const f = 1 - p.t / p.life; spr(p.x, p.y, p.z + .4, 0, p.r * 2, p.r * 2, OFF.dot, 0, SEASON.puff[0], SEASON.puff[1], SEASON.puff[2], f * .75); } for (const b of bits) if (sn < MAXS) spr(b.x, b.y, b.z, b.t * 9, b.s, b.s, OFF.sq, 0, b.c[0], b.c[1], b.c[2]); drawSparks(); const c2 = sn;
+  drawSmoke(vis); const c0 = sn; if (driving) carStack(); const c1 = sn; if (driving && boosting) { const q = CARS[carId], ch = Math.cos(car.h), sh = Math.sin(car.h); for (const y of q.two ? [0] : [-.55, .55]) for (let i = 0; i < 9; i++) { const d = q.length / 2 * SHAPE[carId].scale + i * .28, w = .62 * (1 - i / 10) * (.7 + Math.random() * .5); spr(car.x - ch * d - sh * y, car.y - sh * d + ch * y, .4 + (car.z || 0), car.h, w, w, OFF.dot, 1, i < 3 ? 1 : .35, i < 3 ? 1 : .75, 1); } } raiseTo(0); for (const p of puffs) { const f = 1 - p.t / p.life; { const k = p.c || SEASON.puff; spr(p.x, p.y, p.z + (p.c ? .1 : .4), 0, p.r * 2, p.r * 2, OFF.dot, 0, k[0], k[1], k[2], f * .75); }; } for (const b of bits) if (sn < MAXS) spr(b.x, b.y, b.z, b.t * 9, b.s, b.s, OFF.sq, 0, b.c[0], b.c[1], b.c[2]); drawSparks(); const c2 = sn;
   flush(0, c0);
   if (c1 > c0) {
     gl.depthFunc(gl.GREATER); gl.depthMask(false); gl.enable(gl.BLEND); gl.uniform4f(pSpr.u.uG, 1, .82, .45, .75); if (onFoot()) flush(c0 + 1, c1); else flush(c0 + 8, c0 + 9); gl.disable(gl.BLEND); gl.depthMask(true); gl.depthFunc(gl.LEQUAL);
@@ -1581,7 +1598,7 @@ function simulate(dt) {
   if (arrive) settleIn(); if (onFoot() && keys.hand) hop(); onDuty(); if (job) jobStep(dt); if (job && job.count > 0) { drive(dt); return; }
   const inp = { gas: keys.gas ? 1 : 0, brake: keys.brake ? 1 : 0, steer: (keys.left ? 1 : 0) - (keys.right ? 1 : 0), hand: !!keys.hand, boost: boosting }; if (car.down > 0) { inp.gas = inp.brake = inp.steer = 0; inp.boost = false; inp.hand = true; if ((car.down -= dt) <= 0) { car.down = 0; car.safe = clock + 1.5; } }
   acc += dt; if (car.e === undefined) car.e = high.level(car.x, car.y); surf = surface(car.x, car.y, car.e); let bump = 0;
-  while (acc >= 1 / 120) { if (car.air) fly(1 / 120); else if (onFoot()) stride(car, 1 / 120); else step(car, CARS[carId], inp, SURF[surf.kind], 1 / 120); bump = Math.max(bump, collide(car, CARS[carId])); settle(car, 1 / 120); acc -= 1 / 120; }
+  while (acc >= 1 / 120) { if (car.air) fly(1 / 120); else if (onFoot()) stride(car, 1 / 120); else step(car, CARS[carId], inp, under(carId, surf.kind), 1 / 120); bump = Math.max(bump, collide(car, CARS[carId])); settle(car, 1 / 120); acc -= 1 / 120; }
   if (CARS[carId].sled) car.tilt = (car.tilt || 0) + (Math.max(-.16, Math.min(.16, -(car.yaw || 0) * car.v * .01)) - (car.tilt || 0)) * Math.min(1, dt * 9); else if (CARS[carId].two) { const w = car.air ? 0 : Math.max(-.6, Math.min(.6, -(car.yaw || 0) * car.v * .045)); car.tilt = (car.tilt || 0) + (w - (car.tilt || 0)) * Math.min(1, dt * 9); }
   if (bump > 3 && !onFoot()) crash(bump, car.x + car.vx * .01, car.y); if (!car.air) car.z = 0; hits(); places(dt); scoring(dt); tumble(dt); drive(dt); chaseStep(dt); duckStep(dt); eventStep(dt); sky9(dt); tracks(inp, dt); smoke(dt);
 }
@@ -1601,9 +1618,9 @@ function hud(now) {
   $('mph').textContent = Math.round(Math.abs(car.v) / MPH); $('gear').textContent = onFoot() ? '' : car.v < -.3 ? 'R' : 'D';
   $('score').textContent = score.toLocaleString('en-US'); $('best').textContent = 'Best ' + best.toLocaleString('en-US'); const m = Math.min(8, 1 + Math.floor(combo / 4)); $('combo').textContent = driftPts > 40 ? 'Drift ' + Math.round(driftPts) : combo > 1 ? combo + ' chain' + (m > 1 ? '  x' + m : '') : ''; $('fuel').style.width = Math.round(boost * 100) + '%'; $('fuel').classList.toggle('hot', !!boosting);
   findRide(); if (riding === 'job') near = null; { const out = !near && !onFoot() && riding !== 'job' && !job, still = out && Math.hypot(car.vx, car.vy) < 1; $('swap').hidden = !near && !still; $('swapBtn').hidden = !near && !out; $('swapBtn').textContent = near ? onFoot() ? 'Get in' : 'Swap' : 'Get out'; $('swapBtn').style.fontSize = '12px'; if (still) $('swapName').textContent = 'Get out'; document.body.classList.toggle('foot', onFoot()); } if (near) $('swapName').textContent = (near.own ? 'Take your ' : 'Take the ') + CARS[near.kind].name + (!near.own && FLEET[near.kind].tier > 1 ? ' (' + TIERS[FLEET[near.kind].tier].toLowerCase() + ')' : ''); $('ride').textContent = riding === 'own' ? '' : CARS[carId].name; $('home').hidden = $('mineBtn').hidden = riding !== 'found' && !(onFoot() && !near && !garaged.some(o => Math.hypot(o.x - car.x, o.y - car.y) < 60)); jobHud();
-  $('road').textContent = surf.name || (car.x < -2500 ? 'Lansing' : car.x > 2300 ? 'Okemos' : 'Campus'); let by = null, nd = 110;
+  $('road').textContent = surf.name || (car.y > 2400 && car.x > 3000 ? 'Haslett' : car.x < -2500 ? 'Lansing' : car.x > 2300 ? 'Okemos' : 'Campus'); let by = null, nd = 110;
   for (const b of buildings) if (b.n) { const d = Math.max(0, Math.hypot(b.x - car.x, b.y - car.y) - b.rad * .7); if (d < nd) { nd = d; by = b; } }
-  $('near').textContent = surf.kind === 'water' ? 'In the water. Press R to get out.' : stopHint ? stopHint : duckNear ? Math.hypot(duckNear.x - car.x, duckNear.y - car.y) < 45 ? 'Quack! Very close' : 'You hear quacking nearby' : by ? 'Near ' + by.n : ''; $('chase').hidden = !chase; if (chase) { const k = 1 + Math.min(4, Math.floor(chase.t / 20)) * .5; $('chase').classList.toggle('hid', chase.hide > .3); $('chaseN').textContent = chase.pot.toLocaleString('en-US') + (k > 1 ? ' x' + k : ''); $('chaseT').textContent = chase.bust > .25 ? 'Move or get busted!' : chase.hide > .3 ? 'Out of sight: ' + Math.ceil(6 - chase.hide) : 'Police chase. Lose them!'; } { const E = ev && !job && ev.E, d = E && E.at ? Math.hypot(car.x - E.at[0], car.y - E.at[1]) : 0; $('event').hidden = !E || !!chase; if (E) $('event').textContent = !E.at ? E.name : d > E.watch ? E.say + ', ' + (d / 1609).toFixed(1) + ' mi' : watching ? E.say : E.say + '. Park to watch'; } drawMini();
+  $('near').textContent = CARS[carId].boat ? surf.kind === 'water' ? 'On the water' : 'Run aground. Press R to float it again' : surf.kind === 'water' ? onFoot() ? 'Swimming. Press R to get out' : 'In the water. Press R to get out.' : stopHint ? stopHint : duckNear ? Math.hypot(duckNear.x - car.x, duckNear.y - car.y) < 45 ? 'Quack! Very close' : 'You hear quacking nearby' : by ? 'Near ' + by.n : ''; $('chase').hidden = !chase; if (chase) { const k = 1 + Math.min(4, Math.floor(chase.t / 20)) * .5; $('chase').classList.toggle('hid', chase.hide > .3); $('chaseN').textContent = chase.pot.toLocaleString('en-US') + (k > 1 ? ' x' + k : ''); $('chaseT').textContent = chase.bust > .25 ? 'Move or get busted!' : chase.hide > .3 ? 'Out of sight: ' + Math.ceil(6 - chase.hide) : 'Police chase. Lose them!'; } { const E = ev && !job && ev.E, d = E && E.at ? Math.hypot(car.x - E.at[0], car.y - E.at[1]) : 0; $('event').hidden = !E || !!chase; if (E) $('event').textContent = !E.at ? E.name : d > E.watch ? E.say + ', ' + (d / 1609).toFixed(1) + ' mi' : watching ? E.say + (TOUCH ? '. Tap to go back' : '. Press V to go back') : E.say + (TOUCH ? '. Tap here to watch' : '. Press V to watch'); $('event').classList.toggle('ask', canWatch()); } drawMini();
 }
 function frame(now) {
   const dt = Math.min(.05, (now - last) / 1000); last = now; clock += dt; spin += dt * .5;

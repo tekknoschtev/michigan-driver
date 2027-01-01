@@ -1,6 +1,6 @@
 # Michigan Driver
 
-A browser demo: drive a 2015 Tesla Model S or a 2021 Honda CR-V Hybrid around sprite-stacked Lansing, East Lansing and Okemos, with the Michigan State University campus in the middle.
+A browser demo: drive a 2015 Tesla Model S or a 2021 Honda CR-V Hybrid around sprite-stacked Lansing, East Lansing, Okemos and Haslett (with Lake Lansing), with the Michigan State University campus in the middle.
 
 **Play:** double-click `index.html`. No install, no server, works offline.
 
@@ -8,7 +8,7 @@ WASD or arrows drive, Space drifts, Shift boosts, F takes the nearest vehicle (p
 
 Drifts, near misses and smashing things score points and refill the boost. Doing them back to back builds a chain that multiplies the score. Trees and buildings are solid; parked cars get shoved. The best score is kept in the browser.
 
-Traffic keeps to the real roads, stops at lights and takes turns at junctions. Dodging it scores; hitting it hard knocks a car loose until its driver recovers. There are 26 vehicle types, including a motorcycle, a sport bike, a moped and a bicycle. Picking a new starting place in the garage puts every car back and returns you to your own.
+Traffic keeps to the real roads, stops at lights and takes turns at junctions. Dodging it scores; hitting it hard knocks a car loose until its driver recovers. There are 28 vehicle types, including a motorcycle, a sport bike, a moped and a bicycle. Picking a new starting place in the garage puts every car back and returns you to your own.
 
 ## What is real and what is guessed
 - Roads, footprints, water, paths and about 4,000 individual trees come from OpenStreetMap (ODbL, credit required and shown in the garage).
@@ -52,6 +52,9 @@ Real specs set each car's character, then `ARCADE` in `cars.js` exaggerates them
 ## Taxi fares
 Take any taxi and its light comes on: someone nearby waves from the curb, and there is no clock until they get in. Stop next to them, then stop in the ring at their destination. Longer trips pay more. Getting there fast earns the full tip, and every hard knock costs a fifth of it. The clock carries over from fare to fare and gets tighter, and the shift ends when it runs out or you leave the cab. Police and local events stay on until your first passenger. The amounts and times are `fare` and `tip` in `missions.js`. Medal amounts are estimates, because the test driver gets stuck too often to be a fair measure. `await TAXI()` from `tools/taxi.js` checks it in the page.
 
+## Boats
+Speedboats and jet skis are tied up along the rivers and around Lake Lansing. Walk or swim up to one and press F. They pass under the bridges, slide wide in turns, and get stuck on land, where R floats them again. There are fewer in winter. `await BOATS()` from `tools/boats.js` checks them in the page.
+
 ## Time, seasons and weather
 Pick them in the garage or press 1, 2 and 3 while driving. The choice is kept in the browser; a snowy night is the default. "Passing by" runs a full day in 12 minutes and "Changing" switches the weather every minute or two. All colours and amounts are in `sky.js`: light and shadow by hour (`DAY`), ground, roof and leaf colours (`SEASONS`, `LEAVES`), and rain, snow, fog and street grip (`WEATHER`). Plow missions always switch to winter and change back afterwards. Seconds per hour is `HOUR`.
 
@@ -62,7 +65,7 @@ Pick them in the garage or press 1, 2 and 3 while driving. The choice is kept in
 Traffic pulls to the curb and stops for any vehicle with its siren on, and holds at junctions ahead of it (`giveWay` in `traffic.js`). It works for ambulances, fire engines and some police cars in traffic, for police chasing you, and for the one you drive. `node tools/test_siren.js` checks it (add `-5900 800` for Lansing).
 
 ## Local events
-Game day, snow day and Capitol fireworks are listed in `town.js`. "Surprise me" starts one now and then while you drive; they pause during missions. Parking near the stadium or the Capitol pulls the view out to watch.
+Game day, snow day and Capitol fireworks are listed in `town.js`. "Surprise me" starts one now and then while you drive; they pause during missions. The view stays with you. Near the stadium or the Capitol a prompt offers V (or a tap) to watch the show; V again or driving off goes back.
 
 ## Police chases
 Smashing things raises `heat` in `game.js` (`trouble`). When it fills, a chase starts and points go into a pot. Six seconds out of sight banks it; being stopped next to a police car loses it. There are none during missions, and the garage can turn them off. `tools/chase_bot.js` is a test driver.
