@@ -54,7 +54,7 @@ const pMark = prog(`layout(location=0) in vec3 a; out float k; void main(){ k=a.
 const pWall = prog(`layout(location=0) in vec2 a; layout(location=1) in vec2 b; uniform vec4 uB; out float u, l; flat out float z;
   void main(){ z=uB.x+float(gl_InstanceID)*uB.y; u=b.x; l=b.y; gl_Position=proj(a,z); }`,
 `in float u, l; flat in float z; uniform vec4 uB; uniform vec2 uK; out vec4 o;
-uniform vec3 uP, uQ; uniform vec4 uL, uX; uniform float uN;                 // wall, trim; layout, bay, floor height, share of lit windows; door place and width, stair tower bay, wall texture
+uniform vec3 uP, uQ; uniform vec4 uL, uX, uZ; uniform float uN;                 // wall, trim; layout, bay, floor height, share of lit windows; door place and width, stair tower bay, wall texture
 float F, WW; bool win(float a, float b, float c, float d){ float zf=fract(z/F), uf=fract(u/WW); return zf>a&&zf<b&&uf>c&&uf<d; }
 void main(){
   float h=uB.z, c=uK.x, e=.5, on=uL.w*mix(.10,1.,uN); int s=int(uK.y), y=int(uL.x+.5), t=int(uX.w+.5); vec3 k=uP; F=uL.z; WW=uL.y; bool w=false;
@@ -67,7 +67,7 @@ void main(){
     if(t==0){ float q=hash(floor(vec2(u*1.1+floor(z*2.5)*.5,z*2.5))); k*=q>.8?.86:q<.12?1.12:1.; }
     else if(t==1) k*=fract(z/.45)<.34?.86:1.;
     else if(fract(u/4.4)<.05||zf<.06) k*=.84;
-    bool shop=s==6; float base=shop?3.9:s==4?.35:.8;
+    int m0=int(uZ.w+.5); bool shop=m0>0; float base=m0==6?h:m0>0&&h<4.6?h:shop?3.9:s==4?.35:.8;
     if(z>base&&z<h-.5&&h>2.9){
       if(y==0){ if(win(.18,.86,.18,.82)) k=uQ; w=win(.28,.78,.27,.73); }
       else if(y==1){ if(win(.20,.84,.10,.90)) k=uQ; w=win(.28,.78,.16,.46)||win(.28,.78,.54,.84); }
@@ -76,24 +76,37 @@ void main(){
       else if(y==4){ if(uf<.12) k*=.72; else if(win(.12,.92,.22,.90)) k=uQ; w=win(.18,.84,.28,.53)||win(.18,.84,.59,.84); }
       else if(y==5){ k=uQ*.75; w=uf>.09&&zf>.14; }
       else if(y==6){ w=win(.10,.80,.22,.78); if(win(.06,.86,.16,.84)&&!w) k=uQ; if(zf<.10) k=uQ; else if(zf<.36&&uf>.08&&uf<.92){ w=false; k=fract(u/.45)<.4?vec3(.30,.32,.42):k*.55; } }
-      else { w=win(.50,.80,.10,.90); if(win(.44,.50,.06,.94)) k=uQ; }
+      else if(y==7){ w=win(.50,.80,.10,.90); if(win(.44,.50,.06,.94)) k=uQ; }
+      else if(y==8){ float q=abs(uf-.5), top=F*.74-max(0.,q-.02)*5.; float a=z-base; if(q<.27&&a>.5&&a<top+.35) k=uQ;                 // a tall pointed window in coloured glass
+        if(q<.19&&a>.8&&a<top){ vec2 g=floor(vec2(u*3.2,z*2.)); float j=hash(g+c*50.); k=j<.2?vec3(.95,.30,.34):j<.4?vec3(.28,.46,.95):j<.58?vec3(.98,.78,.30):j<.74?vec3(.26,.74,.50):j<.88?vec3(.66,.38,.88):vec3(.98,.94,.84); if(fract(u*3.2)<.12||fract(z*2.)<.14) k*=.35; else e=mix(.5,1.,step(.5,uN)); } }
+      else if(y==9){ float q=abs(uf-.5); if(z>h-1.5) k=z>h-1.25?uQ:uQ*.72; else if(q<.17) k=uQ*(q<.06?1.06:.90); else { k=uP*.52; w=q>.25&&zf>.22&&zf<.80; } if(z<base+.3) k=uQ*.85; }
+      else if(y==10){ float id=floor(u/WW), j=hash(vec2(id,c*40.)); if(mod(id,2.)<.5){ if(uf>.25&&uf<.75&&z>h*.28&&z<h*.86){ k=j<.25?vec3(.84,.24,.28):j<.5?vec3(.22,.46,.80):j<.75?vec3(.95,.68,.24):vec3(.24,.62,.46); if(uf>.42&&uf<.58&&fract(z*.5)<.5) k=mix(k,vec3(1.),.6); } } else w=win(.20,.82,.18,.82); }
+      else { if(uf<.05) k*=.72; if(z>h-1.9&&z<h-.9&&m0!=6) k=uQ; else if(m0==3&&z>h-3.2&&z<h-2.3) w=uf>.15&&uf<.85; }
     }
     if(z>h-.5) k=uQ; else if(z<base&&!shop&&s!=4) k=mix(k,uQ,.5)*.75;
     if(uX.z>1.&&h>7.&&mod(floor(u/WW),uX.z)==2.){ w=false; if(uf<.14||uf>.86||zf<.10) k=uQ; else { k=vec3(1.,.86,.55)*(.72+.28*hash(vec2(floor(z/F),c*70.))); e=1.; } if(z>h-.5) { k=uQ; e=.5; } }
-    if(shop&&z<3.9){ float id=floor(u/7.)+floor(c*97.)*13., r=hash(vec2(id,3.)), m=fract(u/2.33);          // every seven metres is its own shop
+    float g9=min(3.9,h-.5);
+    if(m0==1&&z<g9){ float m=fract(u/2.4);                                                                  // glass front under a coloured band
+      if(z<.5) k=uZ.rgb*.45; else if(z<g9-1.1){ k=m<.07?uQ*.45:vec3(1.,.90,.68); if(m>=.07){ e=1.; if(z<1.6&&hash(floor(vec2(u*1.9,c*80.)))<.45) k*=.6; } } else { k=uZ.rgb; e=.9; if(z<g9-.95||z>g9-.15) { k*=.55; e=.5; } } }
+    else if(m0==2&&z<g9){ float m=fract(u/2.1); bool st=fract(u/1.1)<.5;                                    // striped awning
+      if(z<.6) k=uP*.6; else if(z<g9-1.3){ k=m<.1?uQ*.6:vec3(1.,.80,.46); if(m>=.1){ e=1.; if(z<1.3&&hash(floor(vec2(u*1.5,c*60.)))<.5) k*=.55; } } else if(z<g9-.35) k=st?uZ.rgb:vec3(.95,.95,.97); else k=uZ.rgb*.6; }
+    else if(m0==3&&z<min(3.9,h-1.)){ float m=fract(u/4.6); if(m<.14) k=uP*.9; else if(z>min(3.9,h-1.)-.4) k=uQ; else { k=uZ.rgb*(fract(z/.62)<.16?.66:1.); if(z>1.9&&z<2.4&&fract(u/.92)>.25){ k=vec3(1.,.88,.58); e=hash(vec2(floor(u/4.6),c*30.))<.7?1.:.5; if(e<.6) k=vec3(.3,.36,.48); } } }
+    else if(m0==4&&z<4.6){ if(z<2.7){ float m=fract(u/2.); k=m<.12?uQ*.6:vec3(1.,.84,.5); if(m>=.12) e=1.; if(z<.4){ k=uP*.5; e=.5; } } else { k=z<3.0||z>4.3?vec3(1.,.85,.4)*(fract(u/.5)<.5?1.:.35):hash(floor(vec2(u*2.4,c*50.)))>.3&&fract(z*1.6)>.25?vec3(.20,.14,.24):vec3(1.,.97,.88); e=1.; } }
+    else if(m0==6){ float m=mod(u,9.)-4.5; if(z>h-.5) k=uQ; else if(abs(m)<1.9&&z<3.4){ vec2 d=vec2(abs(m),z/3.4*1.9); k=abs(m)>1.7||z>3.15||abs(m)<.08||z<.2||abs(d.y-abs(abs(m)-.95)*2.)<.16?uQ:uP*.82; } else if(abs(m)<.7&&z>3.9&&z<5.1) { k=uQ; if(abs(m)<.5&&z>4.1&&z<4.9) { k=vec3(1.,.8,.42); e=1.; } } }
+    else if(m0==5&&z<3.9){ float id=floor(u/7.)+floor(c*97.)*13., r=hash(vec2(id,3.)), m=fract(u/2.33);          // every seven metres is its own shop
       vec3 sc=r<.17?vec3(.86,.22,.26):r<.34?vec3(.18,.56,.40):r<.5?vec3(.25,.42,.82):r<.66?vec3(.95,.66,.25):r<.83?vec3(.62,.36,.72):vec3(.25,.66,.72);
       if(fract(u/7.)<.05) k=uP*.8;
       else if(z<.6) k=uQ*.45;
       else if(z<2.5){ k=m<.08?uQ*.5:r<.5?vec3(1.,.82,.46):r<.8?vec3(1.,.90,.70):vec3(.72,.88,.98); if(m>=.08){ e=1.; if(z<1.5&&hash(floor(vec2(u*1.7,id)))<.4) k*=.62; } }
       else if(z<3.1&&hash(vec2(id,8.))<.6) k=fract(u/.9)<.5?vec3(.92,.92,.96):sc;
       else if(z<3.8){ k=sc*.38; if(z>3.15&&fract(u/7.)>.18&&fract(u/7.)<.86){ if(hash(floor(vec2(u*2.6,id*7.)))>.32&&fract(z*2.6)>.2){ k=mix(sc,vec3(1.),.45); e=1.; } } } }
-    else if(abs(u-uX.x)<uX.y+.35&&z<2.9){ w=false; float d=abs(u-uX.x); k=uQ;                                 // front door
+    else if(m0==0&&abs(u-uX.x)<uX.y+.35&&z<2.9){ w=false; float d=abs(u-uX.x); k=uQ;                                 // front door
       if(d<uX.y&&z<2.3){ if(s==4) k=c<.3?vec3(.60,.20,.22):c<.6?vec3(.20,.34,.44):vec3(.26,.22,.26); else { k=d<.1?uQ*.5:vec3(1.,.86,.55); e=d<.1?.5:1.; } }
       else if(s==4&&z>1.6&&z<2.1){ k=vec3(1.,.82,.44); e=1.; } }
   }
   if(w){ vec2 id=vec2(floor(u/WW),floor(z/F)+c*91.); float q=hash(id+.5); k=mix(vec3(.34,.43,.56)+.10*q,vec3(.17,.20,.33),uN);
     if(q<on){ e=1.; k=uB.w>.5?(q<on*.62?vec3(.96,.92,.74):q<on*.85?vec3(.72,.88,.95):vec3(1.,.80,.46)):q<on*.50?vec3(1.,.82,.44):q<on*.76?vec3(.95,.64,.32):q<on*.96||s==4||uX.z<1.?vec3(.55,.76,.98):vec3(.80,.50,.78); } }
-  if(e>.75&&uN<.3&&!w&&z>3.9){ k=k*.45+vec3(.18,.22,.28); e=.5; }
+  if(e>.75&&uN<.3&&!w&&z>3.9&&abs(uZ.w-4.)>.5){ k=k*.45+vec3(.18,.22,.28); e=.5; }
   if(e<.75) k*=l;
   o=vec4(k,e);
 }`);
@@ -241,6 +254,55 @@ function solar(b) {                                   // the solar roofs over th
   const C = circle(b.r[0]), c = Math.cos(ang), s = Math.sin(ang); fill(b.r, b.h, hex('#7484b4'), 1);
   for (let u = -C.rad; u < C.rad; u += 3.2) for (let v = -C.rad; v < C.rad; v += 2.1) { const x = C.x + u * c - v * s, y = C.y + u * s + v * c; if ([[1.4, .9], [-1.4, .9], [1.4, -.9], [-1.4, -.9]].every(([p, q]) => inside(b.r, x + p * c - q * s, y + p * s + q * c))) fill([box(x, y, ang, 2.9, 1.8)], b.h + .05, hex(rnd(Math.round(u), Math.round(v), 4) > .85 ? '#3f6cc4' : '#24408a'), 1); }
 }
+/* ---- what shows a building's use from above: steeples, domes, flags, chimneys, neon, and the signs of its businesses ---- */
+function slab(x, y, a, w, d, z, c, l) { const r = box(x, y, a, w, d); for (const i of [0, 1, 2, 0, 2, 3]) fvert(r[i * 2], r[i * 2 + 1], z, c, l === undefined ? 1 : l); }
+function disc(x, y, r, z, c, l, n) { n = n || 12; for (let i = 0; i < n; i++) { const a = i / n * 6.2832, b = (i + 1) / n * 6.2832; fvert(x, y, z, c, l || 1); fvert(x + Math.cos(a) * r, y + Math.sin(a) * r, z, c, l || 1); fvert(x + Math.cos(b) * r, y + Math.sin(b) * r, z, c, l || 1); } }
+function glow(fn) { CODE = 255; fn(); CODE = 128; }
+function dome(x, y, r, z, c, k) { k = k || 1; for (let h = 0; h < r * k; h += .125) { const t = h / (r * k); disc(x, y, r * Math.sqrt(1 - t * t), z + h, c, .78 + t * .34 + (Math.floor(h / .5) % 2 ? .05 : 0), 14); } }
+function cross(x, y, a, z, c) { glow(() => { for (let h = 0; h < 2.1; h += .125) slab(x, y, a, h > 1.15 && h < 1.5 ? 1.5 : .34, .34, z + h, c); }); }
+function flag(x, y, a, z, H, cols) { for (let h = 0; h < H; h += .15) slab(x, y, a, .22, .22, z + h, [190, 198, 216]); glow(() => slab(x, y, a, .4, .4, z + H, [255, 220, 130])); const c = Math.cos(a), s = Math.sin(a); for (let h = 0; h < 1.5; h += .125) { const row = cols[Math.floor(h / 1.5 * cols.length)]; slab(x + c * 1.35, y + s * 1.35, a, 2.5, .3, z + H - 1.7 + h, row); if (cols.length > 3 && h > .7) slab(x + c * .6, y + s * .6, a, 1, .32, z + H - 1.7 + h, [52, 76, 150]); } }
+const STARS = [[206, 56, 62], [240, 242, 250], [206, 56, 62], [240, 242, 250], [206, 56, 62]];
+function facing(b, x, y) {                            // the wall that faces the street; with a point given, the wall that point belongs to
+  let best = 1e9, out = null; segs(b.r[0], true, (ax, ay, bx, by) => { const L = Math.hypot(bx - ax, by - ay); if (L < 2.4) return; const p = x === undefined ? [(ax + bx) / 2, (ay + by) / 2] : closest(x, y, [ax, ay, bx, by]); let d = 70, road = null; for (const e of at(roadCells, p[0], p[1])) { const q = closest(p[0], p[1], e), k = Math.hypot(p[0] - q[0], p[1] - q[1]); if (k < d) { d = k; road = [q[0], q[1], e[4].w]; } }
+    const nx = (by - ay) / L, ny = -(bx - ax) / L, away = road && (road[0] - p[0]) * nx + (road[1] - p[1]) * ny < 0 ? 25 : 0, cost = (x === undefined ? d - Math.min(L, 40) * .8 : Math.hypot(p[0] - x, p[1] - y) + d * .5) + away; if (cost < best) { best = cost; out = { x: p[0], y: p[1], nx, ny, a: Math.atan2(by - ay, bx - ax), L, d, road, ax, ay, bx, by }; } }); return out;
+}
+function crown(b, L, o) {
+  const u = b.u, H = b.h, ridge = b.roof.length ? b.roof[b.roof.length - 1][0] : H; if (!u && !b.signs.length || b.k === 'capitol') return; const f = facing(b); if (!f) return;
+  const R = Looks.dice(b), C = circle(b.r[0]), wallC = c255(L.wall), trim = c255(L.trim), brand = c255(L.brand), inn = d => [f.x - f.nx * d, f.y - f.ny * d], ok = (x, y, r) => [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]].every(([p, q]) => inside(b.r, x + p, y + q));
+  const spotIn = r => { for (let i = 0; i < 24; i++) { const t = i ? .15 + R() * .7 : 0, x = i ? C.x + (R() - .5) * C.rad * 1.5 * t : C.x, y = i ? C.y + (R() - .5) * C.rad * 1.5 * t : C.y; if (ok(x, y, r)) return [x, y]; } return null; }, edge = (w, c, l, z, e) => { const put = () => ribbon(b.r[0], w, (x, y) => fvert(x, y, z, c, l)); e ? glow(put) : put(); };
+  const top = z => { o.top = Math.max(o.top || 0, z); };
+  if (u === 'church' || u === 'dome' || u === 'mosque') {
+    if (u !== 'mosque') { const w = Math.max(2.6, Math.min(4.8, Math.sqrt(b.a) * .17)), [x, y] = inn(w * .5 + .1), z1 = ridge + 3.2 + R() * 3, sp = 4 + R() * 4, c = R() < .5 ? wallC : [226, 230, 242], sc = R() < .3 ? [96, 168, 148] : hex(L.roof); if (!ok(x, y, .4)) return;
+      for (let z = H - .4; z < z1; z += .125) slab(x, y, f.a, w, w, z, c, z > z1 - .35 ? 1.12 : .9); glow(() => { for (const s of [-1, 1]) for (let z = z1 - 2.1; z < z1 - .7; z += .125) { slab(x + Math.cos(f.a) * s * w * .5, y + Math.sin(f.a) * s * w * .5, f.a, .25, w * .42, z, [255, 206, 112]); slab(x - Math.sin(f.a) * s * w * .5, y + Math.cos(f.a) * s * w * .5, f.a, w * .42, .25, z, [255, 206, 112]); } });
+      if (u === 'dome') dome(x, y, w * .62, z1, [236, 190, 76], 1.15); else for (let h = 0; h < sp; h += .125) { const k = (w + .7) * (1 - h / sp); slab(x, y, f.a, k, k, z1 + h, sc, .8 + .35 * h / sp); } const e = u === 'dome' ? w * .72 : sp - .3; cross(x, y, f.a, z1 + e, [255, 226, 150]); top(z1 + sp + 2);
+      if (u === 'dome') { const q = spotIn(5); if (q) { const r = 4.6; for (let z = ridge - 3; z < ridge + .6; z += .125) disc(q[0], q[1], r, z, wallC, .95, 14); dome(q[0], q[1], r + .2, ridge + .6, [236, 190, 76], .9); cross(q[0], q[1], f.a, ridge + r * .9 + .6, [255, 236, 170]); } } }
+    else { const q = spotIn(3) || [C.x, C.y], r = Math.min(5, Math.sqrt(b.a) * .2), m = inn(1.4); dome(q[0], q[1], r, H, [92, 176, 168], 1.05); glow(() => { for (let h = 0; h < 1; h += .125) slab(q[0], q[1], 0, .3, .3, H + r * 1.05 + h, [255, 220, 130]); }); for (let z = H - .3; z < H + 7; z += .125) disc(m[0], m[1], z > H + 5 && z < H + 5.5 ? 1.5 : .95, z, [236, 232, 220], z % 2 < .25 ? .8 : 1, 10); dome(m[0], m[1], 1, H + 7, [92, 176, 168], 1.5); top(H + 10); }
+  }
+  if (u === 'school' || u === 'gov' || u === 'fire' || u === 'post' || u === 'police' || u === 'library') { const s = f.L * .32, x = f.x + f.nx * 2.6 + Math.cos(f.a) * s, y = f.y + f.ny * 2.6 + Math.sin(f.a) * s; if (!solidAt(x, y) && offRoad(x, y, 1)) { flag(x, y, .15, 0, 8.5, STARS); top(9); } }
+  if (u === 'school' && b.a > 500 || u === 'gov' && b.a > 260 && H < 24) { const q = ok(...inn(5), 2.2) ? inn(5) : spotIn(3), g = u === 'gov'; if (q) { for (let z = H; z < H + 2.6; z += .125) slab(q[0], q[1], f.a, 3.4, 3.4, z, g ? [232, 232, 238] : wallC, z > H + 2.2 ? 1.1 : .94); glow(() => { for (const [p, r] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) for (let z = H + 1; z < H + 2; z += .125) slab(q[0] + p * 1.66, q[1] + r * 1.66, 0, r ? 1.1 : .25, r ? .25 : 1.1, z, [255, 236, 180]); });
+    if (g) dome(q[0], q[1], 1.9, H + 2.6, [104, 176, 152], 1.1); else for (let h = 0; h < 2.2; h += .125) slab(q[0], q[1], f.a, 3.9 * (1 - h / 2.4), 3.9 * (1 - h / 2.4), H + 2.6 + h, [176, 70, 62], .85 + h * .12); top(H + 6); } }
+  if (u === 'hospital' || u === 'police' && b.a > 400) { const q = spotIn(7); if (q && u === 'hospital') { const z = (b.roof.length && b.roof.some(l => l[1].some(p => inside(p, q[0], q[1]))) ? ridge : H) + .1; disc(q[0], q[1], 6.4, z, [64, 72, 104], 1, 24); for (let i = 0; i < 28; i++) { const a = i / 28 * 6.283; slab(q[0] + Math.cos(a) * 5.8, q[1] + Math.sin(a) * 5.8, a, .5, 1.4, z + .05, [240, 244, 252]); } for (const s of [-1, 1]) slab(q[0] + s * 1.7, q[1], 0, .9, 5, z + .06, [255, 255, 255]); slab(q[0], q[1], 0, 3, .9, z + .06, [255, 255, 255]); glow(() => { for (let i = 0; i < 8; i++) { const a = i * .785 + .3; slab(q[0] + Math.cos(a) * 6.5, q[1] + Math.sin(a) * 6.5, 0, .45, .45, z + .12, [255, 90, 80]); } }); } }
+  if (u === 'police') edge(.5, [70, 120, 255], 1, H + .45, true);
+  if (u === 'fire') { const q = ok(...inn(3), 1.8) ? [inn(3)[0] + Math.cos(f.a) * f.L * .3, inn(3)[1] + Math.sin(f.a) * f.L * .3] : spotIn(2); if (q && ok(q[0], q[1], 1)) { for (let z = H; z < H + 5; z += .125) slab(q[0], q[1], f.a, 3.2, 3.2, z, wallC, z > H + 4.5 ? 1.3 : .95); slab(q[0], q[1], f.a, 3.4, 3.4, H + 5, SNOWCAP); glow(() => { for (let h = 0; h < .5; h += .125) slab(q[0], q[1], 0, .7, .7, H + 5.1 + h, [255, 70, 60]); }); top(H + 6); } }
+  if (u === 'rest' || u === 'cafe') { edge(.55, brand, 1, H + .4); glow(() => { for (const r of b.r) along([...r, r[0], r[1]], 1.7, (x, y, dx, dy, n) => slab(x - dy * .3, y + dx * .3, 0, .34, .34, H + .62, n % 3 ? [255, 216, 130] : u === 'cafe' ? [255, 240, 210] : [255, 150, 90])); }); }
+  if (u === 'bar') { edge(.5, [70, 64, 96], 1, H + .4); edge(.24, brand, 1.1, H + .55, true); }
+  if (u === 'fast') { for (let i = 0; i < 6; i++) edge(1.5 - i * .2, brand, .8 + i * .07, H + .1 + i * .125); edge(.28, [255, 236, 180], 1, H + .95, true); }
+  if (u === 'gas' || u === 'grocery' || u === 'store' && b.a > 400 || u === 'post') { edge(.7, brand, .95, H + .4); }
+  if (u === 'wash') { edge(.7, [90, 170, 240], 1, H + .4); edge(.24, [150, 230, 255], 1, H + .55, true); }
+  if (u === 'canopy') { edge(.6, trim, 1, H + .4); edge(.22, [255, 246, 220], 1, H + .55, true); o.bulbs = true; }
+  if (u === 'hotel') edge(.3, [255, 214, 140], 1, H + .5, true);
+  if (u === 'museum' || u === 'library') { const q = spotIn(3.2), z = b.roof.length ? ridge : H; if (q) glow(() => { for (let h = 0; h < 2; h += .125) slab(q[0], q[1], f.a, 5 * (1 - h / 2.2), 5 * (1 - h / 2.2), z + h, u === 'museum' ? [150, 214, 255] : [255, 222, 150], h % .5 < .13 ? .5 : .9); }); }
+  if (u === 'theatre') { const w = Math.min(f.L * .7, 15), [x, y] = inn(-.9); for (let z = 3.5; z < 5; z += .125) { const bulb = z < 3.8 || z > 4.65; slab(x, y, f.a, w, 2, z, [52, 34, 62], 1); glow(() => { for (let i = 0; i < w / .6; i++) if (bulb && (i + Math.round(z * 2)) % 2) slab(x + Math.cos(f.a) * (i * .6 - w / 2 + .3) + f.nx * .95, y + Math.sin(f.a) * (i * .6 - w / 2 + .3) + f.ny * .95, f.a, .34, .3, z, [255, 214, 110]); if (!bulb) slab(x + f.nx * .92, y + f.ny * .92, f.a, w - .8, .3, z, z % .5 < .2 ? [90, 60, 70] : [255, 246, 226]); }); } slab(x, y, f.a, w, 2, 5, SNOWCAP); }
+  if (u === 'works' || u === 'lab') { const n = u === 'works' ? 1 + Math.floor(R() * 2) : Math.min(5, 1 + Math.floor(b.a / 900)), smoke = []; for (let i = 0; i < n; i++) { const q = spotIn(1.6); if (!q) continue; const z0 = b.roof.length && b.roof[0][1].some(p => inside(p, q[0], q[1])) ? ridge : H, hh = u === 'works' ? 6 + R() * 4 : 2.6 + R() * 1.6, r = u === 'works' ? 1.1 : .6; for (let z = 0; z < hh; z += .125) disc(q[0], q[1], r * (1 - z / hh * .22), z0 + z, u === 'works' ? z > hh - 2.2 ? Math.floor(z / .7) % 2 ? [210, 74, 66] : [232, 234, 242] : [150, 128, 124] : [176, 186, 206], z % .9 < .13 ? .85 : 1, 9); disc(q[0], q[1], r * .5, z0 + hh, [30, 30, 44]); smoke.push([q[0], q[1], z0 + hh]); top(z0 + hh + 4); } o.smoke = smoke;
+    if (u === 'works') { const c = Math.cos(f.a), s = Math.sin(f.a), D = Math.sqrt(b.a) * .4; for (let v = -D; v < D; v += 4.5) for (let t = -D * 1.4; t < D * 1.4; t += 6) { const x = C.x + c * t - s * v, y = C.y + s * t + c * v; if (!ok(x, y, 3.2)) continue; for (let h = 0; h < 1.1; h += .125) slab(x - s * h * .6, y + c * h * .6, f.a, 5.7, 2.2 * (1 - h / 1.3), H + .1 + h, hex(L.roof), .9 + h * .2); glow(() => { if (R() < .6) slab(x + s * .95, y - c * .95, f.a, 5, .5, H + .5, [255, 214, 140], .8); }); } }
+    if (/Plant|Botan|Hort/.test(b.n)) { const q = spotIn(4); if (q) glow(() => { for (let h = 0; h < 2.2; h += .125) slab(q[0], q[1], f.a, 9, 5 * (1 - h / 3), ridge + h, h % .55 < .13 ? [190, 200, 220] : [232, 120, 206], .85); }); } }
+  if (u === 'barn') { const q = [C.x, C.y]; if (ok(q[0], q[1], 1)) { for (let h = 0; h < 1.7; h += .125) slab(q[0], q[1], f.a, h < 1.1 ? 1.5 : 1.9 * (1.9 - h), h < 1.1 ? 1.5 : 1.9 * (1.9 - h), ridge + h - .2, h < 1.1 ? [236, 238, 246] : [90, 95, 114]); } }
+  if (u === 'office' && H > 15) { const q = spotIn(1.5); if (q) { for (let h = 0; h < 7; h += .15) slab(q[0], q[1], 0, h < 3 ? .5 : .28, h < 3 ? .5 : .28, ridge + h, [150, 158, 180]); glow(() => slab(q[0], q[1], 0, .6, .6, ridge + 7, [255, 70, 60])); top(ridge + 8); } }
+  if (u === 'sport') for (let i = 0; i < 3; i++) edge(1.6 - i * .5, i % 2 ? [240, 244, 250] : [46, 140, 96], 1, H + .4 + i * .05);
+  // the signs: a large one for a building with a single business, small ones along the walls where there are several
+  o.signs = []; const one = b.signs.length === 1 && u !== 'mixed'; for (const [icon, x, y] of b.signs) { const w = one ? f : facing(b, x, y), id = Signs.id(icon); if (!w || id < 0) continue; const low = H < 8.5, off = low ? -.3 : .7, p = { x: w.x + w.nx * off, y: w.y + w.ny * off, z: low ? H + .6 : 4.1, id, big: one }; for (let k = 0; k < 6 && o.signs.some(q => Math.hypot(q.x - p.x, q.y - p.y) < 2.7); k++) { const d = (k % 2 ? -1 : 1) * 1.5 * (k + 1); p.x += Math.cos(w.a) * d; p.y += Math.sin(w.a) * d; } o.signs.push(p); }
+  o.front = f; b.front = f;
+}
 function flushPart(S) {                               // send finished geometry to the graphics card in modest pieces
   if (!part || !flatF.length && !wall.length) return; const p = part, mk = (d, set) => { const b = buf(d); p.bufs.push(b); set(); };
   p.w = vao(() => mk(new Float32Array(wall), () => { attr(0, 2, gl.FLOAT, false, 16, 0); attr(1, 2, gl.FLOAT, false, 16, 8); }));
@@ -270,7 +332,7 @@ function raise(b) {
     b.roof.forEach((L, i) => { for (const p of L[1]) { fill(p, L[0], c, i === b.roof.length - 1 ? 1.12 : .62); if (i === b.roof.length - 1) for (const r of p) ribbon(r, .3, (x, y) => fvert(x, y, L[0] + .02, RIM, .82)); } });
     if (!b.open && b.a > 220 && b.s !== 8) rooftop(b, b.h + .05);
   }
-  o.fn = flatF.length / 3 - o.f0; part.of.push(o);
+  crown(b, look, o); o.fn = flatF.length / 3 - o.f0; part.of.push(o);
 }
 function* monument(m) {
   newPart(); const o = { ...circle(m.r.flat()), n: m.n, h: m.h + 8, landmark: true, area: 9e9, part, wn: 0, f0: flatF.length / 3 }, stadium = m.n === 'Spartan Stadium', out = [];
@@ -350,6 +412,21 @@ const MAXL = 1500, litBuf = new Float32Array(8 * MAXL); let litB;
 const vLit = vao(() => { quad(); litB = buf(litBuf, gl.DYNAMIC_DRAW); attr(1, 4, gl.FLOAT, false, 32, 0, 1); attr(2, 4, gl.FLOAT, false, 32, 16, 1); });
 const MAXM = 5000, marks = new Float32Array(18 * MAXM); let markB, markN = 0;
 const vMark = vao(() => { markB = buf(marks, gl.DYNAMIC_DRAW); attr(0, 3, gl.FLOAT, false, 0, 0); });
+
+/* ---------- signs: small pictures that always face the camera, drawn on whole art pixels ---------- */
+const signTex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, signTex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, Signs.sheet()); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+const pSign = prog(`layout(location=0) in vec2 q; layout(location=1) in vec4 a; layout(location=2) in vec2 b; uniform vec2 uF; uniform float uM; out vec2 t; flat out float n;
+  void main(){ vec4 r=proj(a.xy,a.z); vec2 c=floor(r.xy*uF*.5), s=vec2(q.x-.5,q.y)*16.*a.w; gl_Position=vec4((c+s)/uF*2.,1.-2.*(a.z+q.y*16.*a.w/uM+.1)/${ZMAX}.,1.); t=vec2(q.x,1.-q.y); n=b.x; }`,
+  `in vec2 t; flat in float n; uniform sampler2D uX; uniform float uN; out vec4 o; void main(){ ivec2 p=ivec2(min(t*16.,15.)); vec4 k=texelFetch(uX,ivec2(int(n+.5)*16+p.x,p.y),0); if(k.a<.5) discard; bool face=p.x>0&&p.x<15&&p.y>0&&p.y<15; o=vec4(k.rgb,face&&uN>.35?1.:.5); }`);
+const MAXG = 400, signBuf = new Float32Array(6 * MAXG); let signB, gn = 0; const vSign = vao(() => { quad(); signB = buf(signBuf, gl.DYNAMIC_DRAW); attr(1, 4, gl.FLOAT, false, 24, 0, 1); attr(2, 2, gl.FLOAT, false, 24, 16, 1); });
+const sign = (x, y, z, id, big) => { if (gn < MAXG) signBuf.set([x, y, z, Math.max(1, Math.round(ppm * (big ? 2.7 : 1.6) / 16)), id, 0], gn++ * 6); };
+function drawSigns(vis, seen) {
+  if (ppm > 3.5) for (const b of vis) if (b.signs) for (const s of b.signs) if ((s.big || ppm > 5) && seen(s.x, s.y, 3, s.z + 3)) { sign(s.x, s.y, s.z, s.id, s.big); if (s.big) lamp(s.x + sr * 2, s.y - cr * 2, 0, 0, 8, .34 * air.night, .28 * air.night, .2 * air.night); }
+  if (!gn) return; setCam(pSign); gl.uniform2f(pSign.u.uF, FW, FH); gl.uniform1f(pSign.u.uM, ppm * KZ); gl.uniform1f(pSign.u.uN, air.night); gl.uniform1i(pSign.u.uX, 0); gl.bindTexture(gl.TEXTURE_2D, signTex); gl.bindVertexArray(vSign); gl.bindBuffer(gl.ARRAY_BUFFER, signB); gl.bufferSubData(gl.ARRAY_BUFFER, 0, signBuf, 0, gn * 6); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, gn); gn = 0;
+}
+function drawSmoke(vis) {                             // chimneys: each puff's place follows from the time, so nothing needs remembering
+  for (const b of vis) if (b.smoke) for (const [x, y, z] of b.smoke) for (let i = 0; i < 7; i++) { const t = (clock * .22 + i / 7 + x * .01) % 1, r = 1 + t * 3.2, w = .62 + .2 * t; if (sn < MAXS - 1500) spr(x + t * 5 + Math.sin(t * 7 + i) * .5, y + t * 1.5, z + .3 + t * 7, i, r, r, OFF.blob, 0, w, w, w + .07, (1 - t) * .8); }
+}
 
 /* ---------- ground tiles, painted once per zoom level at exactly one texel per art pixel ---------- */
 const PPMS = [14, 10, 8, 6, 4, 3], SPAN = 64, tiles = new Map(); let stamp = 0;
@@ -436,6 +513,7 @@ for (const l of S.lamps) addLamp(l[0], l[1], false);
 for (const r of S.roads) if (r.rank) { along(r.p, r.rank > 1 ? 30 : 42, (x, y, dx, dy, n) => { const o = (n % 2 ? 1 : -1) * (r.w / 2 + 1.4); addLamp(x - dy * o, y + dx * o, false); }); yield; }
 for (const p of S.paths) if (!p.kind) { along(p.p, 44, (x, y, dx, dy) => addLamp(x - dy * 1.6, y + dx * 1.6, true)); yield; }
 for (const b of S.buildings) { const shop = b.s === 6; if (b.open || b.s === 4 && b.a < 60 || b.s === 9) continue; segs(b.r[0], true, (ax, ay, bx, by) => { const L = Math.hypot(bx - ax, by - ay), n = Math.floor(L / 11 + .4); for (let i = 0; i < n; i++) { const t = (i + .5) / n, o = shop ? 2.5 : 1.8; S.spill.push({ x: ax + (bx - ax) * t + (by - ay) / L * o, y: ay + (by - ay) * t - (bx - ax) / L * o, r: shop ? 9 : 7, c: shop ? [.75, .50, .24] : [.24, .17, .10] }); } }); }
+for (const b of S.buildings) if (b.u === 'canopy') { const c = circle(b.r[0]); S.spill.push({ x: c.x, y: c.y, r: c.rad + 5, c: [.72, .74, .78] }); }
 for (const m of S.landmarks) {                       // floodlights on the landmarks
   const c = circle(m.r.flat()), f = M.field, low = { 'Beaumont Tower': [13, [1.1, .80, .45]], 'The Spartan statue': [8, [1.0, .85, .55]], 'The Rock': [8, [.9, .85, .7]] }[m.n];
   if (m.n === 'Spartan Stadium') for (const y of [-42, -14, 14, 42]) for (const x of [-16, 16]) S.spill.push({ x: f.x + x, y: f.y + y, r: 44, c: [.27, .30, .34] });
@@ -1102,10 +1180,10 @@ function render() {
   gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE); setCam(pMark); gl.bindVertexArray(vMark); if (markN) gl.drawArrays(gl.TRIANGLES, 0, Math.min(markN, MAXM) * 6); gl.disable(gl.BLEND);
   gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL);
   // buildings
-  const vis = buildings.filter(b => seen(b.x, b.y, b.rad, b.h + 8)), dz = 1 / (KZ * ppm);
+  const vis = buildings.filter(b => seen(b.x, b.y, b.rad, (b.top || b.h) + 8)), dz = 1 / (KZ * ppm);
   vis.sort((a, b) => a.part === b.part ? 0 : a.part.id - b.part.id); let bound = null; setCam(pFlat); gl.uniform2f(pFlat.u.uN, air.night, WHITE() ? 1 : 0); for (const b of vis) { if (b.part !== bound) { bound = b.part; gl.bindVertexArray(bound.f); } gl.drawArrays(gl.TRIANGLES, b.f0, b.fn); }
   setCam(pWall); gl.uniform1f(pWall.u.uN, air.night); bound = null;
-  for (const b of vis) if (b.wn) { if (b.part !== bound) { bound = b.part; gl.bindVertexArray(bound.w); } const z0 = b.open ? b.h - .6 : 0; gl.uniform4f(pWall.u.uB, z0, dz, b.h, b.look.office); gl.uniform2f(pWall.u.uK, b.c, b.s); gl.uniform3fv(pWall.u.uP, b.look.wall); gl.uniform3fv(pWall.u.uQ, b.look.trim); gl.uniform4f(pWall.u.uL, b.look.layout, b.look.bay, b.look.floor, b.look.lit); gl.uniform4f(pWall.u.uX, b.door[0], b.door[1], b.look.tower, b.look.tex); gl.drawArraysInstanced(gl.TRIANGLES, b.w0, b.wn, Math.ceil((b.h - z0) / dz)); }
+  for (const b of vis) if (b.wn) { if (b.part !== bound) { bound = b.part; gl.bindVertexArray(bound.w); } const z0 = b.open ? b.h - .6 : 0; gl.uniform4f(pWall.u.uB, z0, dz, b.h, b.look.office); gl.uniform2f(pWall.u.uK, b.c, b.s); gl.uniform3fv(pWall.u.uP, b.look.wall); gl.uniform3fv(pWall.u.uQ, b.look.trim); gl.uniform4f(pWall.u.uL, b.look.layout, b.look.bay, b.look.floor, b.look.lit); gl.uniform4f(pWall.u.uX, b.door[0], b.door[1], b.look.tower, b.look.tex); gl.uniform4f(pWall.u.uZ, b.look.brand[0], b.look.brand[1], b.look.brand[2], b.look.front); gl.drawArraysInstanced(gl.TRIANGLES, b.w0, b.wn, Math.ceil((b.h - z0) / dz)); }
   // trees
   setCam(pSpr); gl.bindTexture(gl.TEXTURE_2D_ARRAY, tex); gl.uniform1i(pSpr.u.uX, 0); gl.uniform4f(pSpr.u.uG, 0, 0, 0, 0); gl.uniform2f(pSpr.u.uO, 0, 0);
   for (const S of live.values()) if (S.chunks && S.d < viewR + 60) for (const c of S.chunks) if (seen(c.x, c.y, CH * .75, 14)) { gl.bindVertexArray(c.v); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, c.n); }
@@ -1113,14 +1191,14 @@ function render() {
   sn = 0; ln = 0; const st = 1.3 / (KZ * ppm);
   const px1 = 1 / (KZ * ppm); drawThings(seen, px1, st);
   for (const s of signals) if (seen(s.x, s.y, 8, 6)) { for (let z = 0; z < 4.6; z += st) spr(s.x, s.y, z, 0, z > 2.7 ? .75 : .3, z > 2.7 ? .75 : .3, OFF.sq, .5, .15, .17, .26); const S = net.signals[s.i], G = net.light(S, S.h, clock), g = G === 'go', am = G === 'slow'; spr(s.x, s.y, 4.7, 0, .75, .75, OFF.sq, .5, .3, .33, .45); for (let z = g ? 3 : am ? 3.45 : 3.9; z < (g ? 3.4 : am ? 3.85 : 4.3); z += st / 2) spr(s.x - sr * -.1, s.y - cr * .1, z, cam.a, .62, .75, OFF.sq, 1, g ? .3 : 1, g ? 1 : am ? .75 : .25, g ? .6 : .25); lamp(s.x, s.y, 0, 0, 6, g ? .1 : .7, g ? .6 : am ? .5 : .12, g ? .3 : .12); }
-  const c0 = sn; if (driving) carStack(); const c1 = sn; if (driving && boosting) { const q = CARS[carId], ch = Math.cos(car.h), sh = Math.sin(car.h); for (const y of [-.55, .55]) for (let i = 0; i < 9; i++) { const d = q.length / 2 * SHAPE[carId].scale + i * .28, w = .62 * (1 - i / 10) * (.7 + Math.random() * .5); spr(car.x - ch * d - sh * y, car.y - sh * d + ch * y, .4, car.h, w, w, OFF.dot, 1, i < 3 ? 1 : .35, i < 3 ? 1 : .75, 1); } } for (const p of puffs) { const f = 1 - p.t / p.life; spr(p.x, p.y, p.z + .4, 0, p.r * 2, p.r * 2, OFF.dot, 0, SEASON.puff[0], SEASON.puff[1], SEASON.puff[2], f * .75); } for (const b of bits) if (sn < MAXS) spr(b.x, b.y, b.z, b.t * 9, b.s, b.s, OFF.sq, 0, b.c[0], b.c[1], b.c[2]); drawSparks(); const c2 = sn;
+  drawSmoke(vis); const c0 = sn; if (driving) carStack(); const c1 = sn; if (driving && boosting) { const q = CARS[carId], ch = Math.cos(car.h), sh = Math.sin(car.h); for (const y of [-.55, .55]) for (let i = 0; i < 9; i++) { const d = q.length / 2 * SHAPE[carId].scale + i * .28, w = .62 * (1 - i / 10) * (.7 + Math.random() * .5); spr(car.x - ch * d - sh * y, car.y - sh * d + ch * y, .4, car.h, w, w, OFF.dot, 1, i < 3 ? 1 : .35, i < 3 ? 1 : .75, 1); } } for (const p of puffs) { const f = 1 - p.t / p.life; spr(p.x, p.y, p.z + .4, 0, p.r * 2, p.r * 2, OFF.dot, 0, SEASON.puff[0], SEASON.puff[1], SEASON.puff[2], f * .75); } for (const b of bits) if (sn < MAXS) spr(b.x, b.y, b.z, b.t * 9, b.s, b.s, OFF.sq, 0, b.c[0], b.c[1], b.c[2]); drawSparks(); const c2 = sn;
   flush(0, c0);
   if (c1 > c0) {
     gl.depthFunc(gl.GREATER); gl.depthMask(false); gl.enable(gl.BLEND); gl.uniform4f(pSpr.u.uG, 1, .82, .45, .75); flush(c0 + 8, c0 + 9); gl.disable(gl.BLEND); gl.depthMask(true); gl.depthFunc(gl.LEQUAL);
     gl.depthMask(false); gl.uniform4f(pSpr.u.uG, .05, .05, .10, .01); for (const [x, y] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { gl.uniform2f(pSpr.u.uO, x * 2 / FW, y * 2 / FH); flush(c0, c1); }
     gl.uniform2f(pSpr.u.uO, 0, 0); gl.uniform4f(pSpr.u.uG, 0, 0, 0, 0); gl.depthMask(true); flush(c0, c1);
   }
-  if (c2 > c1) { gl.depthMask(false); flush(c1, c2); gl.depthMask(true); }
+  drawSigns(vis, seen); setCam(pSpr); gl.bindTexture(gl.TEXTURE_2D_ARRAY, tex); if (c2 > c1) { gl.depthMask(false); flush(c1, c2); gl.depthMask(true); }
   // sun shadows
   const sunny = Math.max(...air.S) > .04; gl.bindFramebuffer(gl.FRAMEBUFFER, shade.f); gl.viewport(0, 0, FW, FH); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT);
   if (sunny) {

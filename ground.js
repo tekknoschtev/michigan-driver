@@ -40,11 +40,11 @@ function sector(i, j, D) {
   const S = { i, j, x0: ox, y0: oy, roads: nearRoads.get(i + '_' + j) || [] };
   S.paths = D.p.map(r => { const p = m(r[2]); return { kind: r[0], w: r[1], p, bb: bboxOf(p, 3) }; });
   S.areas = D.a.map(a => { const q = ms(a[1]); return { k: a[0].split(':')[0], sub: a[0].split(':')[1] || '', r: q, ang: a[2], bb: bboxOf(q[0], 2) }; });
-  S.buildings = D.b.map(b => ({ n: b.n, h: Math.min(b.h, 80), s: b.s, c: b.c, r: ms(b.r), roof: b.f.map(L => [L[0], L[1].map(ms)]), pit: b.t, open: b.o, a: b.a, k: b.k }));
+  S.buildings = D.b.map(b => ({ n: b.n, h: Math.min(b.h, 80), s: b.s, c: b.c, r: ms(b.r), roof: b.f.map(L => [L[0], L[1].map(ms)]), pit: b.t, open: b.o, a: b.a, k: b.k, u: b.u || '', signs: (b.i || []).map(q => [q[0], ...m(q.slice(1))]) }));
   S.landmarks = D.m.map(l => ({ n: l.n, h: l.h, r: ms(l.r), glow: l.g, ghost: l.d, layers: l.v.map(L => [L[0], L[1].map(ms), L[2], L[3], L[4]]) }));
   S.solids = S.buildings.map(b => ({ r: b.r[0], open: b.open, bb: bboxOf(b.r[0], 3) })).concat(D.x.map(x => { const q = m(x[0]); return { r: q, open: x[1], bb: bboxOf(q, 3) }; }), S.landmarks.filter(l => !l.ghost).flatMap(l => l.r.slice(0, l.n === 'Spartan Stadium' ? 1 : 99).map(q => ({ r: q, bb: bboxOf(q, 3) }))));
   S.trees = []; for (let k = 0; k < D.t.length; k += 4) S.trees.push([D.t[k] / 10 + ox, D.t[k + 1] / 10 + oy, D.t[k + 2], D.t[k + 3] / 100]);
-  const pts = f => { const q = m(f), o = []; for (let k = 0; k < q.length; k += 2) o.push([q[k], q[k + 1]]); return o; }; S.lamps = pts(D.l); S.hydrants = pts(D.y);
+  const pts = f => { const q = m(f), o = []; for (let k = 0; k < q.length; k += 2) o.push([q[k], q[k + 1]]); return o; }; S.lamps = pts(D.l); S.hydrants = pts(D.y); S.racks = pts(D.k || []);
   return S;
 }
 const F = M.field;

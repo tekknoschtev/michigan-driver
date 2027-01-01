@@ -197,6 +197,102 @@ rtree = STRtree([g for _, _, g in raw])
 def attached(g):
     return any(raw[j][2] is not g and raw[j][2].area > 60 and raw[j][2].distance(g) < .4 for j in rtree.query(g.buffer(.5)))
 
+# ---- what each building is used for (type), and the signs its businesses hang out (icons) ----
+CUISINE = [('pizza', 'pizza'), ('mexican|tex-mex|taco', 'taco'), ('burger', 'burger'), ('coffee|tea', 'cup'), ('bagel|donut|bakery|pastry|pancake|breakfast', 'donut'), ('ice_cream|frozen|dessert', 'cone'),
+           ('sushi|seafood|fish', 'fish'), ('chicken|wings|barbecue|steak|grill', 'drum'), ('chinese|ramen|thai|noodle|korean|asian|vietnamese|japanese', 'bowl'), ('sandwich|sub', 'sub')]
+SHOPS = dict(supermarket='cart', convenience='cart', general='cart', department_store='bag', variety_store='bag', mall='bag', alcohol='bottle', wine='bottle', car='car', car_repair='wrench', tyres='wrench', car_parts='wrench',
+             hairdresser='scissors', beauty='scissors', cosmetics='scissors', massage='scissors', tattoo='palette', piercing='gem', jewelry='gem', optician='glasses', clothes='shirt', shoes='shirt', boutique='shirt', tailor='shirt', dry_cleaning='shirt', laundry='shirt',
+             books='book', stationery='book', copyshop='book', bakery='donut', pastry='donut', confectionery='cone', popcorn='cone', coffee='cup', bicycle='bike', pet='paw', florist='flower', garden_centre='flower', farm='flower', hardware='hammer', doityourself='hammer',
+             paint='palette', art='palette', craft='palette', frame='palette', music='note', musical_instrument='note', mobile_phone='phone', electronics='phone', chemist='pill', medical_supply='pill', hearing_aids='pill', fitness='weight', sports='weight')
+def use_of(t, b=''):
+    """(type, icon) from map tags, or (None, None)."""
+    a, s, tour, cu = t.get('amenity', ''), t.get('shop', ''), t.get('tourism', ''), t.get('cuisine', '')
+    if s == 'vacant' or t.get('stripclub') or a in ('stripclub', 'nightclub'): return None, None
+    if a == 'place_of_worship' or b in ('church', 'cathedral', 'chapel', 'mosque'):
+        r, d = t.get('religion', ''), t.get('denomination', '')
+        return ('mosque' if r == 'muslim' or b == 'mosque' else 'temple' if r == 'jewish' else 'dome' if 'orthodox' in d else 'church'), None
+    if a in ('restaurant', 'fast_food', 'cafe', 'pub', 'bar', 'ice_cream', 'food_court'):
+        ic = next((i for p, i in CUISINE if re.search(p, cu)), None) or dict(cafe='cup', pub='mug', bar='mug', ice_cream='cone', fast_food='burger').get(a, 'fork')
+        return dict(fast_food='fast', cafe='cafe', ice_cream='cafe', pub='bar', bar='bar').get(a, 'rest'), 'mug' if a in ('pub', 'bar') else ic
+    if t.get('craft') in ('brewery', 'distillery'): return 'bar', 'mug'
+    if a == 'fuel': return 'gas', 'pump'
+    k = dict(bank=('bank', 'dollar'), hospital=('hospital', 'cross'), clinic=('clinic', 'cross'), doctors=('clinic', 'cross'), dentist=('clinic', 'tooth'), veterinary=('clinic', 'paw'), pharmacy=('clinic', 'pill'), fire_station=('fire', 'flame'), police=('police', 'badge'),
+             school=('school', None), kindergarten=('school', None), music_school=('store', 'note'), library=('library', 'book'), theatre=('theatre', 'mask'), cinema=('theatre', 'film'), events_venue=('theatre', 'mask'), arts_centre=('museum', 'palette'), planetarium=('museum', 'star'),
+             townhall=('gov', None), courthouse=('gov', None), post_office=('post', 'mail'), car_wash=('wash', 'drop'), social_centre=('frat', None), dojo=('store', 'weight')).get(a)
+    if k: return k
+    if tour in ('hotel', 'guest_house') or b == 'hotel': return 'hotel', 'bed'
+    if tour == 'museum': return 'museum', 'star'
+    if tour == 'gallery': return 'museum', 'palette'
+    if s in ('car_repair', 'tyres'): return 'garage', 'wrench'
+    if s in ('supermarket', 'convenience') or b == 'supermarket': return 'grocery', 'cart'
+    if s: return 'store', SHOPS.get(s, 'bag')
+    if t.get('leisure') in ('fitness_centre', 'sports_centre', 'sports_hall') or b in ('sports_centre', 'sports_hall'): return 'sport', 'weight'
+    if t.get('healthcare'): return 'clinic', 'cross'
+    if b == 'hospital': return 'hospital', 'cross'
+    if b in ('fire_station',): return 'fire', 'flame'
+    if b in ('school', 'kindergarten'): return 'school', None
+    if b in ('government', 'civic') or t.get('office') == 'government': return 'gov', None
+    if b in ('barn', 'farm_auxiliary', 'stable'): return 'barn', None
+    if b in ('industrial', 'warehouse'): return 'works', None
+    if b in ('office', 'commercial') or t.get('office'): return 'office', None
+    return None, None
+BYNAME = [(r'\b(Church|Chapel|Cathedral|Parish|Tabernacle)\b', 'church', None), (r'\b(Elementary|High School|Middle School|Academy|Montessori|School)\b', 'school', None), (r'\b(Credit Union|Bank)\b', 'bank', 'dollar'), (r'\bLibrary\b', 'library', 'book'),
+          (r'\bFire (Station|Department)\b', 'fire', 'flame'), (r'\b(Hotel|Inn|Suites|Motel)\b', 'hotel', 'bed'), (r'\b(Hospital)\b', 'hospital', 'cross'), (r'\b(Clinic|Medical|Dental|Health Center)\b', 'clinic', 'cross'), (r'\bMuseum\b', 'museum', 'star'), (r'\b(Theatre|Theater|Cinema)\b', 'theatre', 'mask')]
+ONCAMPUS = [(r'Library', 'library'), (r'Museum|Planetarium|Art Museum', 'museum'), (r'Administration|Student Services|Cowles House', 'gov'), (r'Auditorium|Wharton|Music|Theat', 'theatre'), (r'^IM |Gymnasium|Recreation|Tennis|Ice Arena|Football Center|Field House', 'sport'),
+            (r'Chemistry|Biochem|Scien|Engineering|Plant|Isotope|Biomedical|Laborator|Food|Cyclotron|Research|Eng\.', 'lab')]
+use, signs = {}, {}                                  # by position in raw
+COMMERCE = {'rest', 'fast', 'cafe', 'bar', 'grocery', 'store', 'garage', 'wash', 'bank', 'clinic', 'post', 'gas'}
+def under(pt, reach):                                # the smallest building at a point, or the closest one within reach
+    c = [int(j) for j in rtree.query(pt.buffer(reach))]
+    hit = [j for j in c if raw[j][2].contains(pt)]
+    if hit: return min(hit, key=lambda j: raw[j][2].area)
+    c = [(raw[j][2].distance(pt), j) for j in c if raw[j][1].get('building') not in SMALL]; c = [q for q in c if q[0] < reach]
+    return min(c)[1] if c else None
+for j, (e, t, g) in enumerate(raw):
+    u, ic = use_of(t, t.get('building', '')); nm = t.get('name', '')
+    if CAMPUS_BOX.contains(g.centroid) and (t.get('building') in ('university', 'college', 'dormitory') or nm in HALLS): u = next((k for p, k in ONCAMPUS if re.search(p, nm)), None); ic = None
+    elif not u or u == 'office':
+        for p, k, i in BYNAME:
+            if re.search(p, nm) and not re.search(r'School of|Bank of the', nm): u, ic = k, i; break
+    if u: use[j] = u
+    if ic: c = g.representative_point(); signs[j] = [(ic, c.x, c.y)]
+tenants = {}
+for e in els:                                        # businesses marked as points
+    if e['type'] != 'node': continue
+    u, ic = use_of(e.get('tags', {}))
+    if not u: continue
+    pt = Point(xy(e))
+    if not WORLD.contains(pt): continue
+    j = under(pt, 9)
+    if u == 'gas':
+        for q in rtree.query(pt.buffer(45)):
+            if raw[q][1].get('building') == 'roof' and raw[q][2].distance(pt) < 40: use[int(q)] = 'canopy'
+        if j is not None and raw[j][1].get('building') == 'roof' or j is None: j = under(pt, 0.1) if j is None else None
+    if j is None: continue
+    tenants.setdefault(j, []).append(u)
+    if ic: signs.setdefault(j, []).append((ic, pt.x, pt.y))
+for j, us in tenants.items():
+    if j in use and use[j] not in ('office', 'store'): continue
+    big = raw[j][2].area
+    if len(us) == 1 and (big < 1600 or us[0] not in COMMERCE) and raw[j][1].get('building') not in ('apartments', 'dormitory', 'university', 'parking'): use[j] = us[0]
+    elif any(u in COMMERCE for u in us): use[j] = 'mixed'
+for e in els:                                        # grounds marked as a whole: schools, churches, hospitals, gas stations
+    t = e.get('tags', {})
+    if e['type'] == 'node' or 'building' in t or 'building:part' in t: continue
+    u, ic = use_of(t)
+    if u not in ('school', 'church', 'mosque', 'temple', 'dome', 'hospital', 'fire', 'gas', 'library', 'hotel', 'police', 'wash'): continue
+    a = geom(e)
+    if a is None or a.geom_type == 'LineString' or a.is_empty: continue
+    hit = [int(j) for j in rtree.query(a) if a.contains(raw[j][2].centroid)]
+    if u == 'gas':
+        for j in hit:
+            if raw[j][1].get('building') == 'roof': use[j] = 'canopy'
+    hit = [j for j in hit if raw[j][1].get('building') not in SMALL | HOUSEY | OPEN and raw[j][2].area > 90 and not CAMPUS_BOX.contains(raw[j][2].centroid) and use.get(j) in (None, 'office', 'mixed')]
+    if u not in ('school', 'hospital'): hit = sorted(hit, key=lambda j: -raw[j][2].area)[:1]
+    for j in hit:
+        use[j] = u
+        if ic and j not in signs: c = raw[j][2].representative_point(); signs[j] = [(ic, c.x, c.y)]
+
 buildings = []
 custom = {}
 def shades(style, name):
@@ -246,7 +342,7 @@ def kind_of(name, b, t, style, area):
     return ''
 
 whole = [g for e, t, g in raw if t.get('name') in DOWN and 'building' in t]
-for e, t, g in raw:
+for num_, (e, t, g) in enumerate(raw):
     name = t.get('name', '')
     b = t.get('building', 'part')
     if name not in DOWN and 'building' in t and 'building:part' not in t and g.intersection(parts_u).area > .7 * g.area: continue
@@ -271,6 +367,12 @@ for e, t, g in raw:
     elif b == 'yes' and area < 900 and attached(g): style, lv = SHOP, lv or 2      # storefront rows
     elif b == 'yes' and area < 260: style, pitched = HOUSE, 1
     elif b in ('industrial', 'warehouse') or b in OPEN: style = PLAIN
+    u = use.get(num_); was = style            # was: the look before its use was known, which still decides the yard trees
+    if u in COMMERCE and style in (HOUSE, BRICK) and b not in HOUSEY | SMALL | OPEN and area < 6000 and not name in DOWN and not campus: style, pitched, lv = SHOP, 0, lv or 1.3
+    elif u in ('church', 'dome') and style in (HOUSE, BRICK, SHOP) and b not in HOUSEY: style, pitched, lv = GOTHIC, 1, lv or 2.2
+    elif u in ('mosque', 'temple') and style == GOTHIC: pitched = 0
+    elif u in ('school', 'hospital', 'hotel', 'fire', 'police', 'library', 'museum', 'theatre') and style in (HOUSE, SHOP) and b not in HOUSEY: style, pitched = BRICK, 0
+    elif u == 'barn': style, pitched, lv = HOUSE, 1, lv or 2.2
     if not lv:
         lv = dict(government=4, hospital=5, school=2, hotel=4, carport=.6, apartments=3, dormitory=4, university=3, retail=1.4, commercial=2, industrial=2, roof=1, office=2, church=2).get(b) \
              or (1.7 if b in HOUSEY else .7 if b in SMALL else 1.4 if area < 260 else 2 if area < 1500 else 3)
@@ -290,7 +392,7 @@ for e, t, g in raw:
             for r in polys(q):
                 if r.area > 60: roof += [[round(wall + z, 2), [rings(r)]] for z in (.4, .8, 1.2, 1.6, 2.0, 2.4)]
         buildings.append(dict(n=name, h=round(wall, 1), s=style, c=round(random.random(), 2), r=rings(p),
-                              roof=roof, pit=pitched, open=int(b in OPEN), a=round(p.area), k=kind_of(name, b, t, style, area)))
+                              roof=roof, pit=pitched, open=int(b in OPEN), a=round(p.area), k=kind_of(name, b, t, style, area), u=u, was=was, i=[[i, round(x, 1), round(y, 1)] for i, x, y in signs.get(num_, []) if len(polys(g)) < 2 or p.buffer(9).contains(Point(x, y))]))
 
 # ------------------------------------------------- hand-made landmarks
 # layer = [z, polygons, topcolour, edgecolour]
@@ -456,7 +558,7 @@ for w in woods:
         x, y = random.uniform(a, c_), random.uniform(b, d); q = Point(x, y)
         if pw.contains(q) and not pb.intersects(q): trees.append([round(x, 1), round(y, 1), int(random.random() < .15), round(random.uniform(.8, 1.4), 2)])
 for b in buildings:        # yard trees near houses (not mapped in OSM)
-    if b['s'] == HOUSE and b['a'] > 60:
+    if b.get('was', b['s']) == HOUSE and b['a'] > 60:
         for _ in range(2):
             a, r = random.uniform(0, 6.283), random.uniform(9, 16)
             x, y = b['r'][0][0] + r * math.cos(a), b['r'][0][1] + r * math.sin(a); q = Point(x, y)
@@ -493,7 +595,7 @@ def nodes(k, v): return [[round(c, 1) for c in xy(e)] for e in els if e['type'] 
 lamps, hydrants, signals = nodes('highway', 'street_lamp'), nodes('emergency', 'fire_hydrant'), nodes('highway', 'traffic_signals')
 bx0, by0, bx1, by1 = WORLD.bounds
 I0, I1, J0, J1 = math.floor(bx0 / SZ), math.floor(bx1 / SZ), math.floor(by0 / SZ), math.floor(by1 / SZ)
-sec = {(i, j): dict(p=[], a=[], b=[], x=[], m=[], t=[], l=[], y=[]) for i in range(I0, I1 + 1) for j in range(J0, J1 + 1)}
+sec = {(i, j): dict(p=[], a=[], b=[], x=[], m=[], t=[], l=[], y=[], k=[]) for i in range(I0, I1 + 1) for j in range(J0, J1 + 1)}
 at = lambda x, y: (min(I1, max(I0, math.floor(x / SZ))), min(J1, max(J0, math.floor(y / SZ))))
 def dm(v, o):        # whole decimetres from the sector corner; lists of x, y, x, y
     return [round((c - o[k % 2]) * 10) for k, c in enumerate(v)]
@@ -518,7 +620,7 @@ for kind, rs in areas:
         if kind == 'rail': sec[k]['a'].append([kind, [dm(rs[0], o)], 0]); continue
         for q in polys(poly_of(rs).intersection(b)):
             if q.area > 3: sec[k]['a'].append([kind, [dm(r, o) for r in rings(q)], ang])
-def pack(b, o): return dict(n=b['n'], h=b['h'], s=b['s'], c=b['c'], r=[dm(r, o) for r in b['r']], f=[[L[0], [[dm(r, o) for r in p] for p in L[1]]] for L in b['roof']], t=b['pit'], o=b['open'], a=b['a'], k=b['k'])
+def pack(b, o): return dict(**(dict(u=b['u']) if b.get('u') else {}), **(dict(i=[[i, *dm([x, y], o)] for i, x, y in b['i'][:24]]) if b.get('i') else {}), n=b['n'], h=b['h'], s=b['s'], c=b['c'], r=[dm(r, o) for r in b['r']], f=[[L[0], [[dm(r, o) for r in p] for p in L[1]]] for L in b['roof']], t=b['pit'], o=b['open'], a=b['a'], k=b['k'])
 big = []
 for b in buildings:
     f = b['r'][0]; cx, cy = (min(f[::2]) + max(f[::2])) / 2, (min(f[1::2]) + max(f[1::2])) / 2; k = at(cx, cy); sec[k]['b'].append(pack(b, org(k)))
@@ -531,7 +633,12 @@ for l in landmarks:
 for x, y, con, sc in trees:
     if not WORLD.contains(Point(x, y)): continue
     k = at(x, y); sec[k]['t'] += [*dm([x, y], org(k)), con, round(sc * 100)]
-for src, d in ((lamps, 'l'), (hydrants, 'y')):
+racks = []
+for e in els:                                        # bicycle racks
+    if e.get('tags', {}).get('amenity') != 'bicycle_parking': continue
+    c = xy(e) if e['type'] == 'node' else (lambda g: (g.centroid.x, g.centroid.y) if g is not None and not g.is_empty else None)(geom(e))
+    if c and WORLD.contains(Point(c)): racks.append(c)
+for src, d in ((lamps, 'l'), (hydrants, 'y'), (racks, 'k')):
     for q in src: k = at(*q); sec[k][d] += dm(q, org(k))
 out = ROOT / 'data/s'; out.mkdir(exist_ok=True)
 for f in out.glob('*.js'): f.unlink()
