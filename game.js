@@ -44,8 +44,36 @@ function prog(v, f, flat) {
   const u = {}; for (let i = 0; i < gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i++) { const n = gl.getActiveUniform(p, i).name; u[n] = gl.getUniformLocation(p, n); }
   return { p, u };
 }
-const pGround = prog(`layout(location=0) in vec2 q; uniform vec3 uT; out vec2 t; void main(){ t=vec2(q.x,1.-q.y); gl_Position=proj(uT.xy+q*uT.z,0.); }`,
-  `in vec2 t; uniform sampler2D uX; out vec4 o; void main(){ o=vec4(texture(uX,t).rgb,0.); }`);
+/* The flat ground colours from ground.js get their texture here: grass in tufts, drifted snow, moving ripples and worn asphalt. Everything is
+   placed by world position, in whole art pixels, so it stays put as the camera moves.
+   uG: grass or snow, its light and dark tones, water, its light tone, road, light, dark, parking lot, light.  uI: time, season (0 winter), pixels per metre, night */
+const NATURE = `uniform vec3 uG[10]; uniform vec4 uI; uniform vec2 uR;
+bool is(vec3 a, vec3 b){ vec3 d=abs(a-b); return max(d.x,max(d.y,d.z))<.003; }
+float fbm(vec2 p){ return noise(p)*.52+noise(p*2.3+7.1)*.30+noise(p*5.1+3.7)*.18; }
+vec3 natural(vec3 c, vec2 w){
+  vec2 r=vec2(w.x*uR.x+w.y*uR.y,-w.x*uR.y+w.y*uR.x), p=floor(r*vec2(uI.z,uI.z*${GY})+.25); float d=bayer(p)-.5;
+  float g=is(c,uG[0])?0.:is(c,uG[1])?.10:is(c,uG[2])?-.12:9.;
+  if(g<5.){
+    if(uI.y<.5){                                       // snow: long low drifts, and a glint here and there
+      vec2 q=vec2(w.x*.90+w.y*.44,w.y*.90-w.x*.44); q.y+=noise(q*.06)*9.; float n=fbm(q*vec2(.035,.13))+g+d*.10;
+      c=n>.70?uG[1]*1.035:n>.57?uG[1]:n<.33?uG[2]*.965:n<.43?uG[2]:uG[0]; if(hash(p+.5)>.9986) c=vec3(.93,.95,1.); return c; }
+    float n=fbm(w*.05)+g+d*.12, lush=noise(w*.12+40.); c=n>.70?uG[1]*1.04:n>.58?uG[1]:n<.31?uG[2]*.95:n<.42?uG[2]:uG[0];
+    vec2 id=floor(p/vec2(8.,6.)), q=p-id*vec2(8.,6.)-floor(vec2(hash(id+.3),hash(id+3.1))*vec2(6.,5.)); float h=hash(id+8.7);      // tufts, thicker in some places than others
+    if(h<.14+.62*smoothstep(.35,.75,lush)&&(q==vec2(1.,0.)||q==vec2(0.,1.)||q==vec2(2.,1.))) c=h*7.-floor(h*7.)<.62?uG[2]*.88:uG[1]*1.07;
+    float s=hash(p+.5), patch0=noise(w*.085+11.); if(uI.y>2.5){ if(s>.992-.05*smoothstep(.5,.85,patch0)) c=s*997.-floor(s*997.)<.5?vec3(.78,.39,.18):vec3(.82,.60,.22); }
+    else if(s>(uI.y<1.5?.9985:.9996)-.011*smoothstep(.6,.85,patch0)*(uI.y<1.5?1.:.35)) c=patch0>.72?vec3(.94,.90,.62):vec3(.92,.84,.90);
+    return c; }
+  if(is(c,uG[3])){                                     // water: slow swells, and short ripples that come and go
+    float t=uI.x, n=fbm(r*vec2(.035,.075)+vec2(t*.035,t*.02))+d*.10; c=n>.66?mix(uG[3],uG[4],.42):n>.56?mix(uG[3],uG[4],.18):n<.38?uG[3]*.90:uG[3];
+    float row=floor(p.y/4.), x=p.x+floor(hash(vec2(row,2.))*23.); vec2 id=vec2(floor(x/23.),row); float h=hash(id+.7), a=fract(h*7.3+t*(.10+.08*h)), y=p.y-row*4.-1.-floor(hash(id+5.)*2.);
+    float len=(3.+h*11.)*sin(min(a*1.7,1.)*3.1416), mid=11.+floor(sin(a*3.1416)*3.); float u=abs(x-id.x*23.-mid);
+    if(h<.28+.5*n&&len>1.){ if(y==0.&&u<len*.5) c=mix(uG[3],uG[4],.95); else if(y==-1.&&u<len*.5-1.5) c=uG[3]*.82; if(h<.05&&y==0.&&u<1.&&a>.2&&a<.4) c=mix(uG[4],vec3(.86,.93,1.),.65); }
+    return c; }
+  bool lot=is(c,uG[8]); if(lot||is(c,uG[5])){ float n=fbm(w*.07+90.)+d*.10; c=lot?(n>.62?uG[9]:n<.38?uG[8]*.95:c):(n>.62?uG[6]:n<.38?uG[7]:c); if(hash(p+.5)>.997) c*=.90; }
+  return c; }
+`, nature = P => { const C = Ground.C; gl.uniform3fv(P.u['uG[0]'], ['snow', 'snowHi', 'snowLo', 'water', 'waterHi', 'road', 'roadHi', 'roadLo', 'lot', 'lotHi'].flatMap(k => [1, 3, 5].map(i => parseInt(C[k].slice(i, i + 2), 16) / 255))); gl.uniform4f(P.u.uI, clock % 3600, ['winter', 'spring', 'summer', 'fall'].indexOf(sky.season), ppm, air.night); };
+const pGround = prog(`layout(location=0) in vec2 q; uniform vec3 uT; out vec2 t, w; void main(){ t=vec2(q.x,1.-q.y); w=uT.xy+q*uT.z; gl_Position=proj(uT.xy+q*uT.z,0.); }`,
+  NATURE + `in vec2 t, w; uniform sampler2D uX; out vec4 o; void main(){ o=vec4(natural(texture(uX,t).rgb,w),0.); }`);
 const pFlat = prog(`layout(location=0) in vec3 a; layout(location=1) in vec4 c; out vec4 k; out vec2 w; void main(){ k=c; w=a.xy; gl_Position=proj(a.xy,a.z); }`,
   `in vec4 k; in vec2 w; uniform vec2 uN; out vec4 o; void main(){ vec3 c=k.rgb; float e=max(k.a,.004);
      if(k.a<.75){ float n=noise(w*.09)+.35*noise(w*.31); if(n>.78) c*=mix(1.07,1.16,uN.y); if(uN.y>.5&&hash(floor(w*4.))>.994) c=vec3(.85,.9,1.); }
@@ -54,8 +82,8 @@ const pFlat = prog(`layout(location=0) in vec3 a; layout(location=1) in vec4 c; 
 const pMark = prog(`layout(location=0) in vec3 a; out float k; void main(){ k=a.z; float e=lifted(k); gl_Position=proj(a.xy,e+.04); }`,
   `in float k; out vec4 o; void main(){ if(k<bayer(gl_FragCoord.xy)) discard; o=vec4(.16,.17,.24,.55); }`);
 // bridges: their painted surface, their sides, and the hole a sunken road leaves in the ground. What hangs over the player turns see-through.
-const pDeck = prog(`layout(location=0) in vec4 a; uniform vec3 uT; out vec2 t; out float l, z; void main(){ t=(a.xy-uT.xy)/uT.z; l=a.w; z=a.z; gl_Position=proj(a.xy,a.z); }`,
-  `in vec2 t; in float l, z; uniform sampler2D uX; out vec4 o; void main(){ if(t.x<0.||t.y<0.||t.x>=1.||t.y>=1.) discard; o=vec4(texture(uX,vec2(t.x,1.-t.y)).rgb*l,0.); }`);
+const pDeck = prog(`layout(location=0) in vec4 a; uniform vec3 uT; out vec2 t, w; out float l, z; void main(){ w=a.xy; t=(a.xy-uT.xy)/uT.z; l=a.w; z=a.z; gl_Position=proj(a.xy,a.z); }`,
+  NATURE + `in vec2 t, w; in float l, z; uniform sampler2D uX; out vec4 o; void main(){ if(t.x<0.||t.y<0.||t.x>=1.||t.y>=1.) discard; o=vec4(natural(texture(uX,vec2(t.x,1.-t.y)).rgb,w)*l,0.); }`);
 const pSide = prog(`layout(location=0) in vec3 a; layout(location=1) in vec4 c; out vec3 k; out float z; void main(){ k=c.rgb; z=a.z; gl_Position=proj(a.xy,a.z); }`,
   `in vec3 k; in float z; out vec4 o; void main(){ o=vec4(k,.04); }`);
 const pHole = prog(`layout(location=0) in vec2 a; void main(){ gl_Position=proj(a,0.); gl_Position.z=.9999; }`, `uniform vec3 uK; out vec4 o; void main(){ o=vec4(uK,.01); }`);
@@ -1515,7 +1543,7 @@ function render() {
   const seen = (x, y, r, h) => { const dx = x - cam.cx, dy = y - cam.cy, a = dx * cr + dy * sr, b = -dx * sr + dy * cr; return Math.abs(a) < hw + r && b < hh + r + 8 && b > -hh - r - 8 - h * KZ / GY; };
   viewR = Math.hypot(hw, hh); gl.bindFramebuffer(gl.FRAMEBUFFER, scene.f); gl.viewport(0, 0, FW, FH); gl.depthMask(true); gl.clearColor(.68, .73, .83, 0); gl.clearDepth(1 - (ZLOW - .03) / ZMAX); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.activeTexture(gl.TEXTURE0);
   // ground
-  gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND); setCam(pGround); gl.bindVertexArray(vQuad); gl.uniform1i(pGround.u.uX, 0);
+  gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND); setCam(pGround); nature(pGround); gl.bindVertexArray(vQuad); gl.uniform1i(pGround.u.uX, 0);
   const todo = [], ex = Math.abs(cr) * hw + Math.abs(sr) * hh + 24, ey = Math.abs(sr) * hw + Math.abs(cr) * hh + 24; let budget = snapView ? 99 : 1, fresh = 0;
   for (let i = Math.floor((cam.cx - ex) / SPAN); i <= Math.floor((cam.cx + ex) / SPAN); i++) for (let j = Math.floor((cam.cy - ey) / SPAN); j <= Math.floor((cam.cy + ey) / SPAN); j++) {
     if ((i + 1) * SPAN < B[0] || i * SPAN > B[2] || (j + 1) * SPAN < B[1] || j * SPAN > B[3]) continue; const mx = (i + .5) * SPAN, my = (j + .5) * SPAN; todo.push([seen(mx, my, SPAN * .71, 0) ? 0 : 1, Math.hypot(mx - cam.cx, my - cam.cy), i, j]);
