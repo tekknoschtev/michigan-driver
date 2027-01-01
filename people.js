@@ -20,17 +20,17 @@ function People(rand) {
     const [P, i] = pick(c), n = P.length / 2; p.line = P; p.dir = i === 0 ? 1 : i === n - 1 ? -1 : rand() < .5 ? 1 : -1; p.i = Math.max(0, Math.min(n - 1, i + p.dir));
   }
   function dive(p, q, env) {                           // sideways, out of its way, and not into a wall
-    const sp = Math.hypot(q.vx, q.vy) || 1, nx = -q.vy / sp, ny = q.vx / sp, v = (p.x - q.x) * nx + (p.y - q.y) * ny; let s = v >= 0 ? 1 : -1; if (Math.abs(v) < q.w * .8 && env.wall(p.x + nx * s * 2, p.y + ny * s * 2)) s = -s;
+    const sp = Math.hypot(q.vx, q.vy) || 1, nx = -q.vy / sp, ny = q.vx / sp, v = (p.x - q.x) * nx + (p.y - q.y) * ny; let s = v >= 0 ? 1 : -1; if (Math.abs(v) < q.w * .8 && env.wall(p.x + nx * s * 2, p.y + ny * s * 2, p.e)) s = -s;
     p.state = 'dive'; p.t = 0; p.vx = nx * s * 6.2 + q.vx * .12; p.vy = ny * s * 6.2 + q.vy * .12; p.vz = 3.6; p.z = Math.max(p.z, .05); p.h = Math.atan2(p.vy, p.vx); p.from = q; env.scared(p, q);
   }
   /* env: threats [{x, y, h, vx, vy, L (half length), w (half width)}], paths(x, y), wall(x, y) -> [nx, ny, depth] or null, road(x, y), scared(person, threat) */
   function step(dt, env) {
     for (const p of list) {
       p.t += dt;
-      for (const q of env.threats) { const dx = p.x - q.x, dy = p.y - q.y; if (Math.abs(dx) + Math.abs(dy) > 70) continue; const sp = Math.hypot(q.vx, q.vy), c = Math.cos(q.h), s = Math.sin(q.h), u = dx * c + dy * s, v = -dx * s + dy * c;
+      for (const q of env.threats) { const dx = p.x - q.x, dy = p.y - q.y; if (Math.abs((q.e || 0) - (p.e || 0)) > 2.4 || Math.abs(dx) + Math.abs(dy) > 70) continue; const sp = Math.hypot(q.vx, q.vy), c = Math.cos(q.h), s = Math.sin(q.h), u = dx * c + dy * s, v = -dx * s + dy * c;
         if (sp > 4 && p.state !== 'dive') { const t = (dx * q.vx + dy * q.vy) / (sp * sp) - q.L / sp, off = Math.abs(-dx * q.vy + dy * q.vx) / sp; if (t > -.1 && t < .62 && off < q.w + .75) { dive(p, q, env); break; } }
         if (Math.abs(u) < q.L + .3 && Math.abs(v) < q.w + .3 && p.z < 1) { const k = (v >= 0 ? 1 : -1) * (q.w + .32) - v; p.x -= s * k; p.y += c * k; if (sp > 4 && p.state !== 'dive') { dive(p, q, env); break; } } }
-      if (p.state === 'dive') { p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.vz -= 14 * dt; const w = env.wall(p.x, p.y); if (w) { p.x += w[0] * w[2]; p.y += w[1] * w[2]; const n = p.vx * w[0] + p.vy * w[1]; if (n < 0) { p.vx -= n * w[0]; p.vy -= n * w[1]; } } if (p.z <= 0) { p.z = 0; p.state = 'down'; p.t = 0; } p.v = 0; continue; }
+      if (p.state === 'dive') { p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.vz -= 14 * dt; const w = env.wall(p.x, p.y, p.e); if (w) { p.x += w[0] * w[2]; p.y += w[1] * w[2]; const n = p.vx * w[0] + p.vy * w[1]; if (n < 0) { p.vx -= n * w[0]; p.vy -= n * w[1]; } } if (p.z <= 0) { p.z = 0; p.state = 'down'; p.t = 0; } p.v = 0; continue; }
       if (p.state === 'down') { const f = Math.max(0, 1 - dt * 6); p.x += p.vx * dt * .6; p.y += p.vy * dt * .6; p.vx *= f; p.vy *= f; if (p.t > .9) { p.state = 'mad'; p.t = 0; } continue; }
       if (p.state === 'mad' || p.state === 'wave') { p.v = 0; const q = p.from; if (q) p.h = turnTo(p.h, Math.atan2(q.y - p.y, q.x - p.x), dt * 9); if (p.t > (p.state === 'mad' ? 2 : 1.6)) { p.state = 'walk'; p.t = 0; } continue; }
       const P = p.line, n = P.length / 2, ax = P[p.i * 2], ay = P[p.i * 2 + 1], j = Math.max(0, Math.min(n - 1, p.i - p.dir)), L = Math.hypot(ax - P[j * 2], ay - P[j * 2 + 1]) || 1, ox = -(ay - P[j * 2 + 1]) / L * p.off, oy = (ax - P[j * 2]) / L * p.off, tx = ax + ox - p.x, ty = ay + oy - p.y, d = Math.hypot(tx, ty);

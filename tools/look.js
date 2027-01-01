@@ -1,0 +1,2 @@
+// In the page's console: load this file, then  await LOOK(x, y, zoom step, heading)  to stand a car somewhere with traffic around it.
+window.LOOK = async (x, y, z, h, v) => { const G = GAME; await PLAY.to(x, y, h || 0, v); G.zoomTo(z === undefined ? 3 : z); for (let i = 0; i < (v ? 20 : 200); i++) G.tick(1 / 60); G.render(); return [Math.round(G.car.x), Math.round(G.car.y), G.car.e, G.car.z, G.traffic.length]; };

@@ -17,7 +17,7 @@ Traffic keeps to the real roads, stops at lights and takes turns at junctions. D
 - What a building is (dorm, academic, house, shop, apartments, solar roof) comes from OSM. Its wall colour, window pattern, door, dormers and shop signs are guesses in `looks.js`. To correct one, add it to `NAMED` there.
 - Roofs are gabled or hipped where OSM says so, otherwise generated. Yard trees and woodland trees are generated.
 - Hand-made: Spartan Stadium, Beaumont Tower, the Spartan statue, The Rock, the power plant stacks and the water tower. In Lansing and Okemos: the Capitol dome, the top of Boji Tower, the three Eckert stacks, Jackson Field's diamond and lights, and the Meridian clock tower. All modelled by eye.
-- Anything taller than 30 m is drawn shorter than life, so towers don't hide whole blocks. Freeway bridges are drawn over the streets below, but everything is on one level, so you can turn off a bridge.
+- Anything taller than 30 m is drawn shorter than life, so towers don't hide whole blocks. Which road passes over which comes from OpenStreetMap; how high it goes, and which freeways are sunken, is worked out (see Bridges, ramps and sunken freeways).
 - Bushes, benches, trash cans, cones, snowbanks, snowmen, most signs and every parked car are invented. `game.js` places them along the real roads, paths, walls and parking lots.
 - Traffic, its speeds, the light timing and the campus bus livery are invented. Everything except the Tesla and CR-V is generic, with estimated numbers.
 - For the Tesla and CR-V, car length, width, height, weight, power and 0-60 are published figures. Values marked `est` in `cars.js` (grip, drag, regen strength, CR-V top speed) are tuning guesses. The Tesla is assumed to be an 85D.
@@ -37,6 +37,13 @@ You start on the sidewalk with your cars parked close by (`settleIn` in `game.js
 `people.js` moves everyone else along the map's real footpaths and sidewalks. They wait for a gap before crossing and dive clear of anything coming at them. Nobody is ever hurt, and scaring them only draws the police. `tools/test_people.js` drives cars straight at them to check that.
 
 The snowmobile is winter only. It is quickest off the road, and one is usually parked near where you start.
+
+## Bridges, ramps and sunken freeways
+`heights.js` gives every road a height when the page loads. The map says which road passes over which, but not how high, so heights are worked out: where a freeway crosses above a street it rises 5.6 m, where a street crosses above a freeway the street stays level and the freeway sinks into a trench (as I-496 does downtown), and river bridges sit 1.8 m above the water. Ramps and nearby streets slope to meet them. You get on and off a freeway at its ramps, and railings hold you on unless you jump them. When you drive underneath, the road above turns see-through around you.
+
+Traffic, police, pedestrians, lamps, shadows and tire marks all follow the height they are on. `node tools/test_heights.js` checks the room under every bridge, the slopes, and that each lane is clear (`V=1` lists the odd spots). `await BRIDGES()` from `tools/bridges.js` drives over and under them in the page.
+
+Known rough spots: a few short ramps are steeper than they should be where the map joins two roads right beside a crossing, such as Malcolm X Street at River Street.
 
 ## Handling
 Real specs set each car's character, then `ARCADE` in `cars.js` exaggerates them: more push, more grip, long powered drifts and a boost. Turn those numbers down to get closer to the real cars.
@@ -67,7 +74,7 @@ The starting look is a snowy pixel-art night. Camera tilt is `GY` and `KZ` at th
 Spots of street lamps are partly invented: OSM has 50 of them on this map. The pixel font is Silkscreen (OFL, in `vendor/`).
 
 ## Files
-- `game.js` renderer, collisions, camera, menus. `ground.js` paints the ground. `cars.js` specs, physics and car artwork. `looks.js` building styles. `sound.js` audio. `sky.js` time, seasons and weather. `traffic.js` the street network and other drivers. `people.js` pedestrians.
+- `game.js` renderer, collisions, camera, menus. `ground.js` paints the ground. `cars.js` specs, physics and car artwork. `looks.js` building styles. `sound.js` audio. `sky.js` time, seasons and weather. `heights.js` bridges, ramps and trenches. `traffic.js` the street network and other drivers. `people.js` pedestrians.
 - `data/main.js` and `data/s/` are generated. Don't edit it by hand.
 
 ## Missions
