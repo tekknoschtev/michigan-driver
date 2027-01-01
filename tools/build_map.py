@@ -66,7 +66,7 @@ def num(s):
     return float(m[1]) if m else None
 
 # ---------------------------------------------------------------- ground
-roads, paths, areas = [], [], []
+roads, paths, areas, spans = [], [], [], []      # spans: footbridges, [width, points]
 names = []
 def name_id(n):
     if not n: return -1
@@ -102,7 +102,9 @@ for e in els:
             areas += [['plaza', rings(p)] for p in polys(Polygon(pts).buffer(0).intersection(WORLD))]
             continue
         for l in lines(LineString(pts).intersection(WORLD)):
-            paths.append([1 if h == 'steps' else 2 if 'crossing' in (t.get('footway'), t.get('path'), t.get('cycleway')) else 0, FOOT[h], flat(l.coords)])
+            up = bool(t.get('bridge')) and t['bridge'] != 'no'
+            if up: spans.append([FOOT[h], flat(l.coords)])
+            paths.append([3 if up else 1 if h == 'steps' else 2 if 'crossing' in (t.get('footway'), t.get('path'), t.get('cycleway')) else 0, FOOT[h], flat(l.coords)])      # 3: a footbridge, drawn by heights.js
 roads_u = unary_union(road_shapes)
 
 ballpark = next(geom(e) for e in els if e['tags'].get('name') == 'Jackson Field' and e['tags'].get('leisure') == 'stadium')
@@ -650,7 +652,7 @@ for (i, j), d in sec.items():
 water = [[flat(r.coords)[:-2] for r in [q.exterior, *q.interiors]] for k, rs in areas if k == 'water' for q in polys(poly_of(rs).simplify(2)) if q.area > 300]
 turf = max((poly_of(rs) for k, rs in areas if k == 'turf'), key=lambda p: p.area)
 home = min(turf.exterior.coords, key=lambda p: p[1]); diamond = [round((turf.bounds[0] + turf.bounds[2]) / 2, 1), round(home[1] + 15, 1)]      # home plate, by eye from the field's shape
-main = dict(size=SZ, grid=[I0, J0, I1, J1], signals=signals, bounds=[round(v, 1) for v in WORLD.bounds], names=names, roads=roads, water=water, big=big, places=places, field=field, diamond=diamond)
+main = dict(size=SZ, grid=[I0, J0, I1, J1], signals=signals, bounds=[round(v, 1) for v in WORLD.bounds], names=names, roads=roads, spans=spans, water=water, big=big, places=places, field=field, diamond=diamond)
 t = json.dumps(main, separators=(',', ':'), ensure_ascii=False)
 (ROOT / 'data/main.js').write_text(NOTE + 'window.MAP=' + t + ';\n', encoding='utf8')
 print(len(t) // 1024, 'KB main,', len(sizes), 'sectors,', sum(sizes) // 1024, 'KB, largest', max(sizes) // 1024, 'KB')

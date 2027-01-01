@@ -19,7 +19,7 @@ const DUCKS = [
   { id: 'hubbard', g: 'Campus', x: 1426, y: -374.5, n: 'Hubbard Hall', hint: 'At the foot of the tallest dorm', paint: ['Sunset orange', '#f0762a'] },
   { id: 'capitol', g: 'Lansing', x: -6089, y: 720, n: 'The Capitol lawn', hint: 'Out front of the big white dome', paint: ['Marble', '#f1ead9'] },
   { id: 'ball', g: 'Lansing', x: -5284, y: 902, n: 'Jackson Field', hint: 'Trying to steal second base', paint: ['Infield red', '#b3452c'] },
-  { id: 'old', g: 'Lansing', x: -5670, y: 2332, n: 'Old Town riverbank', hint: 'Old Town, down by the Grand River', paint: ['Neon green', '#62e04a'] },
+  { id: 'old', g: 'Lansing', x: -5670, y: 2335, n: 'Old Town riverbank', hint: 'Old Town, down by the Grand River', paint: ['Neon green', '#62e04a'] },
   { id: 'eckert', g: 'Lansing', x: -6190, y: -842, n: 'Eckert power station', hint: 'In the shadow of the smokestacks', paint: ['Ember', '#d8331f'] },
   { id: 'zoo', g: 'Lansing', x: -3835, y: -911, n: 'Potter Park Zoo', hint: 'Somewhere with much bigger animals', paint: ['Flamingo', '#ff8fb0'] },
   { id: 'frandor', g: 'Lansing', x: -2557.5, y: 1024.5, n: 'Frandor', hint: 'Shopping between Lansing and East Lansing', paint: ['Bubblegum', '#c78bf2'] },

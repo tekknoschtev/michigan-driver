@@ -1,5 +1,5 @@
 // node tools/test_traffic.js : five simulated minutes of traffic with no player.
-global.window = {}; require('../data/main.js'); const C = require('../cars.js'); let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+global.window = {}; require('../data/main.js'); require('../heights.js')(window.MAP); const C = require('../cars.js'); let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
 const net = require('../traffic.js')(window.MAP, C.CARS, rnd), kinds = Object.keys(C.CARS), cars = []; let bad = 0;
 const check = (n, v, lo, hi) => { const ok = v >= lo && v <= hi; if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL'), n, +v.toFixed(3), `[${lo}..${hi}]`); };
 const roads = window.MAP.roads.filter(r => r[0] > 0 || r[1] === 5), offRoad = (x, y) => { let best = 1e9; for (const r of roads) for (let i = 0; i + 3 < r[5].length; i += 2) { const p = r[5], ax = p[i], ay = p[i + 1], dx = p[i + 2] - ax, dy = p[i + 3] - ay, t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1))); best = Math.min(best, Math.hypot(ax + dx * t - x, ay + dy * t - y) - r[1] / 2); } return best; };

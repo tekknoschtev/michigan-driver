@@ -30,7 +30,8 @@ function bboxOf(f, pad) {
   for (let i = 0; i < f.length; i += 2) { a = Math.min(a, f[i]); c = Math.max(c, f[i]); b = Math.min(b, f[i + 1]); d = Math.max(d, f[i + 1]); }
   return [a - pad, b - pad, c + pad, d + pad];
 }
-const roads = M.roads.map(r => ({ rank: r[0], w: r[1], name: r[2], one: r[3], lanes: r[4], p: r[5], lay: r[6] || 0, split: r[7], bb: bboxOf(r[5], r[1] + 2) })).sort((a, b) => a.lay - b.lay || a.rank - b.rank);
+const high = window.Heights(M), piece = (r, p, lift, ws) => ({ ws, rank: r[0], w: r[1], name: r[2], one: r[3], lanes: r[4], p, lay: r[6] || 0, split: r[7], lift, z: lift && lift.z, bb: bboxOf(p, r[1] + 4) });
+const roads = [...high.flat.map(([i, p, ws]) => piece(M.roads[i], p, undefined, ws)), ...high.lifts.filter(l => l.r >= 0).map(l => piece(M.roads[l.r], l.p, l, l.ws))].sort((a, b) => a.lay - b.lay || a.rank - b.rank);      // roads that leave the ground are separate pieces (heights.js)
 roads.forEach((r, i) => r.i = i);
 const SZ = M.size, nearRoads = new Map();             // roads by sector, so painting a tile only looks at what is close
 for (const r of roads) for (let i = Math.floor(r.bb[0] / SZ); i <= Math.floor(r.bb[2] / SZ); i++) for (let j = Math.floor(r.bb[1] / SZ); j <= Math.floor(r.bb[3] / SZ); j++) { const k = i + '_' + j; if (!nearRoads.has(k)) nearRoads.set(k, []); nearRoads.get(k).push(r); }
@@ -38,7 +39,7 @@ for (const r of roads) for (let i = Math.floor(r.bb[0] / SZ); i <= Math.floor(r.
 function sector(i, j, D) {
   const ox = i * SZ, oy = j * SZ, m = f => { const o = new Array(f.length); for (let k = 0; k < f.length; k += 2) { o[k] = f[k] / 10 + ox; o[k + 1] = f[k + 1] / 10 + oy; } return o; }, ms = a => a.map(m);
   const S = { i, j, x0: ox, y0: oy, roads: nearRoads.get(i + '_' + j) || [] };
-  S.paths = D.p.map(r => { const p = m(r[2]); return { kind: r[0], w: r[1], p, bb: bboxOf(p, 3) }; });
+  S.paths = D.p.map(r => { const p = m(r[2]); p.up = r[0] === 3; return { kind: r[0], w: r[1], p, bb: bboxOf(p, 3) }; });
   S.areas = D.a.map(a => { const q = ms(a[1]); return { k: a[0].split(':')[0], sub: a[0].split(':')[1] || '', r: q, ang: a[2], bb: bboxOf(q[0], 2) }; });
   S.buildings = D.b.map(b => ({ n: b.n, h: Math.min(b.h, 80), s: b.s, c: b.c, r: ms(b.r), roof: b.f.map(L => [L[0], L[1].map(ms)]), pit: b.t, open: b.o, a: b.a, k: b.k, u: b.o && b.u === 'gas' ? 'canopy' : b.u || '', signs: (b.i || []).map(q => [q[0], ...m(q.slice(1))]) }));
   S.landmarks = D.m.map(l => ({ n: l.n, h: l.h, r: ms(l.r), glow: l.g, ghost: l.d, layers: l.v.map(L => [L[0], L[1].map(ms), L[2], L[3], L[4]]) }));
@@ -83,35 +84,11 @@ function paint(sw, sh, x0, y0, span, S) {              // sw and sh differ becau
     if (a.k === 'pitch') { c.strokeStyle = /tennis|pickle|basket/.test(a.sub) ? C.white : C.snowDeep; c.lineWidth = line(.15); c.stroke(); }
   }
   // Pavement: shovelled paths with a darker edge
-  const pv = paths.filter(vis), stroke = (o, w, col) => { c.beginPath(); trace(o.p); c.lineWidth = w; c.strokeStyle = col; c.stroke(); };
+  const pv = paths.filter(o => o.kind !== 3 && vis(o)), stroke = (o, w, col) => { c.beginPath(); trace(o.p); c.lineWidth = w; c.strokeStyle = col; c.stroke(); };
   for (const p of pv) stroke(p, p.w + .5, C.snowDeep);
   for (const p of pv) stroke(p, p.w, C.path);
   for (const p of pv) if (p.kind === 1) { c.setLineDash([.25, .35]); c.lineCap = 'butt'; stroke(p, p.w, C.pathLo); c.setLineDash([]); c.lineCap = 'round'; }
-  const rv = roads.filter(vis);
-  for (const up of [false, true]) {                    // bridges go over the streets below them
-    const q = rv.filter(r => r.lay > 0 === up);
-    if (up) { c.lineCap = 'butt'; for (const r of q) stroke(r, r.w + 2.6, C.dark); }
-    for (const r of q) stroke(r, r.w + (r.rank ? 1.3 : .8), r.rank ? C.curb : C.snowDeep);
-    c.lineCap = 'round'; for (const r of q) stroke(r, r.w, r.rank ? C.road : C.lot);
-  }
-  // Broad light and dark patches on the asphalt only
-  if (rv.length) {
-    const cover = document.createElement('canvas'); cover.width = sw; cover.height = sh; const g = cover.getContext('2d');
-    g.setTransform(s, 0, 0, -sy, -x0 * s, y1 * sy); g.lineJoin = g.lineCap = 'round';
-    for (const r of rv) { g.beginPath(); g.moveTo(r.p[0], r.p[1]); for (let i = 2; i < r.p.length; i += 2) g.lineTo(r.p[i], r.p[i + 1]); g.lineWidth = r.w - .2; g.stroke(); }
-    g.globalCompositeOperation = 'source-in'; g.fillStyle = 'rgba(0,0,0,0)';
-    const pat = document.createElement('canvas'); pat.width = sw; pat.height = sh; const h = pat.getContext('2d'); h.setTransform(s, 0, 0, -sy, -x0 * s, y1 * sy);
-    patches(h, x0, y0, span, 13, [C.roadHi, C.roadLo], .4, 21); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(pat, 0, 0);
-    c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(cover, 0, 0); c.restore();
-  }
-  c.lineCap = 'butt';
-  for (const r of rv) if (r.rank >= 2) {
-    const n = r.lanes || (r.one && r.w < 7 ? 1 : 2), [, back, mid] = r.split || [0, r.one ? 0 : n >> 1, r.one ? 0 : n % 2], lw = r.w / n, edge = k => r.w / 2 - k * lw;
-    const draw = (o, w, col, dash) => { c.strokeStyle = col; c.lineWidth = line(w); c.setLineDash(dash || []); for (const q of marked(r)) { c.beginPath(); offset(c, q, o); c.stroke(); if (col === C.yellow) c.stroke(); } c.setLineDash([]); };      // yellow goes on twice: a half-covered pixel would otherwise turn grass green in summer
-    if (!r.one && !mid) for (const o of s > 5 ? [-.22, .22] : [0]) draw(edge(back) + o, .13, C.yellow);
-    if (mid) for (const [k, d] of [[back, -1], [back + mid, 1]]) { draw(edge(k), .13, C.yellow); if (s > 5) draw(edge(k) + d * .44, .13, C.yellow, [3, 6]); }      // a centre turn lane: solid outside, dashed inside
-    for (let k = 1; k < n; k++) if (r.one || k !== back && k !== back + mid) draw(edge(k), .14, C.white, [3, 6]);
-  }
+  const rv = roads.filter(r => !r.lift && vis(r)); streets(c, cv, rv, { x0, y0, x1, y1, span, s, sy, sw, sh, line, stroke });
   // Zebra crossings: stripes run along the traffic
   for (const p of pv) if (p.kind === 2) { c.beginPath(); trace(p.p); c.setLineDash([.6, .75]); c.lineWidth = 2.6; c.strokeStyle = C.white; c.stroke(); c.setLineDash([]); }
   for (const a of areas) if (a.k === 'rail' && vis(a)) {
@@ -126,6 +103,46 @@ function paint(sw, sh, x0, y0, span, S) {              // sw and sh differ becau
   // Buildings sit in a shallow drift shadow
   for (const o of solids) if (!o.open && vis(o)) { c.beginPath(); trace(o.r, true); c.strokeStyle = C.snowDeep; c.lineWidth = 2.2; c.stroke(); if (!o.open) { c.fillStyle = C.dark; c.fill(); } }
   if (F.x > x0 - 90 && F.x < x1 + 90 && F.y > y0 - 90 && F.y < y1 + 90) football(c, trace, line);
+  snap(cv); return cv;
+}
+/* Where a road eases from one width to another: its outline, on top of the plain stroke */
+function ease(c, r, extra) {
+  if (!r.ws) return; const p = r.p, n = r.ws.length, q = [[], []];
+  for (let k = 0; k < n; k++) { const a = Math.max(0, k - 1) * 2, b = Math.min(n - 1, k + 1) * 2, dx = p[b] - p[a], dy = p[b + 1] - p[a + 1], l = Math.hypot(dx, dy) || 1, h = (r.ws[k] + extra) / 2; q[0].push([p[k * 2] - dy / l * h, p[k * 2 + 1] + dx / l * h]); q[1].push([p[k * 2] + dy / l * h, p[k * 2 + 1] - dx / l * h]); }
+  for (let k = 0; k < n - 1; k++) if (r.ws[k] > r.w || r.ws[k + 1] > r.w) { c.beginPath(); c.moveTo(...q[0][k]); c.lineTo(...q[0][k + 1]); c.lineTo(...q[1][k + 1]); c.lineTo(...q[1][k]); c.closePath(); c.fill(); c.lineWidth = .05; c.stroke(); }
+}
+/* Kerbs, asphalt and painted lines, for the ground and for bridges alike */
+function streets(c, cv, rv, { x0, y0, x1, y1, span, s, sy, sw, sh, line, stroke }) {
+  { const q = rv;
+    for (const r of q) { stroke(r, r.w + (r.rank ? 1.3 : .8), c.fillStyle = r.rank ? C.curb : C.snowDeep); ease(c, r, 1.3); }
+    c.lineCap = 'round'; for (const r of q) { stroke(r, r.w, c.fillStyle = r.rank ? C.road : C.lot); ease(c, r, 0); }
+  }
+  // Broad light and dark patches on the asphalt only
+  if (rv.length) {
+    const cover = document.createElement('canvas'); cover.width = sw; cover.height = sh; const g = cover.getContext('2d');
+    g.setTransform(s, 0, 0, -sy, -x0 * s, y1 * sy); g.lineJoin = g.lineCap = 'round';
+    for (const r of rv) { g.beginPath(); g.moveTo(r.p[0], r.p[1]); for (let i = 2; i < r.p.length; i += 2) g.lineTo(r.p[i], r.p[i + 1]); g.lineWidth = r.w - .2; g.stroke(); ease(g, r, -.2); }
+    g.globalCompositeOperation = 'source-in'; g.fillStyle = 'rgba(0,0,0,0)';
+    const pat = document.createElement('canvas'); pat.width = sw; pat.height = sh; const h = pat.getContext('2d'); h.setTransform(s, 0, 0, -sy, -x0 * s, y1 * sy);
+    patches(h, x0, y0, span, 13, [C.roadHi, C.roadLo], .4, 21); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(pat, 0, 0);
+    c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(cover, 0, 0); c.restore();
+  }
+  c.lineCap = 'butt';
+  for (const r of rv) if (r.rank >= 2) {
+    const n = r.lanes || (r.one && r.w < 7 ? 1 : 2), [, back, mid] = r.split || [0, r.one ? 0 : n >> 1, r.one ? 0 : n % 2], lw = r.w / n, edge = k => r.w / 2 - k * lw;
+    const draw = (o, w, col, dash) => { c.strokeStyle = col; c.lineWidth = line(w); c.setLineDash(dash || []); for (const q of marked(r)) { c.beginPath(); offset(c, q, o); c.stroke(); if (col === C.yellow) c.stroke(); } c.setLineDash([]); };      // yellow goes on twice: a half-covered pixel would otherwise turn grass green in summer
+    if (!r.one && !mid) for (const o of s > 5 ? [-.22, .22] : [0]) draw(edge(back) + o, .13, C.yellow);
+    if (mid) for (const [k, d] of [[back, -1], [back + mid, 1]]) { draw(edge(k), .13, C.yellow); if (s > 5) draw(edge(k) + d * .44, .13, C.yellow, [3, 6]); }      // a centre turn lane: solid outside, dashed inside
+    for (let k = 1; k < n; k++) if (r.one || k !== back && k !== back + mid) draw(edge(k), .14, C.white, [3, 6]);
+  }
+}
+/* The same for one layer of raised or sunken road: only its surface, on plain concrete. up: bridges, which lie over the other layer */
+function paintLift(sw, sh, x0, y0, span, up) {
+  const cv = document.createElement('canvas'); cv.width = sw; cv.height = sh; const c = cv.getContext('2d', { willReadFrequently: true }), s = sw / span, sy = sh / span, x1 = x0 + span, y1 = y0 + span, px = 1 / Math.min(s, sy);
+  const line = w => Math.max(w, px * 1.05), stroke = (o, w, col) => { c.beginPath(); c.moveTo(o.p[0], o.p[1]); for (let i = 2; i < o.p.length; i += 2) c.lineTo(o.p[i], o.p[i + 1]); c.lineWidth = w; c.strokeStyle = col; c.stroke(); };
+  c.setTransform(s, 0, 0, -sy, -x0 * s, y1 * sy); c.lineJoin = c.lineCap = 'round'; c.fillStyle = C.path; c.fillRect(x0, y0, span, span);
+  streets(c, cv, roads.filter(r => r.lift && r.lay > 0 === up && r.bb[0] < x1 && r.bb[2] > x0 && r.bb[1] < y1 && r.bb[3] > y0), { x0, y0, x1, y1, span, s, sy, sw, sh, line, stroke });
+  if (up) for (const l of high.lifts) if (l.foot && l.bb[0] < x1 && l.bb[2] > x0 && l.bb[1] < y1 && l.bb[3] > y0) { c.lineCap = 'butt'; if (l.stone) continue; stroke(l, l.W, C.pathLo); c.setLineDash([.5, .35]); stroke(l, l.W, C.path); c.setLineDash([]); c.lineCap = 'round'; }      // planks
   snap(cv); return cv;
 }
 function infield(c) {                                // the ballpark's diamond, opening to the north
@@ -168,5 +185,5 @@ function football(c, trace, line) {
   c.fillStyle = C.green; txt('S', 0, 0, 0, 15);
   c.restore();
 }
-window.Ground = { season, paint, roads, sector, bboxOf, C, rnd };
+window.Ground = { season, paint, paintLift, high, roads, sector, bboxOf, C, rnd };
 })();

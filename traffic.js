@@ -5,13 +5,13 @@
 const SPEED = [6, 10, 13, 15, 17, 27], CYCLE = 18;       // metres per second by road rank; seconds for a full set of lights
 function TrafficNet(M, CARS, rand) {
 rand = rand || Math.random;
-const roads = M.roads.map(r => ({ rank: r[0], w: r[1], one: r[3], lanes: r[4], p: r[5], lay: r[6] || 0, split: r[7] })).filter(r => r.rank > 0 || r.w === 5), B = M.bounds;
+const roads = M.roads.map(r => ({ rank: r[0], w: r[1], one: r[3], lanes: r[4], p: r[5], lay: r[6] || 0, split: r[7], z: r[8] })).filter(r => r.rank > 0 || r.w === 5), B = M.bounds;
 const nk = (x, y) => Math.round(x * 10) + ',' + Math.round(y * 10), nodes = new Map(), uses = new Map(), edges = [];
 for (const r of roads) for (let i = 0; i < r.p.length; i += 2) { const k = nk(r.p[i], r.p[i + 1]); uses.set(k, (uses.get(k) || 0) + (i && i < r.p.length - 2 ? 1 : 2)); }
 const node = (x, y) => { const k = nk(x, y); let n = nodes.get(k); if (!n) nodes.set(k, n = { x, y, out: [], ways: 0, w: 0, lock: null, lockT: 0 }); return n; };
 for (const r of roads) {                             // cut every road where another one meets it
   let from = 0; for (let i = 2; i < r.p.length; i += 2) if (i === r.p.length - 2 || uses.get(nk(r.p[i], r.p[i + 1])) > 1) {
-    const pts = []; for (let j = from; j <= i; j += 2) { const l = pts[pts.length - 1]; if (!l || Math.hypot(l[0] - r.p[j], l[1] - r.p[j + 1]) > .3) pts.push([r.p[j], r.p[j + 1]]); } from = i; if (pts.length < 2) continue;
+    const pts = []; for (let j = from; j <= i; j += 2) { const l = pts[pts.length - 1]; if (!l || Math.hypot(l[0] - r.p[j], l[1] - r.p[j + 1]) > .3) pts.push([r.p[j], r.p[j + 1], r.z ? r.z[j / 2] : 0]); } from = i; if (pts.length < 2) continue;
     let len = 0; for (let j = 1; j < pts.length; j++) len += Math.hypot(pts[j][0] - pts[j - 1][0], pts[j][1] - pts[j - 1][1]);
     const a = node(...pts[0]), b = node(...pts[pts.length - 1]), e = { a, b, pts, len, w: r.w, one: r.one, lanes: r.lanes, split: r.split, rank: r.rank, lay: r.lay, sig: [], bb: pts.reduce((q, p) => [Math.min(q[0], p[0]), Math.min(q[1], p[1]), Math.max(q[2], p[0]), Math.max(q[3], p[1])], [1e9, 1e9, -1e9, -1e9]) }; edges.push(e);
     a.out.push({ e, dir: 1 }); if (!r.one) b.out.push({ e, dir: -1 }); for (const n of [a, b]) { n.ways++; n.w = Math.max(n.w, r.w); }
@@ -33,16 +33,16 @@ function lanePts(leg) {
   const half = e.w / 2, off = edge ? half - edge : e.one ? (i + .5) * e.w / n - half : half - (n - i - .5) * e.w / Math.max(2, e.lanes), out = [];
   for (let k = 0; k < P.length; k++) {
     const a = P[Math.max(0, k - 1)], b = P[k], c = P[Math.min(P.length - 1, k + 1)], h1 = k ? Math.atan2(b[1] - a[1], b[0] - a[0]) : Math.atan2(c[1] - b[1], c[0] - b[0]), h2 = k < P.length - 1 ? Math.atan2(c[1] - b[1], c[0] - b[0]) : h1;
-    const turn = Math.atan2(Math.sin(h2 - h1), Math.cos(h2 - h1)), h = h1 + turn / 2, o = off / Math.max(.5, Math.cos(turn / 2)); out.push([b[0] + Math.sin(h) * o, b[1] - Math.cos(h) * o]);
+    const turn = Math.atan2(Math.sin(h2 - h1), Math.cos(h2 - h1)), h = h1 + turn / 2, o = off / Math.max(.5, Math.cos(turn / 2)); out.push([b[0] + Math.sin(h) * o, b[1] - Math.cos(h) * o, b[2]]);
   }
   return out;
 }
 function trim(P, a, b) {                              // cut a metres from the front and b from the back
-  const cut = (Q, d) => { Q = Q.slice(); while (Q.length > 1 && d > 0) { const L = Math.hypot(Q[1][0] - Q[0][0], Q[1][1] - Q[0][1]); if (L > d) { Q[0] = [Q[0][0] + (Q[1][0] - Q[0][0]) * d / L, Q[0][1] + (Q[1][1] - Q[0][1]) * d / L]; return Q; } if (Q.length === 2) return Q; Q.shift(); d -= L; } return Q; };
+  const cut = (Q, d) => { Q = Q.slice(); while (Q.length > 1 && d > 0) { const L = Math.hypot(Q[1][0] - Q[0][0], Q[1][1] - Q[0][1]); if (L > d) { Q[0] = [Q[0][0] + (Q[1][0] - Q[0][0]) * d / L, Q[0][1] + (Q[1][1] - Q[0][1]) * d / L, Q[0][2] + (Q[1][2] - Q[0][2]) * d / L]; return Q; } if (Q.length === 2) return Q; Q.shift(); d -= L; } return Q; };
   return cut(cut(P, a).reverse(), b).reverse();
 }
 const heading = (a, b) => Math.atan2(b[1] - a[1], b[0] - a[0]), wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
-function add(t, x, y) { const n = t.pts.length, l = t.pts[n - 1]; if (l) { const d = Math.hypot(x - l[0], y - l[1]); if (d < .05) return; t.pts.push([x, y, l[2] + d]); } else t.pts.push([x, y, 0]); }
+function add(t, x, y, z) { const n = t.pts.length, l = t.pts[n - 1]; if (l) { const d = Math.hypot(x - l[0], y - l[1]); if (d < .05) return; t.pts.push([x, y, l[2] + d, z]); } else t.pts.push([x, y, 0, z]); }
 const end = t => t.pts[t.pts.length - 1][2];
 const setback = (n, e) => Math.min(e.len * .4, n.ways > 2 ? n.w / 2 + 3 : 1.5);
 function addLeg(t, out) {
@@ -55,10 +55,10 @@ function addLeg(t, out) {
   if (t.pts.length > 1) {                             // a smooth curve through the junction
     const n = t.pts.length, a = t.pts[n - 2], b = t.pts[n - 1], h0 = heading(a, b), h1 = heading(P[0], P[1]), d = Math.hypot(P[0][0] - b[0], P[0][1] - b[1]), turn = Math.abs(wrap(h1 - h0)), k = turn > 2.6 ? 7 : d * .42;
     const c0 = [b[0] + Math.cos(h0) * k, b[1] + Math.sin(h0) * k], c1 = [P[0][0] - Math.cos(h1) * k, P[0][1] - Math.sin(h1) * k], s0 = end(t);
-    for (let i = 1; i < 10; i++) { const u = i / 10, v = 1 - u; add(t, v * v * v * b[0] + 3 * v * v * u * c0[0] + 3 * v * u * u * c1[0] + u * u * u * P[0][0], v * v * v * b[1] + 3 * v * v * u * c0[1] + 3 * v * u * u * c1[1] + u * u * u * P[0][1]); }
+    for (let i = 1; i < 10; i++) { const u = i / 10, v = 1 - u; add(t, v * v * v * b[0] + 3 * v * v * u * c0[0] + 3 * v * u * u * c1[0] + u * u * u * P[0][0], v * v * v * b[1] + 3 * v * v * u * c0[1] + 3 * v * u * u * c1[1] + u * u * u * P[0][1], b[3] + (P[0][2] - b[3]) * u * u * (3 - 2 * u)); }
     if (turn > .25) t.slow.push([s0 - 1, s0 + d + 2, turn > 2.6 ? 3 : turn > 1 ? 5 : turn > .5 ? 6.5 : 9]);
   }
-  leg.s0 = t.pts.length ? end(t) : 0; for (const p of P) add(t, p[0], p[1]); leg.s1 = end(t);
+  leg.s0 = t.pts.length ? end(t) : 0; for (const p of P) add(t, p[0], p[1], p[2]); leg.s1 = end(t);
   let run = leg.s0; for (let i = 1; i < P.length - 1; i++) { run += Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); const q = Math.abs(wrap(heading(P[i], P[i + 1]) - heading(P[i - 1], P[i]))); if (q > .2) t.slow.push([run - 4, run + 4, q > .7 ? 4 : q > .4 ? 6 : 9]); }
   leg.stops = []; for (const { s, at } of leg.e.sig) { const d = leg.dir > 0 ? at : leg.e.len - at; if (d < 12 && leg.e.len > 14) continue; leg.stops.push({ s, at: Math.min(leg.s1 - .5, leg.s0 + d - setback(from, leg.e) - 5) }); }
   t.legs.push(leg);
@@ -70,9 +70,9 @@ function next(t) {
   const w = c.map(o => { const p = o.dir > 0 ? o.e.pts : [...o.e.pts].reverse(), q = Math.abs(wrap(heading(p[0], p[1]) - h)); return (q > 2.4 ? .01 : Math.exp(-q * .9)) * [.02, .6, 1.4, 1.8, 2, 2.4][o.e.rank] * (big && o.e.rank < 2 ? .05 : 1) * (o.e.rank > top ? .001 : 1); });
   let r = rand() * w.reduce((a, b) => a + b, 0), i = 0; while (i < c.length - 1 && (r -= w[i]) > 0) i++; addLeg(t, c[i]); return true;
 }
-function at(t, d) { const P = t.pts; let i = t.i || 1; if (i >= P.length || P[i - 1][2] > d) i = 1; while (i < P.length - 1 && P[i][2] < d) i++; const a = P[i - 1], b = P[i], k = (d - a[2]) / (b[2] - a[2]); return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, i]; }
+function at(t, d) { const P = t.pts; let i = t.i || 1; if (i >= P.length || P[i - 1][2] > d) i = 1; while (i < P.length - 1 && P[i][2] < d) i++; const a = P[i - 1], b = P[i], k = (d - a[2]) / (b[2] - a[2]); return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, i, a[3] + (b[3] - a[3]) * k]; }
 function pose(t) {                                    // both axles sit on the path, so turning looks natural
-  const wb = CARS[t.kind].wheelbase, f = at(t, t.d), r = at(t, Math.max(0, t.d - wb)); t.i = Math.max(1, r[2] - 1); const h = heading(r, f), o = t.lat || 0;
+  const wb = CARS[t.kind].wheelbase, f = at(t, t.d), r = at(t, Math.max(0, t.d - wb)); t.i = Math.max(1, r[2] - 1); t.e = (f[3] + r[3]) / 2; const h = heading(r, f), o = t.lat || 0;
   t.x = (f[0] + r[0]) / 2 - Math.sin(h) * o + t.ox; t.y = (f[1] + r[1]) / 2 + Math.cos(h) * o + t.oy; t.h = h + t.oh;
 }
 let ids = 0;
@@ -131,7 +131,7 @@ function step(cars, dt, clock, obstacles, honk, sirens) {
         for (const o of near5) { if (o === skip) continue; const ch = Math.cos(o.h), sh = Math.sin(o.h), u = Math.max(-o.L, Math.min(o.L, (x - o.x) * ch + (y - o.y) * sh)); if (Math.hypot(o.x + ch * u - x, o.y + sh * u - y) < wide + o.w + .15) return [g, o, h]; } }
       return null;
     };
-    t.lay = leg0.e.lay; const near5 = obstacles.filter(o => o.t !== t && !(o.t && (o.t.lay || 0) !== t.lay) && !(t.pass === o.ref && clock < t.passT) && Math.abs(o.x - t.x) < look + 14 && Math.abs(o.y - t.y) < look + 14), nose = (c.length - c.wheelbase) / 2;
+    t.lay = leg0.e.lay; const near5 = obstacles.filter(o => o.t !== t && Math.abs((o.e || 0) - t.e) < 2.6 && !(t.pass === o.ref && clock < t.passT) && Math.abs(o.x - t.x) < look + 14 && Math.abs(o.y - t.y) < look + 14), nose = (c.length - c.wheelbase) / 2;
     const hit = near5.length ? probe(t.latT, nose + .6, look + nose) : null;
     if (hit) { const [g, o, h] = hit, along = Math.max(0, o.v * Math.cos(o.h - h)); block = o; cap(g - nose - 3, along, 'car'); }
     if (t.siren && hit && !t.latT) for (const lat of [1.6, 2.6, 3.6, 4.6]) if (!probe(lat, 2, look + nose)) { t.latT = lat; t.latEnd = t.d + look + 14; break; }

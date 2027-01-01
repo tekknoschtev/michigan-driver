@@ -1,5 +1,5 @@
 // node tools/test_siren.js : an ambulance drives through traffic. Cars must make room, then carry on.
-global.window = {}; require('../data/main.js'); const C = require('../cars.js'), make = require('../traffic.js'); let bad = 0;
+global.window = {}; require('../data/main.js'); require('../heights.js')(window.MAP); const C = require('../cars.js'), make = require('../traffic.js'); let bad = 0;
 const check = (n, v, lo, hi) => { const ok = v >= lo && v <= hi; if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL'), n, +v.toFixed(2), `[${lo}..${hi}]`); };
 function run(on, px, py, s0) {
   let seed = s0; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647, net = make(window.MAP, C.CARS, rnd), cars = [], kinds = ['hatch', 'sedan', 'crv', 'pickup', 'bus']; let clock = 0, d = 0, over = 0, gave = 0, long = 0, lap = 0, n = 0, still = 0, hero = null, T = 0; const dt = 1 / 30;
