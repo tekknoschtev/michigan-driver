@@ -4,11 +4,11 @@ A browser demo: drive a 2015 Tesla Model S or a 2021 Honda CR-V Hybrid around sp
 
 **Play:** double-click `index.html`. No install, no server, works offline.
 
-WASD or arrows drive, Space drifts, Shift boosts, F takes the nearest vehicle (parked or moving), C brings back your own car, wheel or +/- zooms, Q and E turn the camera a quarter turn, J opens missions, Tab opens the full map, 1, 2, 3 and 4 change the time, season, weather and local event, L toggles labels, R puts you back on a road, M mutes the sound, Esc opens the garage.
+WASD or arrows drive, Space drifts, Shift boosts, F takes the nearest vehicle (parked or moving), C brings back your own car, H sounds the horn, wheel or +/- zooms, Q and E turn the camera a quarter turn, J opens missions, Tab opens the full map, 1, 2, 3 and 4 change the time, season, weather and local event, L toggles labels, R puts you back on a road, M mutes the sound, Esc opens the garage.
 
 Drifts, near misses and smashing things score points and refill the boost. Doing them back to back builds a chain that multiplies the score. Trees and buildings are solid; parked cars get shoved. The best score is kept in the browser.
 
-Traffic keeps to the real roads, stops at lights and takes turns at junctions. Dodging it scores; hitting it hard knocks a car loose until its driver recovers. There are 21 vehicle types. Picking a new starting place in the garage puts every car back and returns you to your own.
+Traffic keeps to the real roads, stops at lights and takes turns at junctions. Dodging it scores; hitting it hard knocks a car loose until its driver recovers. There are 25 vehicle types, including a motorcycle, a sport bike, a moped and a bicycle. Picking a new starting place in the garage puts every car back and returns you to your own.
 
 ## What is real and what is guessed
 - Roads, footprints, water, paths and about 4,000 individual trees come from OpenStreetMap (ODbL, credit required and shown in the garage).
@@ -21,6 +21,15 @@ Traffic keeps to the real roads, stops at lights and takes turns at junctions. D
 - Bushes, benches, trash cans, cones, snowbanks, snowmen, most signs and every parked car are invented. `game.js` places them along the real roads, paths, walls and parking lots.
 - Traffic, its speeds, the light timing and the campus bus livery are invented. Everything except the Tesla and CR-V is generic, with estimated numbers.
 - For the Tesla and CR-V, car length, width, height, weight, power and 0-60 are published figures. Values marked `est` in `cars.js` (grip, drag, regen strength, CR-V top speed) are tuning guesses. The Tesla is assumed to be an 85D.
+
+## Building types and signs
+`use_of` in `tools/build_map.py` works out what about 1,100 buildings are (church, school, restaurant, bank, gas station and so on) from OpenStreetMap tags, the businesses inside them and, where those are missing, the name. The rest keep a general look for their size and setting. `USE` in `looks.js` sets each type's walls, windows and ground floor; `crown` in `game.js` adds steeples, domes, flags, chimneys, neon and signs. The sign pictures are drawn in `signs.js`. They show the kind of business, never a real logo. `tools/types_report.py` lists what was found.
+
+## Things to smash and do
+`KIND` in `game.js` lists everything loose, with its size and points. `dress` places things that suit the building beside them: picnic tables by restaurants, tires by garages, hay by barns, mailboxes along residential streets. Ramps stand on verges and in large parking lots with a clear run on both sides. Gas pumps explode and set off their neighbours. Stopping under a gas station roof, or at a car wash, fast food place or cafe refills the boost. All of these positions are invented.
+
+## Two wheels
+`two: true` in `cars.js` marks a vehicle with a rider. Bicycles wait at the map's real bike racks and keep to the edge of smaller streets, where traffic goes round them. Motorcycles are rare in winter. A hard knock throws you off for a moment. Hitting a rider scores nothing and ends your chain; they always jump clear.
 
 ## Handling
 Real specs set each car's character, then `ARCADE` in `cars.js` exaggerates them: more push, more grip, long powered drifts and a boost. Turn those numbers down to get closer to the real cars.

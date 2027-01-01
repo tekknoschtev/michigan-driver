@@ -8,3 +8,7 @@ window.SHOW = { sheet: async (list, zoom, cols) => {
   }
   const old = document.getElementById('sheetView'); if (old) old.remove(); c.id = 'sheetView'; c.style.cssText = 'position:fixed;left:0;top:0;z-index:99'; document.body.append(c); return list.length;
 } };
+// Two-wheelers up close: three angles of each, the last one in a turn.
+SHOW.bikes = async () => { const G = GAME, cv = document.createElement('canvas'), g = cv.getContext('2d'), v = document.getElementById('view'); cv.width = 1020; cv.height = 740; g.imageSmoothingEnabled = false; let i = 0; G.garage(false); G.zoomTo(0);
+  for (const k of ['cruiser', 'sportbike', 'moped', 'bicycle']) for (const h of [0, 1.57, 2.5]) { const r = G.onRoad(-420, 330, 1); G.car = r; await G.settle(20000); G.enter(k, G.tintFor(k), r.x, r.y, h, Math.cos(h) * 9, Math.sin(h) * 9); G.traffic.length = 0; G.keys.gas = true; G.keys.left = i % 3 === 2; for (let n = 0; n < 24; n++) G.tick(1 / 60); G.keys.gas = G.keys.left = false; G.puffs.length = G.bits.length = 0; G.cam.x = G.car.x; G.cam.y = G.car.y; G.render(); g.drawImage(v, v.width / 2 - 85, v.height / 2 - 70, 170, 92, i % 3 * 340, Math.floor(i / 3) * 185, 340, 185); i++; }
+  cv.id = 'sheetView'; cv.style.cssText = 'position:fixed;left:0;top:0;z-index:99'; document.body.append(cv); return i; };

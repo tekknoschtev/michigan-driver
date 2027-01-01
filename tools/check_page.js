@@ -1,0 +1,6 @@
+// In the page's console, after loading this file:  await CHECK()   Ducks still reachable, and how long a frame takes in busy places.
+window.CHECK = async () => { const G = GAME, res = { ducks: [], frame: {} }; G.garage(false);
+  for (const d of G.DUCKS) { const x = d.x === undefined ? d.at[0] : d.x, y = d.y === undefined ? d.at[1] : d.y; G.car = G.newState(x, y, 0); await G.settle(25000); const r = G.room(x, y), ramp = G.all.some(o => o.t === 'ramp' && Math.hypot(o.x - x, o.y - y) < 5); if (r.kind === 'water' || r.e < 1 || r.t < 1 || ramp) res.ducks.push([d.id, r.kind, +r.e.toFixed(1), +r.t.toFixed(1), ramp]); }
+  const gl = document.getElementById('view').getContext('webgl2'), px = new Uint8Array(4);
+  for (const [n, x, y] of [['campus', -300, 190], ['Grand River', -148, 1085], ['downtown Lansing', -6300, 700], ['Meridian Mall', 4900, -200]]) { const r = G.onRoad(x, y, 1); G.car = r; await G.settle(25000); G.zoomTo(3); for (let i = 0; i < 20; i++) { G.tick(1 / 60); G.render(); } gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); const T = []; for (let i = 0; i < 90; i++) { const t = performance.now(); G.tick(1 / 60); G.render(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); T.push(performance.now() - t); } T.sort((a, b) => a - b); res.frame[n] = T[45].toFixed(1) + ' ms, slowest tenth ' + T[81].toFixed(1); }
+  return res; };

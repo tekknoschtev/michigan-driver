@@ -29,8 +29,8 @@ function light(s, h, clock) {                        // 'go', 'slow' or 'stop' f
 
 // ---- a car's path: a polyline along its lane, extended one street at a time ----
 function lanePts(leg) {
-  const e = leg.e, P = leg.dir > 0 ? e.pts : [...e.pts].reverse(), n = e.one ? e.lanes || (e.rank > 1 && e.w >= 7 ? 2 : 1) : e.split ? e.split[leg.dir > 0 ? 0 : 1] : Math.max(1, Math.floor(e.lanes / 2)), i = Math.min(n - 1, leg.lane === undefined ? Math.floor(rand() * n) : leg.lane); leg.lane = i; leg.n = n;
-  const half = e.w / 2, off = e.one ? (i + .5) * e.w / n - half : half - (n - i - .5) * e.w / Math.max(2, e.lanes), out = [];
+  const e = leg.e, P = leg.dir > 0 ? e.pts : [...e.pts].reverse(), edge = leg.edge, n = e.one ? e.lanes || (e.rank > 1 && e.w >= 7 ? 2 : 1) : e.split ? e.split[leg.dir > 0 ? 0 : 1] : Math.max(1, Math.floor(e.lanes / 2)), i = edge ? n - 1 : Math.min(n - 1, leg.lane === undefined ? Math.floor(rand() * n) : leg.lane); leg.lane = i; leg.n = n;
+  const half = e.w / 2, off = edge ? half - edge : e.one ? (i + .5) * e.w / n - half : half - (n - i - .5) * e.w / Math.max(2, e.lanes), out = [];
   for (let k = 0; k < P.length; k++) {
     const a = P[Math.max(0, k - 1)], b = P[k], c = P[Math.min(P.length - 1, k + 1)], h1 = k ? Math.atan2(b[1] - a[1], b[0] - a[0]) : Math.atan2(c[1] - b[1], c[0] - b[0]), h2 = k < P.length - 1 ? Math.atan2(c[1] - b[1], c[0] - b[0]) : h1;
     const turn = Math.atan2(Math.sin(h2 - h1), Math.cos(h2 - h1)), h = h1 + turn / 2, o = off / Math.max(.5, Math.cos(turn / 2)); out.push([b[0] + Math.sin(h) * o, b[1] - Math.cos(h) * o]);
@@ -46,7 +46,7 @@ function add(t, x, y) { const n = t.pts.length, l = t.pts[n - 1]; if (l) { const
 const end = t => t.pts[t.pts.length - 1][2];
 const setback = (n, e) => Math.min(e.len * .4, n.ways > 2 ? n.w / 2 + 3 : 1.5);
 function addLeg(t, out) {
-  const leg = { e: out.e, dir: out.dir }, from = leg.dir > 0 ? leg.e.a : leg.e.b; leg.to = leg.dir > 0 ? leg.e.b : leg.e.a; let P = lanePts(leg), front = setback(from, leg.e);
+  const leg = { e: out.e, dir: out.dir, edge: CARS[t.kind].edge }, from = leg.dir > 0 ? leg.e.a : leg.e.b; leg.to = leg.dir > 0 ? leg.e.b : leg.e.a; let P = lanePts(leg), front = setback(from, leg.e);
   if (t.pts.length > 1) {                             // stay in the lane that lines up best, and drift across gently if the road shifts sideways
     const l = t.pts.length, b = t.pts[l - 1], h0 = heading(t.pts[l - 2], b); let best = 1e9, n = leg.n; for (let i = 0; i < n; i++) { const Q = lanePts({ ...leg, lane: i }), d = Math.hypot(Q[0][0] - b[0], Q[0][1] - b[1]); if (d < best - .1) { best = d; leg.lane = i; P = Q; } }
     const h1 = heading(P[0], P[1]), off = Math.abs(-(P[0][0] - b[0]) * Math.sin(h1) + (P[0][1] - b[1]) * Math.cos(h1)); if (Math.abs(wrap(h1 - h0)) < .5 && off > .5) front = Math.min(leg.e.len * .6, Math.max(front, off * 5));
@@ -66,8 +66,8 @@ function addLeg(t, out) {
 function next(t) {
   const leg = t.legs[t.legs.length - 1], n = leg.to; let c = n.out.filter(o => o.e !== leg.e); if (!c.length) c = n.out.filter(o => o.e === leg.e);
   if (!c.length || n.x < B[0] + 14 || n.x > B[2] - 14 || n.y < B[1] + 14 || n.y > B[3] - 14) return false;
-  const l = t.pts.length, h = heading(t.pts[l - 2], t.pts[l - 1]), big = CARS[t.kind].length > 8;
-  const w = c.map(o => { const p = o.dir > 0 ? o.e.pts : [...o.e.pts].reverse(), q = Math.abs(wrap(heading(p[0], p[1]) - h)); return (q > 2.4 ? .01 : Math.exp(-q * .9)) * [.02, .6, 1.4, 1.8, 2, 2.4][o.e.rank] * (big && o.e.rank < 2 ? .05 : 1); });
+  const l = t.pts.length, h = heading(t.pts[l - 2], t.pts[l - 1]), big = CARS[t.kind].length > 8, top = CARS[t.kind].maxRank || 9;
+  const w = c.map(o => { const p = o.dir > 0 ? o.e.pts : [...o.e.pts].reverse(), q = Math.abs(wrap(heading(p[0], p[1]) - h)); return (q > 2.4 ? .01 : Math.exp(-q * .9)) * [.02, .6, 1.4, 1.8, 2, 2.4][o.e.rank] * (big && o.e.rank < 2 ? .05 : 1) * (o.e.rank > top ? .001 : 1); });
   let r = rand() * w.reduce((a, b) => a + b, 0), i = 0; while (i < c.length - 1 && (r -= w[i]) > 0) i++; addLeg(t, c[i]); return true;
 }
 function at(t, d) { const P = t.pts; let i = t.i || 1; if (i >= P.length || P[i - 1][2] > d) i = 1; while (i < P.length - 1 && P[i][2] < d) i++; const a = P[i - 1], b = P[i], k = (d - a[2]) / (b[2] - a[2]); return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, i]; }
@@ -89,7 +89,7 @@ function spawn(kind, x, y, lo, hi, clear) {           // somewhere on a street b
   gather(x, y, hi); if (!spots.length) return null;
   for (let k = 0; k < 40; k++) {
     let r = rand() * total[total.length - 1], a = 0, b = spots.length; while (a < b - 1) { const m = a + b >> 1; total[m] <= r ? a = m : b = m; } const e = spots[a], s = e.len * (.15 + rand() * .7), dir = e.one || rand() < .5 ? 1 : -1;
-    const m = e.pts[Math.floor(e.pts.length / 2)], q = Math.hypot(m[0] - x, m[1] - y); if (q > hi + e.len || q < lo - e.len || CARS[kind].length > 8 && e.rank < 2) continue;
+    const m = e.pts[Math.floor(e.pts.length / 2)], q = Math.hypot(m[0] - x, m[1] - y); if (q > hi + e.len || q < lo - e.len || CARS[kind].length > 8 && e.rank < 2 || e.rank > (CARS[kind].maxRank || 9)) continue;
     const t = make(kind, { e, dir }, s); if (!t) continue; const d = Math.hypot(t.x - x, t.y - y); if (d > lo && d < hi && clear(t)) return t;
   }
   return null;
@@ -105,7 +105,7 @@ function giveWay(t, q) {
 function step(cars, dt, clock, obstacles, honk, sirens) {
   const gone = []; sirens = sirens || [];
   for (const t of cars) {
-    const c = CARS[t.kind], leg0 = t.legs.find(l => l.s1 >= t.d) || t.legs[t.legs.length - 1]; let want = SPEED[leg0.e.rank] * t.pace * (c.pace || (c.length > 8 ? .8 : 1)), why = '', block = null; if (t.siren) want *= 1.75;
+    const c = CARS[t.kind], leg0 = t.legs.find(l => l.s1 >= t.d) || t.legs[t.legs.length - 1]; let want = SPEED[leg0.e.rank] * t.pace * (c.pace || (c.length > 8 ? .8 : 1)), why = '', block = null; if (t.siren) want *= 1.75; if (c.cruise) want = Math.min(want, c.cruise * t.pace);
     let room = null; if (!t.siren) for (const q of sirens) { const w = giveWay(t, q); if (w === 'behind' || w && !room) room = w; }
     if (room && !(t.tired > clock)) { if (!t.yieldT) t.since = clock; t.yieldT = clock + 1.1; if (clock - t.since > 14) { t.tired = clock + 8; t.yieldT = 0; t.latT = 0; } }
     const cap = (dist, v, r) => { const q = Math.sqrt(Math.max(0, v * v + 2 * 4.2 * Math.max(0, dist))); if (q < want) { want = q; why = r; } };
@@ -135,6 +135,7 @@ function step(cars, dt, clock, obstacles, honk, sirens) {
     const hit = near5.length ? probe(t.latT, nose + .6, look + nose) : null;
     if (hit) { const [g, o, h] = hit, along = Math.max(0, o.v * Math.cos(o.h - h)); block = o; cap(g - nose - 3, along, 'car'); }
     if (t.siren && hit && !t.latT) for (const lat of [1.6, 2.6, 3.6, 4.6]) if (!probe(lat, 2, look + nose)) { t.latT = lat; t.latEnd = t.d + look + 14; break; }
+    if (hit && !t.latT && !t.yieldT && !c.edge && hit[1].t && CARS[hit[1].t.kind].edge && hit[1].v < t.v + 3) for (const lat of [.9, 1.6, 2.4, 3.2]) if (!probe(lat, 2, look + nose + 6)) { t.latT = lat; t.latEnd = t.d + look + 16; break; }      // give a cyclist room and go round
     t.why = why; t.blk = block && block.t; const a = want > t.v ? (c.length > 8 ? 1.8 : 3) : -9; t.braking = want < t.v - .25 || want < .2; t.v = want > t.v ? Math.min(want, t.v + a * dt) : Math.max(want, t.v + a * dt);
     const still = t.v < .4; t.wait = still && why === 'turn' ? t.wait + dt : 0; t.stuck = still && why === 'car' ? t.stuck + dt : Math.max(0, t.stuck - dt * 2);
     if (block && still && !block.t) { if (t.stuck > 2 && (t.honkT || 0) < clock) { t.honkT = clock + 4 + rand() * 4; honk(t); }

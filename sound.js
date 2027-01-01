@@ -32,14 +32,15 @@ const slide = G(0), slideF = F('bandpass', 620, .55, F('lowpass', 1700, .3, slid
 const jet = G(0), jetF = F('bandpass', 300, .9, jet); hiss(jetF); const jetO = G(0), jetT = osc('triangle', jetO);
 const rain = G(0), rainF = F('highpass', 1900, .4, rain); hiss(rainF); const gust = G(0), gustF = F('bandpass', 330, 1.2, gust); hiss(gustF);
 
-const ENGINES = { four: { rev: 1, out: 1, tone: 1, shift: 1, clatter: 0 }, eight: { rev: .92, out: 1.25, tone: 1.15, shift: 1.15, clatter: 0 }, diesel: { rev: .62, out: 1.3, tone: .8, shift: .62, clatter: .5 } };
+waves.sport = waves.moped = waves.none = waves.four;
+const ENGINES = { sport: { rev: 1.9, out: .9, tone: 1.7, shift: 1.5, clatter: 0 }, moped: { rev: 1.5, out: .6, tone: 1.1, shift: .5, clatter: .2 }, none: { rev: 1, out: 0, tone: 1, shift: 1, clatter: 0 }, four: { rev: 1, out: 1, tone: 1, shift: 1, clatter: 0 }, eight: { rev: .92, out: 1.25, tone: 1.15, shift: 1.15, clatter: 0 }, diesel: { rev: .62, out: 1.3, tone: .8, shift: .62, clatter: .5 } };
 let voice = 'four'; const TOPS = [0, 9, 16, 25, 36, 60]; let GEARS = TOPS, gear = 1, rpm = 0, run = 0, load = 0, slip = 0;
 function update(s, dt, t) {                            // s: { car, on, v, gas, boost, slip, snow }
   const v = Math.abs(s.v), k = .05; load += ((s.boost ? 1 : s.gas) - load) * Math.min(1, dt * 7); slip += ((s.on ? s.slip : 0) - slip) * Math.min(1, dt * 9);
   glide(master.gain, s.on ? .8 : 0, t, s.on ? .15 : .06);
   const tesla = s.car === 'ev'; if (!tesla && s.car !== voice) { voice = s.car; for (const o of [gas.o1, gas.o2]) o.setPeriodicWave(waves[voice]); GEARS = TOPS.map(g => g * ENGINES[voice].shift); gear = 1; } const E = ENGINES[voice], hybrid = voice === 'four' && !tesla;
   const f = 95 + Math.pow(v, .86) * 23; for (const [o, m] of [[ev.o1, 1], [ev.o4, 1], [ev.o2, 2.5], [ev.o3, .5]]) glide(o.frequency, f * m, t, k);
-  glide(ev.all.gain, tesla ? Math.min(1, v / 3 + load * .5) * (.05 + load * .17) : Math.max(0, 1 - run) * Math.min(1, v / 4) * .05, t, .07); glide(ev.tone.frequency, 700 + load * 1100, t, .1);
+  glide(ev.all.gain, s.car === 'none' ? 0 : tesla ? Math.min(1, v / 3 + load * .5) * (.05 + load * .17) : Math.max(0, 1 - run) * Math.min(1, v / 4) * .05, t, .07); glide(ev.tone.frequency, 700 + load * 1100, t, .1);
   // the engine shuts off when it is not needed, like the real hybrid, and climbs through gears when it is
   run += ((load > .15 && v > 1.2 ? 1 : v > 12 ? .45 : hybrid || tesla ? 0 : .3) - run) * Math.min(1, dt * (load > .15 ? 6 : 1.4));
   if (gear < 5 && v > GEARS[gear] * (.78 + load * .22)) gear++; else if (gear > 1 && v < GEARS[gear - 1] * .68) gear--;
@@ -58,7 +59,8 @@ function thump(tone, len, level, t) {
   if (tone < 600) { const o = ctx.createOscillator(), q = ctx.createGain(); o.connect(q); q.connect(out); o.frequency.setValueAtTime(130, t); o.frequency.exponentialRampToValueAtTime(45, t + len * .8); q.gain.setValueAtTime(0, t); q.gain.linearRampToValueAtTime(level, t + .005); q.gain.exponentialRampToValueAtTime(.001, t + len); o.start(t); o.stop(t + len + .02); }
 }
 const panned = pan => { if (!ctx.createStereoPanner) return out; const p = ctx.createStereoPanner(); p.pan.value = pan * .8; p.connect(out); return p; };
-function horn(size, level, pan, t) {                  // two notes, short; lower for the big vehicles
+function horn(size, level, pan, t) { if (size === 'bell') { [1976, 2637, 1976, 2637].forEach((q, i) => { const a = t + i * .11, g = G(0, panned(pan)), o = ctx.createOscillator(); o.frequency.value = q; o.connect(g); g.gain.setValueAtTime(0, a); g.gain.linearRampToValueAtTime(level * .3, a + .005); g.gain.exponentialRampToValueAtTime(.001, a + .3); o.start(a); o.stop(a + .32); }); return; }
+                  // two notes, short; lower for the big vehicles
   const [a, b, len] = size === 'big' ? [185, 233, .6] : size === 'small' ? [494, 587, .16] : [392, 494, .3], g = G(0, panned(pan)), f = F('lowpass', 1500, .6, g); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(level * .3, t + .015); g.gain.setValueAtTime(level * .3, t + len); g.gain.linearRampToValueAtTime(0, t + len + .05);
   for (const q of [a, b]) { const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = q; o.connect(f); o.start(t); o.stop(t + len + .1); }
 }
