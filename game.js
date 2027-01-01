@@ -811,17 +811,40 @@ const walkers = [], JACKET = [[.86, .30, .28], [.28, .50, .86], [.96, .74, .26],
 function hopOff(t, vx, vy) { const a = Math.atan2(vy, vx) + (Math.random() < .5 ? 1.2 : -1.2); walkers.push({ x: t.x, y: t.y, e: t.e, z: .8, vx: vx * .25 + Math.cos(a) * 3.2, vy: vy * .25 + Math.sin(a) * 3.2, vz: 5, h: t.h, t: 0, ride: t, c: wearing(t.id) }); }
 function wipeout() { const q = CARS[carId]; if (!q.two && !q.foot || q.sled || car.down > 0 || car.safe > clock || !driving) return; car.down = 1.3; combo = 0; driftPts = 0; car.vx *= .55; car.vy *= .55; jolt(.6); toast(q.foot ? 'Watch the traffic!' : 'Wipeout!'); }
 function walk(dt) { for (let i = walkers.length - 1; i >= 0; i--) { const p = walkers[i]; p.t += dt; sinkTo(p, dt); if (p.z > 0 || p.vz > 0) { p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.vz -= 16 * dt; if (p.z < 0) p.z = p.vz = 0; } else p.h = Math.atan2(car.y - p.y, car.x - p.x); if (traffic.includes(p.ride) || p.t > 25 || Math.hypot(p.x - car.x, p.y - car.y) > viewR + 60) walkers.splice(i, 1); } }
+/* People are stacked from round slices like the cars. style (0 to 1, from people.js) picks hair, hats, bags and long coats. */
+const dim = (c, k) => c.map(v => v * k), SHOE = [[.92, .93, .97], [.20, .19, .24], [.48, .32, .22]], BAG = [[.82, .34, .30], [.24, .44, .62], [.26, .28, .36], [.90, .66, .28]];
+function head(put, zc, L, c, cold, f) {               // put(u, v, z, length, width, colour): u forward, v to the side, z up. f: how far the head leans forward
+  const s = L.s, skin = L.skin, hair = L.hair, knit = cold && s < .78, cap = !cold && s > .80, long = s > .30 && s < .62, hat = s * 10 % 1 < .5 ? dim(c, .72) : BAG[Math.floor(s * 97) % 4];
+  for (let q = -.24; q < .25; q += .068) {            // a ball: face in front, hair behind and on top
+    const d = 2 * Math.sqrt(Math.max(.008, .066 - q * q)), top = q > .09; put(f, 0, zc + q, d, d * .96, skin); if (!(knit && q > .03) && !(cap && top)) put(f - (top ? .015 : .075), 0, zc + q + .008, top ? d * 1.1 : d * .92, d * 1.08, dim(hair, top ? 1.12 : .95));
+    if (knit && q > .03 || cap && top) put(f, 0, zc + q + .012, d * 1.16, d * 1.16, q < .1 ? dim(hat, 1.2) : hat);
+  }
+  for (const e of [-1, 1]) put(f + .235, e * .09, zc + .005, .055, .055, [.13, .11, .16]);
+  if (knit) for (const q of [.28, .34]) put(f, 0, zc + q, .15, .15, [.95, .96, 1]); if (cap) put(f + .2, 0, zc + .10, .24, .30, dim(hat, .8)); if (long) for (let q = -.42; q < -.14; q += .07) put(f - .17, 0, zc + q, .18, .38, hair); else if (s < .12 && !cold) for (const q of [.2, .27]) put(f - .14, 0, zc + q, .19, .19, hair);
+}
+const plainLook = (c, L) => L || { skin: [.95, .78, .66], hair: [.30, .20, .15], legs: [.22, .25, .40], s: .7 };
 function person(x, y, z, h, c, cross, gait, amp, L) { // gait and amp swing the legs and arms; L is a look from people.js
-  const k = .09, skin = L ? L.skin : [.95, .78, .66], cold = WHITE(), hat = !L || cold ? c.map(v => v * .75) : L.hair, pants = L ? L.legs : [.22, .25, .40], sleeve = !L || cold ? c : skin, C = Math.cos(h), S = Math.sin(h), part = (u, v, z0, z1, w, d, l, col) => { for (let q = z0; q < z1; q += k) spr(x + C * u - S * v, y + S * u + C * v, z + q * CARZ, h, w, d, l, 0, ...col); }; spr(x, y, .07, 0, .8, .8, OFF.dot, 0, .1, .1, .16);
-  for (const s of [-1, 1]) { const w = amp ? Math.sin(gait + (s > 0 ? Math.PI : 0)) * amp : 0; if (w) for (let q = 0; q < .8; q += k) part(w * (1 - q / .8), s * .13, q, q + .01, .24, .2, OFF.sq, pants); else part(0, s * .13, 0, .8, .22, .2, OFF.sq, pants); const up = cross && s > 0 ? .25 + Math.abs(Math.sin(clock * 9)) * .3 : 0; if (w && !up) for (let q = .8; q < 1.35; q += k) part(-w * .8 * (1.35 - q) / .55, s * .34, q, q + .01, .2, .15, OFF.sq, q > 1.1 ? c : sleeve); else part(up ? .2 : 0, s * .34, .8 + up, 1.35 + up, .18, .15, OFF.sq, up ? sleeve : c); } part(0, 0, .8, 1.4, .34, .52, OFF.sq, c); part(0, 0, 1.42, 1.78, .42, .42, OFF.dot, skin); part(-.03, 0, 1.62, 1.86, .46, .46, OFF.dot, hat);
+  L = plainLook(c, L); const k = .075, s = L.s, cold = WHITE(), C = Math.cos(h), S = Math.sin(h), put = (u, v, q, l, w, col, sq) => spr(x + C * u - S * v, y + S * u + C * v, z + q * CARZ, h, l, w, sq ? OFF.sq : OFF.dot, 0, col[0], col[1], col[2]), shoe = cold ? SHOE[2] : SHOE[Math.floor(s * 31) % 3], bag = BAG[Math.floor(s * 53) % 4];
+  spr(x, y, .07, 0, .66, .56, OFF.dot, 0, .1, .1, .16); amp = amp || 0; const bob = Math.abs(Math.cos(gait || 0)) * amp * .16, tip = Math.min(.12, amp * .22), hem = cold ? .60 : .74, sleeve = cold ? c : L.skin;
+  for (const d of [-1, 1]) {
+    const a = (gait || 0) + (d > 0 ? Math.PI : 0), w = Math.sin(a) * amp, lift = Math.max(0, Math.cos(a)) * amp * .42;      // the foot comes up as the leg swings forward
+    for (let q = 0; q < .80; q += k) { const t = 1 - q / .8, knee = Math.sin(t * Math.PI) * lift * .9, u = w * t + knee; if (q < .14) put(u + .05, d * .115, q + lift, .34, .18, dim(shoe, q < .07 ? .75 : 1)); else put(u, d * .11, q + lift * t, .21 - t * .03, .20 - t * .03, dim(L.legs, .82 + q * .3)); }
+    if (cross && d > 0) { const o = Math.sin(clock * 9) * .12; for (let q = 0; q < .56; q += k) put(.03, .27 + q * .12 + o * q / .5, 1.27 + q, .15, .15, q > .44 ? L.skin : q > .22 ? sleeve : c); continue; }
+    for (let q = 0; q < .56; q += k) { const t = q / .56, u = -w * .95 * t + t * t * (.06 + amp * .30); put(u + tip * (1 - t), d * (.255 + Math.sin(t * 2.6) * .045), 1.29 - q + bob + t * t * amp * .22, .155, .145, q > .48 ? L.skin : dim(q > .22 ? sleeve : c, .9)); }
+  }
+  for (let q = hem; q < 1.36; q += k) { const t = (q - .74) / .62, w = q < .74 ? .46 : .39 + .13 * Math.sin(Math.max(0, Math.min(1, t * 1.15)) * Math.PI * .62) - Math.max(0, t - .82) * .9, e = tip * Math.max(0, t); put(e, 0, q + bob, .29 + (q < .74 ? .05 : 0), w, dim(s > .62 && s < .78 && t > .45 && t < .68 ? [.95, .95, .97] : c, q < hem + .07 ? .68 : .84 + Math.max(0, t) * .24)); }
+  if (s > .55 && s < .92) for (let q = .88; q < 1.32; q += k) put(-.215 + tip * .7, 0, q + bob, q > 1.24 ? .15 : .2, q > 1.24 ? .26 : .33, dim(bag, q < 1.06 ? .8 : 1), q < 1.2);
+  if (cold) for (const q of [1.34, 1.40]) put(tip, 0, q + bob, .33, .33, dim(bag, 1.1)); else put(tip, 0, 1.37 + bob, .16, .16, dim(L.skin, .88));
+  head((u, v, q, l, w, col) => put(u, v, q, l, w, col), 1.60 + bob, L, c, cold, tip * 1.3);
 }
 function lying(x, y, z, h, c, L) {                    // stretched out after a dive or a fall, head towards h
-  const C = Math.cos(h), S = Math.sin(h), put = (u, z0, z1, l, w, k, col) => { for (let q = z0; q < z1; q += .09) spr(x + C * u, y + S * u, z + q, h, l, w, k, 0, ...col); }; spr(x, y, .07, h, 1.7, .7, OFF.dot, 0, .1, .1, .16);
-  put(-.55, .05, .28, .85, .42, OFF.sq, L ? L.legs : [.22, .25, .40]); put(.1, .05, .36, .62, .56, OFF.sq, c); put(.5, .05, .2, .6, .74, OFF.sq, c.map(v => v * .85)); put(.62, .08, .44, .42, .42, OFF.dot, L ? L.skin : [.95, .78, .66]); put(.68, .2, .48, .4, .46, OFF.dot, L && !WHITE() ? L.hair : c.map(v => v * .75));
+  L = plainLook(c, L); const C = Math.cos(h), S = Math.sin(h), put = (u, v, q, l, w, col) => spr(x + C * u - S * v, y + S * u + C * v, z + q, h, l, w, OFF.dot, 0, col[0], col[1], col[2]), cold = WHITE(), sleeve = cold ? c : L.skin; spr(x, y, .07, h, 1.9, .7, OFF.dot, 0, .1, .1, .16);
+  for (const d of [-1, 1]) { for (const q of [.08, .16]) { put(-.52, d * .13, q, .78, .2, dim(L.legs, .8 + q)); put(-.92, d * .15, q, .22, .2, SHOE[1]); put(.50, d * .30, q, .52, .16, sleeve); put(.76, d * .32, q, .15, .15, L.skin); } }
+  for (let q = .07; q < .36; q += .07) { const w = Math.sqrt(1 - ((q - .17) / .24) ** 2); put(.08, 0, q, .78, .50 * w, dim(c, .78 + q * .8)); } for (let q = .06; q < .46; q += .07) { const d = 2 * Math.sqrt(Math.max(.006, .0506 - (q - .25) ** 2)); put(.62, 0, q, d, d, q > .2 ? dim(cold ? c : L.hair, cold ? .72 : 1) : L.skin); }
 }
 
 /* ---------- on foot ---------- */
-const garaged = [], folk = People(), YOU = { skin: [.95, .78, .66], hair: [.30, .20, .15], legs: [.20, .24, .42] }, MINE = [.96, .84, .36]; let crowdOn = false, stepT = 0, lastFoot = null;
+const garaged = [], folk = People(), YOU = { skin: [.95, .78, .66], hair: [.30, .20, .15], legs: [.20, .24, .42], s: .70 }, MINE = [.96, .84, .36]; let crowdOn = false, stepT = 0, lastFoot = null;
 const onFoot = () => carId === 'foot';
 function stride(s, dt) {                              // walk the way you press, as seen on screen; Shift runs
   const snow = surf.kind === 'grass' && WHITE(), c = CARS.foot; let a = (keys.right ? 1 : 0) - (keys.left ? 1 : 0), b = (keys.gas ? 1 : 0) - (keys.brake ? 1 : 0); const l = Math.hypot(a, b) || 1, top = s.down > 0 ? 0 : (keys.boost ? c.run : c.walk) * (surf.kind === 'water' ? .4 : snow ? .88 : 1);
@@ -877,9 +900,13 @@ function settleIn() {                                 // you on the sidewalk, an
 function rider(kind, x, y, h, lean, up, c, v, id) {   // someone in the saddle: legs, back, arms and a helmet, leaning with the bike
   const q = CARS[kind], k = .09, C = Math.cos(h), S = Math.sin(h), st = q.seat, r = q.reach, pedal = kind === 'bicycle' ? clock * Math.min(14, Math.abs(v) * 1.5) + id : 0;
   const part = (u, w, z0, z1, a, b, l, col, du) => { for (let z = z0; z < z1; z += k) { const Z = z * CARZ, t = (z - z0) / (z1 - z0), U = (u + (du || 0) * t) * 1.3, V = w * 1.3 - lean * Z; spr(x + C * U - S * V, y + S * U + C * V, Z + up + .05, h, a, b, l, 0, ...col); } };
-  for (const s of [-1, 1]) { const f = kind === 'bicycle' ? pedal + (s > 0 ? Math.PI : 0) : 0, fu = kind === 'bicycle' ? .06 + Math.cos(f) * .15 : r > .3 ? -.2 : .2, fz = kind === 'bicycle' ? .28 + Math.sin(f) * .13 : .3; part(fu, s * .17, fz, st, .26, .18, OFF.sq, [.24, .27, .42], -.05 - fu); part(fu + .05, s * .18, fz - .07, fz + .05, .34, .18, OFF.sq, [.14, .14, .18]); }
-  part(-.22, 0, st, st + .5, .40, .50, OFF.sq, c, r); for (const s of [-1, 1]) part(r * .8 + .04, s * .25, st + .18, st + .34, .55, .15, OFF.sq, c.map(v => v * .85), -.12); const hu = -.2 + r * 1.15;
-  part(hu, 0, st + .5, st + .86, .46, .44, OFF.dot, c[2] > .9 ? [.88, .28, .28] : [.92, .94, 1]); part(hu + .12, 0, st + .58, st + .72, .28, .36, OFF.sq, kind === 'bicycle' ? [.95, .78, .66] : [.10, .11, .16]);
+  const mid = (u, w, q, a, b, col) => part(u, w, q, q + .01, a, b, OFF.dot, col);
+  for (const s of [-1, 1]) { const f = kind === 'bicycle' ? pedal + (s > 0 ? Math.PI : 0) : 0, fu = kind === 'bicycle' ? .06 + Math.cos(f) * .15 : r > .3 ? -.2 : .2, fz = kind === 'bicycle' ? .28 + Math.sin(f) * .13 : .3, n = Math.max(3, Math.ceil((st - fz) / .07));
+    for (let i = 0; i <= n; i++) { const t = i / n; mid(fu + (-.1 - fu) * t + Math.sin(t * Math.PI) * .24, s * (.17 + Math.sin(t * Math.PI) * .04), fz + (st - fz) * t, .24, .18, dim([.25, .28, .43], .8 + t * .25)); } mid(fu + .05, s * .18, fz - .07, .33, .18, [.14, .14, .18]); mid(fu + .05, s * .18, fz, .28, .17, [.22, .22, .27]); }
+  for (let q = 0; q < .5; q += .065) { const t = q / .5; mid(-.2 + r * t, 0, st + q, .33, .38 + Math.sin(Math.min(1, t * 1.2) * 1.9) * .13, dim(c, .8 + t * .28)); }
+  const hu = -.18 + r * 1.15, helm = c[2] > .9 ? [.88, .28, .28] : [.92, .94, 1], bike = kind === 'bicycle';
+  for (const s of [-1, 1]) for (let i = 0; i <= 5; i++) { const t = i / 5; mid(-.14 + r * .85 + (.48 - r * .25) * t, s * (.24 + Math.sin(t * Math.PI) * .05), st + .42 - t * (.16 + r * .12), .17, .15, t > .9 ? [.16, .16, .2] : dim(c, .88)); }
+  for (let q = -.2; q < .21; q += .065) { const d = 2 * Math.sqrt(Math.max(.01, .0506 - q * q)), face = q > -.13 && q < .07; mid(hu, 0, st + .74 + q, d, d, bike && q < .02 ? [.95, .78, .66] : dim(helm, .85 + (q + .2) * .5)); if (face && !bike) mid(hu + .07, 0, st + .745 + q, d * .84, d * .8, [.12, .15, .24]); if (bike && q > .02) mid(hu, 0, st + .745 + q, d * 1.18, d * 1.08, Math.floor(q * 15) % 2 ? dim(helm, .7) : helm); }
 }
 const STOPS = { canopy: ['Stop here to fill up', 'Filled up'], wash: ['Stop here for a wash', 'Squeaky clean'], fast: ['Stop here for a snack', 'Order up'], cafe: ['Stop here for a coffee', 'Coffee to go'] };
 function places(dt) { walk(dt); people(dt);

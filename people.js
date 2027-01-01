@@ -7,7 +7,7 @@ const LEGS = [[.22, .25, .40], [.30, .34, .48], [.16, .17, .22], [.46, .40, .34]
 const turnTo = (a, b, k) => { const d = Math.atan2(Math.sin(b - a), Math.cos(b - a)); return a + Math.max(-k, Math.min(k, d)); };
 function People(rand) {
   rand = rand || Math.random; const list = [], pick = l => l[Math.floor(rand() * l.length)]; let ids = 0;
-  const look = () => ({ skin: pick(SKIN), hair: pick(HAIR), legs: pick(LEGS), c: pick(TOPS) });
+  const look = () => ({ skin: pick(SKIN), hair: pick(HAIR), legs: pick(LEGS), c: pick(TOPS), s: rand() });
   function make(x, y, line, i, dir) { const p = { id: ++ids, x, y, z: 0, h: 0, v: 0, pace: 1.1 + rand() * .7, line, i, dir, off: (rand() - .5) * 1.1, state: 'walk', t: 0, gait: rand() * 6, vx: 0, vy: 0, vz: 0, wait: 0, think: 0, hold: false, look: look() }; list.push(p); return p; }
   function spawn(paths, x, y, lo, hi, ok) {            // somewhere along a path between lo and hi metres away
     for (let k = 0; k < 12 && paths.length; k++) { const q = pick(paths), P = q.p, n = P.length / 2; if (q.bb[0] > x + hi || q.bb[2] < x - hi || q.bb[1] > y + hi || q.bb[3] < y - hi || n < 2) continue;
