@@ -65,7 +65,7 @@ Pick them in the garage or press 1, 2 and 3 while driving. The choice is kept in
 Traffic pulls to the curb and stops for any vehicle with its siren on, and holds at junctions ahead of it (`giveWay` in `traffic.js`). It works for ambulances, fire engines and some police cars in traffic, for police chasing you, and for the one you drive. `node tools/test_siren.js` checks it (add `-5900 800` for Lansing).
 
 ## Local events
-Game day, snow day and Capitol fireworks are listed in `town.js`. "Surprise me" starts one now and then while you drive; they pause during missions. Parking near the stadium or the Capitol pulls the view out to watch.
+Game day, snow day and Capitol fireworks are listed in `town.js`. "Surprise me" starts one now and then while you drive; they pause during missions. The view stays with you. Near the stadium or the Capitol a prompt offers V (or a tap) to watch the show; V again or driving off goes back.
 
 ## Police chases
 Smashing things raises `heat` in `game.js` (`trouble`). When it fills, a chase starts and points go into a pot. Six seconds out of sight banks it; being stopped next to a police car loses it. There are none during missions, and the garage can turn them off. `tools/chase_bot.js` is a test driver.

@@ -717,7 +717,7 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyR') { car = CARS[carId].boat && refloat() || onRoad(car.x, car.y, 0); lastWheel = null; combo = 0; }
   if (e.code === 'Digit1') stepSky('time'); if (e.code === 'Digit2') stepSky('season'); if (e.code === 'Digit3') stepSky('weather'); if (e.code === 'Digit4') stepSky('event');
   if (e.code === 'KeyF') swap(); if (e.code === 'KeyG') getOut();
-  if (e.code === 'KeyC') callCar();
+  if (e.code === 'KeyC') callCar(); if (e.code === 'KeyV') watchShow();
   if (e.code === 'KeyH' && onFoot()) hello();
   if (e.code === 'KeyH') { if (kit && sound && !onFoot()) kit.horn(hornOf(carId), .7, 0, ac.currentTime); near4(things, car.x, car.y, 32, o => { if (o.t === 'goose' && o.ok) shoo(o); }); }
   if (e.code === 'KeyM') { sound = !sound; audio(); toast(sound ? 'Sound on' : 'Sound off'); }
@@ -1183,14 +1183,14 @@ function ram(c) {                                     // you and a police car, w
 }
 
 /* ---------- local events ---------- */
-let ev = null, evT = 0, evLast = '', evWait = 75, seats = null, watchT = 0, watching = false; const sparks = [], shells = [], flares = [], extras = [];
+let ev = null, evT = 0, evLast = '', evWait = 75, seats = null, watching = false; const sparks = [], shells = [], flares = [], extras = [];
 function on(id) { return ev && ev.id === id && !busy(); }
 function crowd() { const E = ev && !busy() && ev.E; return E && (!E.at || Math.hypot(car.x - E.at[0], car.y - E.at[1]) < E.reach) ? E.cars : CROWD; }
 function startEvent(id, chosen) {
   const E = Town.EVENTS[id]; if (chosen && id === 'snow') { setSky('season', 'winter', true); setSky('weather', 'wet', true); } if (chosen && id === 'fireworks' && air.night < .6) setSky('time', 'night', true);
   ev = { id, E, t: 0, end: chosen ? 1e9 : 260, next: 3, score: 25, seen: false, n: 0 }; evLast = id; if (driving) { toast(E.say, 3200); chime(587, 784, 988); }
 }
-function endEvent(say) { if (!ev) return; if (say && driving) toast(ev.E.name + ' is over'); ev = null; evT = 0; evWait = 130 + Math.random() * 110; watching = false; watchT = 0; }
+function endEvent(say) { if (!ev) return; if (say && driving) toast(ev.E.name + ' is over'); ev = null; evT = 0; evWait = 130 + Math.random() * 110; watching = false; }
 function clearExtras() { for (const o of extras) offGrid(o); extras.length = 0; }
 function extra(t, x, y, h) {                          // a prop that belongs to an event, if there is room for it
   const S = sectorAt(x, y), K = KIND[t]; if (!S || S.state !== 'live') return false; for (const [a, b] of [[0, 0], [1.9, 0], [-1.9, 0], [0, 1.9], [0, -1.9]]) if (surface(x + a, y + b).kind !== 'grass') return false;
@@ -1199,12 +1199,18 @@ function extra(t, x, y, h) {                          // a prop that belongs to 
 }
 function inBuilding(x, y) { return buildings.some(b => Math.hypot(b.x - x, b.y - y) < b.rad && !b.open && odd(x, y)); }
 function odd(x, y) { const S = sectorAt(x, y); for (const b of S.buildings || []) if (inside(b.r, x, y)) return true; for (const m of S.landmarks || []) if (inside(m.r, x, y)) return true; return false; }
+const TOUCH = matchMedia('(pointer: coarse)').matches; $('event').onclick = () => watchShow();
+const canWatch = () => !!ev && !busy() && !chase && !!ev.E.watch && Math.hypot(car.x - ev.E.at[0], car.y - ev.E.at[1]) < ev.E.watch;
+function watchShow() {                                // the view only ever goes to the show when you ask for it
+  if (!driving || !canWatch()) return; if (watching) { watching = false; snapView = true; return; } if (Math.hypot(car.vx, car.vy) > 2) { toast('Stop first, then watch'); return; }
+  watching = true; snapView = true; if (!ev.seen) { ev.seen = true; boost = 1; award(400, 'Front row seat', car.x, car.y, true); }
+}
 function eventStep(dt) {
   for (let i = extras.length - 1; i >= 0; i--) { const o = extras[i], d = Math.hypot(o.x - car.x, o.y - car.y); if (d > 1100 || !ev && d > viewR + 12) { offGrid(o); extras.splice(i, 1); } }
   if (busy()) { watching = false; return; }
   if (!ev) { if (Town.EVENTS[sky.event]) { startEvent(sky.event, true); return; } if (sky.event === 'surprise' && (evT += dt) > evWait) { const d = id => Math.hypot(car.x - Town.EVENTS[id].at[0], car.y - Town.EVENTS[id].at[1]), c = { game: d('game') < 3000 ? 3 : 1, fireworks: air.night > .6 ? d('fireworks') < 3000 ? 3 : 1 : 0, snow: WHITE() && air.snow > .5 ? 1.6 : 0 }; if (evLast) c[evLast] = 0; for (const k in c) if (!c[k]) delete c[k]; if (Object.keys(c).length) startEvent(pickKind(Math.random(), c)); else evT = evWait - 20; } return; }
   ev.t += dt; if (ev.t > ev.end) { endEvent(true); return; } const E = ev.E, d = E.at ? Math.hypot(car.x - E.at[0], car.y - E.at[1]) : 1e9, speed = Math.hypot(car.vx, car.vy);
-  watchT = E.watch && d < E.watch && speed < 1 && !chase ? watchT + dt : 0; if (!watching && watchT > 1.4) { watching = true; snapView = true; if (!ev.seen) { ev.seen = true; boost = 1; award(400, 'Front row seat', car.x, car.y, true); } } else if (watching && !watchT) { watching = false; snapView = true; }
+  if (watching && (!(d < E.watch) || speed > 2 || chase)) watching = false;      // drive off and the view follows you again
   if ((ev.score -= dt) < 0) { ev.score = 1;
     if (ev.id === 'snow') { for (let i = 0; i < 14 && extras.length < 46; i++) { const a = Math.random() * 6.28, r = viewR + 10 + Math.random() * 110; extra('snowman', car.x + Math.cos(a) * r, car.y + Math.sin(a) * r, 0); } for (const o of extras.slice()) if (Math.hypot(o.x - car.x, o.y - car.y) > viewR + 200) { offGrid(o); pull1(extras, o); } }
   }
@@ -1612,9 +1618,9 @@ function hud(now) {
   $('mph').textContent = Math.round(Math.abs(car.v) / MPH); $('gear').textContent = onFoot() ? '' : car.v < -.3 ? 'R' : 'D';
   $('score').textContent = score.toLocaleString('en-US'); $('best').textContent = 'Best ' + best.toLocaleString('en-US'); const m = Math.min(8, 1 + Math.floor(combo / 4)); $('combo').textContent = driftPts > 40 ? 'Drift ' + Math.round(driftPts) : combo > 1 ? combo + ' chain' + (m > 1 ? '  x' + m : '') : ''; $('fuel').style.width = Math.round(boost * 100) + '%'; $('fuel').classList.toggle('hot', !!boosting);
   findRide(); if (riding === 'job') near = null; { const out = !near && !onFoot() && riding !== 'job' && !job, still = out && Math.hypot(car.vx, car.vy) < 1; $('swap').hidden = !near && !still; $('swapBtn').hidden = !near && !out; $('swapBtn').textContent = near ? onFoot() ? 'Get in' : 'Swap' : 'Get out'; $('swapBtn').style.fontSize = '12px'; if (still) $('swapName').textContent = 'Get out'; document.body.classList.toggle('foot', onFoot()); } if (near) $('swapName').textContent = (near.own ? 'Take your ' : 'Take the ') + CARS[near.kind].name + (!near.own && FLEET[near.kind].tier > 1 ? ' (' + TIERS[FLEET[near.kind].tier].toLowerCase() + ')' : ''); $('ride').textContent = riding === 'own' ? '' : CARS[carId].name; $('home').hidden = $('mineBtn').hidden = riding !== 'found' && !(onFoot() && !near && !garaged.some(o => Math.hypot(o.x - car.x, o.y - car.y) < 60)); jobHud();
-  $('road').textContent = surf.name || (car.x < -2500 ? 'Lansing' : car.x > 2300 ? 'Okemos' : 'Campus'); let by = null, nd = 110;
+  $('road').textContent = surf.name || (car.y > 2400 && car.x > 3000 ? 'Haslett' : car.x < -2500 ? 'Lansing' : car.x > 2300 ? 'Okemos' : 'Campus'); let by = null, nd = 110;
   for (const b of buildings) if (b.n) { const d = Math.max(0, Math.hypot(b.x - car.x, b.y - car.y) - b.rad * .7); if (d < nd) { nd = d; by = b; } }
-  $('near').textContent = CARS[carId].boat ? surf.kind === 'water' ? 'On the water' : 'Run aground. Press R to float it again' : surf.kind === 'water' ? onFoot() ? 'Swimming. Press R to get out' : 'In the water. Press R to get out.' : stopHint ? stopHint : duckNear ? Math.hypot(duckNear.x - car.x, duckNear.y - car.y) < 45 ? 'Quack! Very close' : 'You hear quacking nearby' : by ? 'Near ' + by.n : ''; $('chase').hidden = !chase; if (chase) { const k = 1 + Math.min(4, Math.floor(chase.t / 20)) * .5; $('chase').classList.toggle('hid', chase.hide > .3); $('chaseN').textContent = chase.pot.toLocaleString('en-US') + (k > 1 ? ' x' + k : ''); $('chaseT').textContent = chase.bust > .25 ? 'Move or get busted!' : chase.hide > .3 ? 'Out of sight: ' + Math.ceil(6 - chase.hide) : 'Police chase. Lose them!'; } { const E = ev && !job && ev.E, d = E && E.at ? Math.hypot(car.x - E.at[0], car.y - E.at[1]) : 0; $('event').hidden = !E || !!chase; if (E) $('event').textContent = !E.at ? E.name : d > E.watch ? E.say + ', ' + (d / 1609).toFixed(1) + ' mi' : watching ? E.say : E.say + '. Park to watch'; } drawMini();
+  $('near').textContent = CARS[carId].boat ? surf.kind === 'water' ? 'On the water' : 'Run aground. Press R to float it again' : surf.kind === 'water' ? onFoot() ? 'Swimming. Press R to get out' : 'In the water. Press R to get out.' : stopHint ? stopHint : duckNear ? Math.hypot(duckNear.x - car.x, duckNear.y - car.y) < 45 ? 'Quack! Very close' : 'You hear quacking nearby' : by ? 'Near ' + by.n : ''; $('chase').hidden = !chase; if (chase) { const k = 1 + Math.min(4, Math.floor(chase.t / 20)) * .5; $('chase').classList.toggle('hid', chase.hide > .3); $('chaseN').textContent = chase.pot.toLocaleString('en-US') + (k > 1 ? ' x' + k : ''); $('chaseT').textContent = chase.bust > .25 ? 'Move or get busted!' : chase.hide > .3 ? 'Out of sight: ' + Math.ceil(6 - chase.hide) : 'Police chase. Lose them!'; } { const E = ev && !job && ev.E, d = E && E.at ? Math.hypot(car.x - E.at[0], car.y - E.at[1]) : 0; $('event').hidden = !E || !!chase; if (E) $('event').textContent = !E.at ? E.name : d > E.watch ? E.say + ', ' + (d / 1609).toFixed(1) + ' mi' : watching ? E.say + (TOUCH ? '. Tap to go back' : '. Press V to go back') : E.say + (TOUCH ? '. Tap here to watch' : '. Press V to watch'); $('event').classList.toggle('ask', canWatch()); } drawMini();
 }
 function frame(now) {
   const dt = Math.min(.05, (now - last) / 1000); last = now; clock += dt; spin += dt * .5;
