@@ -1,6 +1,6 @@
 # Michigan Driver
 
-A browser demo: drive a 2015 Tesla Model S or a 2021 Honda CR-V Hybrid around sprite-stacked Lansing, East Lansing and Okemos, with the Michigan State University campus in the middle.
+A browser demo: drive a 2015 Tesla Model S or a 2021 Honda CR-V Hybrid around sprite-stacked Lansing, East Lansing, Okemos and Haslett (with Lake Lansing), with the Michigan State University campus in the middle.
 
 **Play:** double-click `index.html`. No install, no server, works offline.
 
@@ -53,7 +53,7 @@ Real specs set each car's character, then `ARCADE` in `cars.js` exaggerates them
 Take any taxi and its light comes on: someone nearby waves from the curb, and there is no clock until they get in. Stop next to them, then stop in the ring at their destination. Longer trips pay more. Getting there fast earns the full tip, and every hard knock costs a fifth of it. The clock carries over from fare to fare and gets tighter, and the shift ends when it runs out or you leave the cab. Police and local events stay on until your first passenger. The amounts and times are `fare` and `tip` in `missions.js`. Medal amounts are estimates, because the test driver gets stuck too often to be a fair measure. `await TAXI()` from `tools/taxi.js` checks it in the page.
 
 ## Boats
-Speedboats and jet skis are tied up along the rivers. Walk or swim up to one and press F. They pass under the bridges, slide wide in turns, and get stuck on land, where R floats them again. There are fewer in winter. `await BOATS()` from `tools/boats.js` checks them in the page.
+Speedboats and jet skis are tied up along the rivers and around Lake Lansing. Walk or swim up to one and press F. They pass under the bridges, slide wide in turns, and get stuck on land, where R floats them again. There are fewer in winter. `await BOATS()` from `tools/boats.js` checks them in the page.
 
 ## Time, seasons and weather
 Pick them in the garage or press 1, 2 and 3 while driving. The choice is kept in the browser; a snowy night is the default. "Passing by" runs a full day in 12 minutes and "Changing" switches the weather every minute or two. All colours and amounts are in `sky.js`: light and shadow by hour (`DAY`), ground, roof and leaf colours (`SEASONS`, `LEAVES`), and rain, snow, fog and street grip (`WEATHER`). Plow missions always switch to winter and change back afterwards. Seconds per hour is `HOUR`.

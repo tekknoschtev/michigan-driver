@@ -6,7 +6,7 @@
 import json, osmium
 from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
-S, W, N, E = 42.7075, -84.5675, 42.7500, -84.4035
+S, W, N, E = 42.7075, -84.5675, 42.7710, -84.3815
 SRC = str(ROOT / 'data/raw/michigan.osm.pbf')
 KEYS = ('highway', 'building', 'building:part', 'natural', 'waterway', 'landuse', 'leisure', 'amenity', 'railway', 'man_made', 'tourism', 'historic', 'shop', 'emergency', 'place', 'aeroway', 'bridge')
 want = lambda t: any(k in t for k in KEYS)
