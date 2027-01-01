@@ -49,8 +49,12 @@ Object.assign(CARS, {
   cruiser: { name: 'Motorcycle', two: true, seat: .78, reach: .05, length: 2.35, width: .85, height: 1.2, wheelbase: 1.65, mass: 320, hp: 85, zeroSixty: 4.6, topMph: 118, turnDia: 7, cda: .45, grip: .86, regen: .05, body: 1.1, snow: .52, plow: 1 },
   sportbike: { name: 'Sport bike', two: true, seat: .88, reach: .42, length: 2.05, width: .72, height: 1.15, wheelbase: 1.42, mass: 200, hp: 95, zeroSixty: 3.9, topMph: 165, turnDia: 7, cda: .33, grip: .97, regen: .05, body: .95, snow: .48, plow: .9 },
   moped: { name: 'Moped', two: true, seat: .84, reach: .12, edge: 1, cruise: 12, maxRank: 4, length: 1.8, width: .7, height: 1.1, wheelbase: 1.28, mass: 105, hp: 11, zeroSixty: 0, launch: 3.4, topMph: 48, turnDia: 4.6, cda: .5, grip: .84, regen: .05, body: 1.2, snow: .55, plow: 1 },
-  bicycle: { name: 'Bicycle', two: true, seat: .92, reach: .30, edge: .7, cruise: 5.5, maxRank: 3, length: 1.75, width: .6, height: 1.06, wheelbase: 1.08, mass: 14, hp: 3, zeroSixty: 0, launch: 2.6, topMph: 24, boostTop: 1.9, turnDia: 3.8, cda: .4, grip: .8, regen: .02, body: 1.3, snow: .65, plow: .8 }
+  bicycle: { name: 'Bicycle', two: true, seat: .92, reach: .30, edge: .7, cruise: 5.5, maxRank: 3, length: 1.75, width: .6, height: 1.06, wheelbase: 1.08, mass: 14, hp: 3, zeroSixty: 0, launch: 2.6, topMph: 24, boostTop: 1.9, turnDia: 3.8, cda: .4, grip: .8, regen: .02, body: 1.3, snow: .65, plow: .8 },
+  // at home on snow and hopeless on dry ground; sled: it has a rider, but it never leans or throws them off
+  snowmobile: { name: 'Snowmobile', two: true, sled: true, seat: .72, reach: .40, length: 3, width: 1.16, height: 1.26, wheelbase: 1.7, mass: 250, hp: 110, zeroSixty: 4.4, topMph: 95, turnDia: 8, cda: .6, grip: .88, regen: .07, body: 1, snow: 1.1, plow: .03 }
 });
+// You, on foot. Kept out of every list of vehicles.
+Object.defineProperty(CARS, 'foot', { enumerable: false, value: { name: 'On foot', foot: true, length: .5, width: .5, height: 1.85, wheelbase: 1, mass: 80, hp: 0, topMph: 20, plow: 1, walk: 4.6, run: 8.8 } });
 /* Who is out there. street and park are chances out of roughly 1000; seasons and where limit it; only one of each rare kind is on the road at a time. */
 const TIERS = ['Common', 'Uncommon', 'Rare', 'Very rare', 'Legendary'], WARM = ['spring', 'summer'], CASH = [250, 400, 750, 1500, 3000];
 const FLEET = {
@@ -66,6 +70,7 @@ const FLEET = {
   moped: { tier: 1, street: (w, s) => s === 'winter' ? 2 : 16, park: (w, s) => s === 'winter' ? 3 : 14, hint: 'Campus, mostly spring to fall', paints: [[.52, .80, .76], [.94, .48, .46], [.96, .92, .82], [.98, .80, .34]] },
   cruiser: { tier: 1, street: (w, s) => s === 'winter' ? 1.5 : 22, park: (w, s) => s === 'winter' ? 2 : 14, hint: 'Mostly spring to fall', paints: [[.20, .21, .27], [.72, .16, .18], [.20, .34, .62], [.88, .48, .16]] },
   sportbike: { tier: 2, street: (w, s) => s === 'winter' ? .6 : 13, park: (w, s) => s === 'winter' ? .8 : 6, hint: 'Mostly spring to fall', paints: [[.88, .18, .20], [.20, .42, .92], [.36, .80, .30], [.96, .76, .18]] },
+  snowmobile: { tier: 2, park: 6, seasons: ['winter'], hint: 'Winter only: often parked near where you start', paints: [[.92, .28, .20], [.20, .46, .90], [.36, .78, .30], [.96, .62, .16]] },
   monster: { tier: 4, street: 1, park: .3, paints: [[.50, .22, .72], [.16, .62, .30], [.92, .30, .12]] }
 };
 function odds(id, what, season, snowing, raining, x, y) {
@@ -207,7 +212,7 @@ const SHAPE = {
   },
   schoolbus: { box: true, seg: 2, step: 2, axles: [.33, -.24], wheelR: .48, scale: 1 }, ambulance: { box: true, step: 2, axles: [.34, -.27], wheelR: .38, scale: 1.05 }, icecream: { box: true, step: 2, axles: [.33, -.28], wheelR: .36, scale: 1.05 },
   garbage: { box: true, seg: 2, step: 2, axles: [.33, -.25], wheelR: .5, scale: 1 }, fire: { box: true, seg: 2, step: 2, axles: [.29, -.27], wheelR: .5, scale: 1 }, tractor: { box: true, step: 2, axles: [], wheelR: .5, scale: 1.1 }, monster: { box: true, step: 2, axles: [], wheelR: .85, scale: 1.1 },
-  cruiser: { box: true, axles: [], wheelR: .34, scale: 1.3 }, sportbike: { box: true, axles: [], wheelR: .31, scale: 1.3 }, moped: { box: true, axles: [], wheelR: .24, scale: 1.3 }, bicycle: { box: true, axles: [], wheelR: .34, scale: 1.3 }
+  cruiser: { box: true, axles: [], wheelR: .34, scale: 1.3 }, sportbike: { box: true, axles: [], wheelR: .31, scale: 1.3 }, moped: { box: true, axles: [], wheelR: .24, scale: 1.3 }, bicycle: { box: true, axles: [], wheelR: .34, scale: 1.3 }, snowmobile: { box: true, axles: [], wheelR: .2, scale: 1.25 }
 };
 SHAPE.taxi = { ...SHAPE.sedan, sign: 'taxi' }; SHAPE.police = { ...SHAPE.sedan, sign: 'bar', doorWhite: true };
 for (const id in SHAPE) { const S = SHAPE[id]; S.scale = S.scale || 1.2; S.seg = S.seg || 1; S.step = S.step || 1; S.layers = Math.ceil(CARS[id].height / LAYER / S.step) + (S.rails ? 1 : 0); }
@@ -314,6 +319,14 @@ const BOX = {                                        // vehicles that are easier
     if (x > .44 && x < .62 && z > .8 && z < .96 && ay < .1) return x > .52 ? LAMP0 : P; if (z > .98 && z < 1.1 && Math.abs(x - .38) < .09 && ay < .34) return ay > .24 ? RUBBER : STEEL;
     if (x > .3 && x < .5 && z > .26 && z < 1 && ay < .25 - Math.abs(z - .6) * .2) return P; if (x > -.25 && x <= .32 && z > .24 && z < .36 && ay < .2) return FRAME; if (x > .46 && x < .86 && z > .42 && z < .54 && ay < .13) return P;
     if (x > -.82 && x < -.12 && z > .34 && z < .74 && ay < .22 - Math.max(0, z - .6) * .3) return P; return x > -.72 && x < -.1 && z >= .74 && z < .87 && ay < .17 ? LEATHER : null;
+  },
+  snowmobile(x, ay, z, P, RED) {
+    const tip = x > 1.15 ? (x - 1.15) * .75 : 0; if (x > .15 && x < 1.5 && ay > .42 && ay < .56 && z > tip && z < tip + .1) return P; if (Math.abs(x - .75) < .07 && ay > .22 && ay < .52 && z > .08 && z < .42) return FRAME;
+    if (x < .5 && x > -1.42 && ay < .2 && z < .34) { const e = Math.max(x - .32, -1.24 - x, 0); return Math.hypot(e, z - .17) < .18 ? ((x * 5 + 50) % 1) < .35 ? [70, 73, 84] : RUBBER : null; }
+    if (x < -1.3 && x > -1.5 && ay < .26 && z > .3 && z < .44) return FRAME; if (x < -1.32 && x > -1.44 && z > .58 && z < .7 && ay < .18) return RED;
+    if (x > .2 && x < 1.3 && z >= .3 && z < .88 - Math.max(0, x - .55) * .5 && ay < .36 - Math.max(0, x - .8) * .35) return x > .95 && z > .5 && z < .66 && ay > .07 ? LAMP0 : z < .38 ? FRAME : ay > .24 && Math.abs(z - .5 - x * .12) < .06 ? CREAM : P;
+    if (x > .3 && x < .74 && z >= .8 && z < 1.24 - (x - .3) * .8 && ay < .25) return PANE; if (x > .1 && x < .26 && z > .92 && z < 1.03 && ay < .36) return ay > .24 ? RUBBER : STEEL;
+    if (x > -1.35 && x <= .2 && z >= .34 && z < .56 && ay < .25) return P; if (x > -1.15 && x <= .2 && z >= .56 && z < .74 && ay < .19) return z > .67 ? LEATHER : FRAME; if (x > -.6 && x < .6 && ay > .2 && ay < .4 && z > .24 && z < .32) return FRAME; return null;
   },
   monster(x, ay, z, P, RED) {
     for (const c of [1.65, -1.65]) { const w = tyre(x, z, ay, c, .86, .86, 1.45, [214, 220, 232]); if (w) return w; if (Math.abs(x - c) < .12 && z > .76 && z < .98 && ay < .9) return [196, 60, 50]; }
