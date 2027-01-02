@@ -44,9 +44,11 @@ function trim(P, a, b) {                              // cut a metres from the f
 }
 /* Closed streets: nobody turns into one, or into a street that only leads to one. Cars already on one drive off it. */
 let shut = new Set(), blocked = new Set(), dead = new Set(); const legKey = o => o.dir > 0 ? o.e : o.e.back || (o.e.back = {}), avoid = o => shut.has(o.e) || dead.has(legKey(o));
+/* Where a divided street is closed ahead, the only way on is back along the other side: leave it at the junction before instead. */
+const ends = o => o.dir > 0 ? o.e.pts : [...o.e.pts].reverse(), hairpin = (o, real) => { const open = real.filter(q => !avoid(q)); if (!open.length || open.length === real.length) return false; const P = ends(o), n = P.length, h = heading(P[n - 2], P[n - 1]); return open.every(q => { const Q = ends(q); return Math.abs(wrap(heading(Q[0], Q[1]) - h)) > 2.5; }); };
 function close(list) {
   shut = new Set(list); blocked = new Set(); dead = new Set(); hub = null; if (!shut.size) return; const n = new Map(); for (const e of shut) for (const q of [e.a, e.b]) n.set(q, (n.get(q) || 0) + 1); for (const [q, k] of n) if (k > 1) blocked.add(q);
-  for (let more = true; more;) { more = false; for (const e of edges) for (const dir of e.one ? [1] : [1, -1]) { const o = { e, dir }, to = dir > 0 ? e.b : e.a; if (avoid(o)) continue; const on = to.out.filter(q => q.e !== e), real = on.filter(q => q.e.rank); if (blocked.has(to) || (real.length ? real.every(avoid) : on.length ? on.every(avoid) : e.one)) { dead.add(legKey(o)); more = true; } } }
+  for (let more = true; more;) { more = false; for (const e of edges) for (const dir of e.one ? [1] : [1, -1]) { const o = { e, dir }, to = dir > 0 ? e.b : e.a; if (avoid(o)) continue; const on = to.out.filter(q => q.e !== e), real = on.filter(q => q.e.rank); if (blocked.has(to) || hairpin(o, real) || (real.length ? real.every(avoid) : on.length ? on.every(avoid) : e.one)) { dead.add(legKey(o)); more = true; } } }
 }
 /* Would closing this street leave a one-way street, or a whole junction, with nowhere to go? */
 const leads = e => [e.a, e.b].some(n => { const rest = n.out.filter(o => o.e !== e && o.e.rank); return rest.length < 2 || edges.some(q => q.one && q.rank && q.b === n && !rest.some(o => o.e !== q)); });
