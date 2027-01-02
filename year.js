@@ -14,7 +14,7 @@ const HOUR = 30, LONG = 360;      // seconds of play in an hour, and the least a
 const AGENDA = [
   { m: 0, d: 1, from: 8, to: 14, ev: 'snow', name: 'Snow day' },
   { m: 6, d: 3, from: 21.8, to: 23.3, ev: 'fireworks', name: 'July fireworks' },
-  { m: 8, d: 5, from: 12, to: 16, ev: 'game', name: 'Game day' }, { m: 9, d: 5, from: 12, to: 16, ev: 'game', name: 'Game day' }, { m: 10, d: 5, from: 12, to: 16, ev: 'game', name: 'Game day' },
+  { m: 8, d: 5, from: 12, to: 16, ev: 'game', name: 'Game day' }, { m: 9, d: 5, from: 9, to: 11, ev: 'parade', long: 600, name: 'Homecoming parade' }, { m: 9, d: 5, from: 12, to: 16, ev: 'game', name: 'Game day' }, { m: 10, d: 5, from: 12, to: 16, ev: 'game', name: 'Game day' },
   { m: 11, d: 6, from: 22.5, to: 24, ev: 'fireworks', name: 'New Year’s Eve fireworks' }
 ];
 /* The hour on a plain day (sunrise 7, sunset 18.8, which is what the light in sky.js is made for) that has the same light as this hour in month m */
@@ -24,7 +24,7 @@ function sun(hour, m) {
 const now = t => AGENDA.find(a => a.m === t.m && a.d === t.d && t.hour >= a.from && t.hour < a.to) || null;
 /* Moves the clock on by dt seconds. Returns what changed: '', 'day' or 'month' */
 function step(t, dt) {
-  const a = now(t), pace = a ? Math.min(1 / HOUR, (a.to - a.from) / LONG) : 1 / HOUR; t.hour += dt * pace; if (t.hour < 24) return '';
+  const a = now(t), pace = a ? Math.min(1 / HOUR, (a.to - a.from) / (a.long || LONG)) : 1 / HOUR; t.hour += dt * pace; if (t.hour < 24) return '';
   t.hour -= 24; if (++t.d < 7) return 'day'; t.d = 0; if (++t.m > 11) { t.m = 0; t.y++; } return 'month';
 }
 const stamp = t => ((t.y * 12 + t.m) * 7 + t.d) * 24 + t.hour;

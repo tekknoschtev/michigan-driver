@@ -41,6 +41,13 @@ function trim(P, a, b) {                              // cut a metres from the f
   const cut = (Q, d) => { Q = Q.slice(); while (Q.length > 1 && d > 0) { const L = Math.hypot(Q[1][0] - Q[0][0], Q[1][1] - Q[0][1]); if (L > d) { Q[0] = [Q[0][0] + (Q[1][0] - Q[0][0]) * d / L, Q[0][1] + (Q[1][1] - Q[0][1]) * d / L, Q[0][2] + (Q[1][2] - Q[0][2]) * d / L]; return Q; } if (Q.length === 2) return Q; Q.shift(); d -= L; } return Q; };
   return cut(cut(P, a).reverse(), b).reverse();
 }
+/* Closed streets: nobody turns into one, or into a street that only leads to one. Cars already on one drive off it. */
+let shut = new Set(), blocked = new Set(), dead = new Set(); const legKey = o => o.dir > 0 ? o.e : o.e.back || (o.e.back = {}), avoid = o => shut.has(o.e) || dead.has(legKey(o));
+function close(list) {
+  shut = new Set(list); blocked = new Set(); dead = new Set(); hub = null; if (!shut.size) return; const n = new Map(); for (const e of shut) for (const q of [e.a, e.b]) n.set(q, (n.get(q) || 0) + 1); for (const [q, k] of n) if (k > 1) blocked.add(q);
+  for (let more = true; more;) { more = false; for (const e of edges) for (const dir of e.one ? [1] : [1, -1]) { const o = { e, dir }, to = dir > 0 ? e.b : e.a; if (avoid(o)) continue; const on = to.out.filter(q => q.e !== e), real = on.filter(q => q.e.rank); if (blocked.has(to) || (real.length ? real.every(avoid) : on.length ? on.every(avoid) : e.one)) { dead.add(legKey(o)); more = true; } } }
+}
+const closed = t => t.legs.some(l => shut.has(l.e) && l.s1 > t.d - 2 && l.s0 < t.d + 2);
 const heading = (a, b) => Math.atan2(b[1] - a[1], b[0] - a[0]), wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 function add(t, x, y, z) { const n = t.pts.length, l = t.pts[n - 1]; if (l) { const d = Math.hypot(x - l[0], y - l[1]); if (d < .05) return; t.pts.push([x, y, l[2] + d, z]); } else t.pts.push([x, y, 0, z]); }
 const end = t => t.pts[t.pts.length - 1][2];
@@ -65,6 +72,7 @@ function addLeg(t, out) {
 }
 function next(t) {
   const leg = t.legs[t.legs.length - 1], n = leg.to; let c = n.out.filter(o => o.e !== leg.e); if (!c.length) c = n.out.filter(o => o.e === leg.e);
+  if (shut.size) { const q = c.filter(o => !avoid(o)), back = n.out.filter(o => o.e === leg.e), open = c.filter(o => !shut.has(o.e)); if (shut.has(leg.e)) c = open.length ? open : c; else if (q.length && !blocked.has(n)) c = q; else if (back.length) c = back; else if (open.length) c = open; }      // turn round at a closed street rather than drive into it
   if (!c.length || n.x < B[0] + 14 || n.x > B[2] - 14 || n.y < B[1] + 14 || n.y > B[3] - 14) return false;
   const l = t.pts.length, h = heading(t.pts[l - 2], t.pts[l - 1]), big = CARS[t.kind].length > 8, top = CARS[t.kind].maxRank || 9;
   const w = c.map(o => { const p = o.dir > 0 ? o.e.pts : [...o.e.pts].reverse(), q = Math.abs(wrap(heading(p[0], p[1]) - h)); return (q > 2.4 ? .01 : Math.exp(-q * .9)) * [.02, .6, 1.4, 1.8, 2, 2.4][o.e.rank] * (big && o.e.rank < 2 ? .05 : 1) * (o.e.rank > top ? .001 : 1); });
@@ -89,7 +97,7 @@ function spawn(kind, x, y, lo, hi, clear) {           // somewhere on a street b
   gather(x, y, hi); if (!spots.length) return null;
   for (let k = 0; k < 40; k++) {
     let r = rand() * total[total.length - 1], a = 0, b = spots.length; while (a < b - 1) { const m = a + b >> 1; total[m] <= r ? a = m : b = m; } const e = spots[a], s = e.len * (.15 + rand() * .7), dir = e.one || rand() < .5 ? 1 : -1;
-    const m = e.pts[Math.floor(e.pts.length / 2)], q = Math.hypot(m[0] - x, m[1] - y); if (q > hi + e.len || q < lo - e.len || CARS[kind].length > 8 && e.rank < 2 || e.rank > (CARS[kind].maxRank || 9)) continue;
+    if (shut.size && avoid({ e, dir })) continue; const m = e.pts[Math.floor(e.pts.length / 2)], q = Math.hypot(m[0] - x, m[1] - y); if (q > hi + e.len || q < lo - e.len || CARS[kind].length > 8 && e.rank < 2 || e.rank > (CARS[kind].maxRank || 9)) continue;
     const t = make(kind, { e, dir }, s); if (!t) continue; const d = Math.hypot(t.x - x, t.y - y); if (d > lo && d < hi && clear(t)) return t;
   }
   return null;
@@ -160,7 +168,7 @@ function rejoin(t, x, y, h) {                          // after a crash: carry o
   let best = 1e9, bd = 0; for (let d = Math.max(t.pts[0][2] + CARS[t.kind].wheelbase, t.d - 12); d < Math.min(end(t) - 1, t.d + 30); d += 1) { const p = at(t, d), q = Math.hypot(p[0] - x, p[1] - y); if (q < best) { best = q; bd = d; } }
   if (best > 9) return false; t.d = bd; t.lat = t.latT = t.latV = t.yaw = 0; t.ox = t.oy = t.oh = 0; t.i = 1; pose(t); const dh = wrap(h - t.h); if (Math.abs(dh) > 1.3) return false; t.ox = x - t.x; t.oy = y - t.y; t.oh = dh; t.v = 0; t.stuck = 0; pose(t); return true;
 }
-return { edges, nodes, signals, light, spawn, step, drop, rejoin, pose };
+return { edges, nodes, signals, light, spawn, step, drop, rejoin, pose, close, closed, avoid, get shut() { return shut; } };
 }
 root.TrafficNet = TrafficNet; if (typeof module !== 'undefined') module.exports = TrafficNet;
 })(typeof window !== 'undefined' ? window : globalThis);

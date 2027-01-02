@@ -28,7 +28,7 @@ Traffic keeps to the real roads, stops at lights and takes turns at junctions. D
 ## The year
 The title screen offers a year or Free Play. A year starts on a random day at a random spot in town, on foot, with one ordinary vehicle nearby. Your own cars wait outside Alumni Memorial Chapel (`HOME` in `game.js`), and any you leave across town are back there when you sleep or when you come to the Chapel (`carsHome`). That last part is true in Free Play too. `await CHAPEL()` from `tools/chapel.js` checks it.
 
-`year.js` holds the calendar: twelve months of one week each, with an hour every 30 seconds, so a year is about 17 hours of play. Sunrise and sunset are Lansing's real ones for each month, and each month has its own mix of weather. Events are in the `AGENDA` list. The clock slows down for them, so each lasts at least 6 minutes. Z, or a tap on the date, opens the calendar, where you can sleep until morning, the next event or the next month.
+`year.js` holds the calendar: twelve months of one week each, with an hour every 30 seconds, so a year is about 17 hours of play. Sunrise and sunset are Lansing's real ones for each month, and each month has its own mix of weather. Events are in the `AGENDA` list. The clock slows down for them, so each lasts at least 6 minutes (`long` sets another length). Z, or a tap on the date, opens the calendar, where you can sleep until morning, the next event or the next month.
 
 The year is saved in the browser every 10 seconds and when you leave. Free Play is the old menu: any vehicle, place, season and weather, with nothing saved but your collection. `node tools/test_year.js` checks the calendar, and `await YEAR()` from `tools/year.js` plays through it in the page.
 
@@ -39,7 +39,7 @@ The year is saved in the browser every 10 seconds and when you leave. Free Play 
 `two: true` in `cars.js` marks a vehicle with a rider. Bicycles wait at the map's real bike racks and keep to the edge of smaller streets, where traffic goes round them. Motorcycles are rare in winter. A hard knock throws you off for a moment. Hitting a rider scores nothing and ends your chain; they always jump clear.
 
 ## One of a kind
-Seven vehicles exist only once, each parked at a spot that suits it (`ONEOFF` in `cars.js`). They never turn up in traffic, they twinkle until you have driven them, and the collection gives a hint for each. Leave one behind and it goes back to its spot. Once found, its spot is marked pink on the map. The moon rover floats over jumps (`float`), and the ice cream cow is only out in spring and summer. `await ODD()` from `tools/oddities.js` checks them in the page, and `await SHOW.rides()` from `tools/show.js` draws them side by side.
+Eight vehicles exist only once, each parked at a spot that suits it (`ONEOFF` in `cars.js`). They never turn up in traffic, they twinkle until you have driven them, and the collection gives a hint for each. Leave one behind and it goes back to its spot. Once found, its spot is marked pink on the map. The moon rover floats over jumps (`float`), and the ice cream cow is only out in spring and summer. The homecoming float is only there on homecoming Saturday, where the parade lines up. `await ODD()` from `tools/oddities.js` checks them in the page, and `await SHOW.rides()` from `tools/show.js` draws them side by side.
 
 ## On foot and other people
 In Free Play you start on the sidewalk with your cars parked close by (`settleIn` in `game.js`). WASD walks the way you press on screen, Shift runs, Space jumps, H waves. F gets in or out, always on foot in between, and picks the vehicle you face when several are close. G only gets out, and getting out at speed means a tumble. A car that hits you knocks you over for a moment and that is all.
@@ -73,6 +73,11 @@ Pick them in the garage or press 1, 2 and 3 while driving. The choice is kept in
 
 ## Emergency vehicles
 Traffic pulls to the curb and stops for any vehicle with its siren on, and holds at junctions ahead of it (`giveWay` in `traffic.js`). It works for ambulances, fire engines and some police cars in traffic, for police chasing you, and for the one you drive. `node tools/test_siren.js` checks it (add `-5900 800` for Lansing).
+
+## The homecoming parade
+On homecoming Saturday in October, or whenever you pick it in Free Play, a parade goes down Abbot Road, along Grand River Avenue and down Farm Lane, like the real one. `parade.js` holds the route, the line-up (`ORDER`), the closed streets and the places people watch from; `paradeStep` in `game.js` runs it. The real parade is usually on Friday evening. Here it is on Saturday morning, before the game. The floats and the band's tune are invented.
+
+Those streets close (`close` in `traffic.js`): traffic stays out of them and out of streets that only lead there, and turns round if it has to. Barriers and signs stand across the side streets, and you can drive through them. Park in front of the parade and it waits. Drive along with it for points, more in a float. Anything you knock out of line finds its way back, and the band dives clear like everybody else. `node tools/test_parade.js` checks the route and ten minutes of traffic around it, and `await HOMECOMING()` from `tools/parade.js` checks the rest in the page.
 
 ## Local events
 Game day, snow day and Capitol fireworks are listed in `town.js`. "Surprise me" starts one now and then while you drive; they pause during missions. The view stays with you. Near the stadium or the Capitol a prompt offers V (or a tap) to watch the show; V again or driving off goes back.

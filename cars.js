@@ -64,6 +64,7 @@ Object.assign(CARS, {
   rover: { name: 'Moon rover', two: true, sled: true, seat: .84, reach: .1, sit: -.1, float: .34, length: 3.2, width: 2.1, height: 2.1, wheelbase: 2.3, mass: 420, hp: 90, zeroSixty: 0, launch: 5, topMph: 52, turnDia: 6, cda: .9, grip: .84, regen: .05, body: 1.2, snow: 1.15, plow: 0 },
   ballcart: { name: 'Bullpen cart', two: true, sled: true, seat: .8, reach: .1, sit: .35, length: 3.1, width: 1.7, height: 2.1, wheelbase: 1.9, mass: 540, hp: 48, zeroSixty: 0, launch: 3.8, topMph: 38, turnDia: 6, cda: .9, grip: .84, regen: .05, body: 1.2, snow: .6, plow: .6 },
   cowvan: { name: 'Ice cream cow', length: 5.2, width: 2.1, height: 2.6, wheelbase: 3.1, mass: 2500, hp: 220, zeroSixty: 9.5, topMph: 88, turnDia: 12, cda: 1.5, grip: .7, regen: .04, body: .6, snow: .6, plow: .4 },
+  float: { name: 'Homecoming float', two: true, sled: true, seat: 1.34, reach: .12, sit: 2.5, length: 7.6, width: 2.6, height: 1.5, wheelbase: 4.4, mass: 3800, hp: 120, zeroSixty: 0, launch: 2.2, topMph: 30, boostTop: 1.8, turnDia: 13, cda: 3, grip: .7, regen: .06, body: .6, snow: .6, plow: .3 },
   shopcart: { name: 'Giant shopping cart', two: true, sled: true, seat: 1.1, reach: .14, sit: .1, length: 3.5, width: 1.9, height: 2.3, wheelbase: 2.4, mass: 700, hp: 210, zeroSixty: 5.2, topMph: 82, turnDia: 6, cda: .8, grip: .74, regen: .03, body: 1.3, snow: .5, plow: .8 }
 });
 // You, on foot. Kept out of every list of vehicles.
@@ -96,6 +97,7 @@ const ONEOFF = {
   ballcart: { at: [-5284, 915, .8], hint: 'Waiting on the infield in downtown Lansing', paints: [[.97, .96, .94]] },
   runabout: { at: [-5499, 514, .3], hint: 'Outside the museum of Lansing-built cars', paints: [[.56, .14, .16]] },
   oldfire: { at: [-5552, 2306, 0], hint: 'On show in Old Town', paints: [[.84, .14, .13]] },
+  float: { at: [-327.5, 1687.5, 0], when: 'parade', hint: 'Homecoming only, up where the parade lines up', paints: [[.16, .46, .33]] },
   shopcart: { at: [5030, -432.5, 1.1], hint: 'Somebody left it at the mall in Okemos', paints: [[.90, .22, .24]] }
 };
 for (const id in ONEOFF) FLEET[id] = { tier: 5, ...ONEOFF[id] };
@@ -240,7 +242,7 @@ const SHAPE = {
   garbage: { box: true, seg: 2, step: 2, axles: [.33, -.25], wheelR: .5, scale: 1 }, fire: { box: true, seg: 2, step: 2, axles: [.29, -.27], wheelR: .5, scale: 1 }, tractor: { box: true, step: 2, axles: [], wheelR: .5, scale: 1.1 }, monster: { box: true, step: 2, axles: [], wheelR: .85, scale: 1.1 },
   cruiser: { box: true, axles: [], wheelR: .34, scale: 1.3 }, sportbike: { box: true, axles: [], wheelR: .31, scale: 1.3 }, moped: { box: true, axles: [], wheelR: .24, scale: 1.3 }, bicycle: { box: true, axles: [], wheelR: .34, scale: 1.3 }, snowmobile: { box: true, axles: [], wheelR: .2, scale: 1.25 }, jetski: { box: true, axles: [], wheelR: .2, scale: 1.25 }, boat: { box: true, axles: [], wheelR: .2, scale: 1.1 }
 };
-for (const [id, seg, scale] of [['resurfacer', 1, 1.15], ['oldfire', 2, 1.05], ['runabout', 1, 1.25], ['rover', 1, 1.2], ['ballcart', 1, 1.2], ['cowvan', 1, 1.15], ['shopcart', 1, 1.2]]) SHAPE[id] = { box: true, seg, step: seg, axles: [], wheelR: .3, scale };
+for (const [id, seg, scale] of [['resurfacer', 1, 1.15], ['oldfire', 2, 1.05], ['runabout', 1, 1.25], ['rover', 1, 1.2], ['ballcart', 1, 1.2], ['cowvan', 1, 1.15], ['shopcart', 1, 1.2], ['float', 2, 1.05]]) SHAPE[id] = { box: true, seg, step: seg, axles: [], wheelR: .3, scale };
 SHAPE.cowvan.axles = [.3, -.3]; SHAPE.cowvan.wheelR = .36;
 SHAPE.taxi = { ...SHAPE.sedan, sign: 'taxi' }; SHAPE.police = { ...SHAPE.sedan, sign: 'bar', doorWhite: true };
 for (const id in SHAPE) { const S = SHAPE[id]; S.scale = S.scale || 1.2; S.seg = S.seg || 1; S.step = S.step || 1; S.layers = Math.ceil(CARS[id].height / LAYER / S.step) + (S.rails ? 1 : 0); }
@@ -419,6 +421,12 @@ const BOX = {                                        // vehicles that are easier
     if (x > 2.2) return ay > .62 && z > .78 && z < 1 ? LAMP0 : P; if (x < -2.4) return ay > .78 && z > .8 && z < 1.1 ? RED : z > 1.3 && z < 1.85 && ay < .7 ? PANE : P; if (x > .55 && z > 1.3 && z < 1.95 && (ay > .78 || x > 1.2)) return Math.abs(x - 1.0) < .06 && ay > .78 ? P : PANE;
     if (ay > .84 && x > -1.5 && x < .1) { if (z > 1.2 && z < 1.72) return LIT; if (z >= 1.72 && z < 1.9) return ((x % .4) + .4) % .4 < .2 ? PINK : CREAM; }
     return ay > .8 && (spot(-.6, .78, .5, .26) || spot(.75, .95, .32, .2) || spot(-2, 1.5, .4, .4) || spot(1.7, .9, .22, .2)) || z > 1.95 && (Math.hypot(x + 1.9, ay - .3) < .42 || Math.hypot(x - .7, ay - .1) < .34) || nose && z > 1.1 && ay < .3 && x < 2.1 ? BLOT : P;
+  },
+  float(x, ay, z, P, RED) {                          // a trailer with a skirt all round; what stands on it is drawn by the game (topper)
+    const e = 3.8 - Math.abs(x), hw = 1.3 - Math.max(0, .35 - e) * .7; if (e < 0 || ay > hw) return null; const side = ay > hw - .12 || e < .12, u = ay > hw - .12 ? x : ay;
+    if (z < .96) { if (!side) return z > .84 ? CREAM : null; if (z < .12) return null; if (x > 3.68 && ay > .8 && ay < 1.05 && z > .5 && z < .7) return LAMP0; if (x < -3.68 && ay > .8 && ay < 1.05 && z > .5 && z < .7) return RED; const c = .62 + .2 * Math.abs(Math.cos(u * 3.5)); return z > .9 ? [240, 200, 90] : z > c ? CREAM : z < .2 ? P.map(v => v * .75) : P; }
+    if (x > 3.0 && x < 3.3 && ay < .5 && z < 1.3) return P; if (x > 1.9 && x < 2.5 && ay < .4 && z < 1.3) return LEATHER; if (x > 1.75 && x < 1.9 && ay < .4) return LEATHER; if (x < 1.3 && Math.abs(Math.abs(x + 1.1) - 2.3) < .06 && ay > 1.02 && ay < 1.14) return [240, 200, 90];
+    return x < 1.1 && x > -3.3 && ay < 1.0 && z < 1.12 ? P : null;
   },
   shopcart(x, ay, z, P, RED) {
     for (const c of [1.15, -1.15]) { const q = .62; if (Math.abs(ay - q) < .1) { const d = Math.hypot(x - c, z - .22); if (d < .23) return d < .1 ? STEEL : RUBBER; } if (Math.abs(ay - q) < .06 && Math.abs(x - c) < .06 && z > .4 && z < .62) return STEEL; }
