@@ -16,7 +16,7 @@ Traffic keeps to the real roads, stops at lights and takes turns at junctions. D
 - Most building heights are estimates. OSM has floor counts for about 1,200 of roughly 27,600 buildings. Edit the `HALLS` table in `tools/build_map.py` to correct a building, then rebuild.
 - What a building is (dorm, academic, house, shop, apartments, solar roof) comes from OSM. Its wall colour, window pattern, door, dormers and shop signs are guesses in `looks.js`. To correct one, add it to `NAMED` there.
 - Roofs are gabled or hipped where OSM says so, otherwise generated. Yard trees and woodland trees are generated.
-- Hand-made: Spartan Stadium, Beaumont Tower, the Spartan statue, The Rock, the power plant stacks and the water tower. In Lansing and Okemos: the Capitol dome, the top of Boji Tower, the three Eckert stacks, Jackson Field's diamond and lights, and the Meridian clock tower. All modelled by eye.
+- Hand-made: Spartan Stadium, Beaumont Tower, the Spartan statue, The Rock, the power plant stacks and the water tower. In Lansing and Okemos: the Capitol dome, the top of Boji Tower, the three Eckert stacks, Jackson Field's diamond and lights, and the Meridian clock tower. All modelled by eye. Potter Park Zoo has its own section below.
 - Anything taller than 30 m is drawn shorter than life, so towers don't hide whole blocks. Which road passes over which comes from OpenStreetMap; how high it goes, and which freeways are sunken, is worked out (see Bridges, ramps and sunken freeways).
 - Bushes, benches, trash cans, cones, snowbanks, snowmen, most signs and every parked car are invented. `game.js` places them along the real roads, paths, walls and parking lots.
 - Traffic, its speeds, the light timing and the campus bus livery are invented. Everything except the Tesla and CR-V is generic, with estimated numbers.
@@ -94,6 +94,16 @@ In December about four houses in five put lights up, each on its own day from Mo
 
 A big tree stands in front of the Capitol all week. On Wednesday at 6:00 PM a crowd gathers and it is lit, with fireworks. The real one is lit in November. On Christmas Eve, Friday from 6:00 to 9:00 PM, carolers go from house to house and every door on foot has something from the kitchen. One vehicle is only out in December. Both events are in Free Play under In town. `node tools/test_xmas.js` checks the plan and `await MERRY()` (load `tools/play.js` and `tools/xmas.js` in the page) checks it in the game.
 
+## Potter Park Zoo
+The zoo is laid out by hand: 26 exhibits with about 70 animals, each about where it is on the zoo's 2026 map, beside the real paths and buildings. It is best on foot. Fences are solid at every height, so nothing with wheels gets in, and nothing in there can be hurt.
+
+- `zoo.js` holds who lives where (`YARDS`), how each kind behaves (`KINDS`), and what they do: wander, nap, climb, swim, and come over, stare or keep away when you walk up. Wave with H and see who cares.
+- `beasts.js` draws them as stacks of small flat shapes, like the cars and people. Small animals are drawn larger than life (`SIZE`). The same drawings fill the "Zoo animals" page in the menu, which lists everyone you have spotted, with hints for the rest. It is kept in the browser.
+- `calls.js` makes their voices from oscillators and noise. The emu's comes from its throat pouch.
+- On December evenings, or with Christmas Eve or the tree lighting picked in Free Play, the zoo lights up, as the real one does.
+
+Names on the signs are ones listed on the zoo's own website at the end of 2026. Animals move and zoos change, so correct them in `YARDS`, and in the list in `tools/test_zoo.js`. Fence lines, rocks, perches and signs are invented, and the drawings are original. This is a fan-made tribute, not connected with the zoo. `node tools/test_zoo.js` checks the fences and hours of wandering; `await ZOO()` (load `tools/play.js` and `tools/zoo.js` in the page) checks it in the game.
+
 ## Road work
 Every month of the year, and every visit to Free Play, about 26 stretches of road are dug up, and only six in winter. `works.js` picks them from a number (the month), so a saved year finds the same ones again. Most close the kerb lane behind a line of barrels, and traffic merges and slows down. The others close a whole street between two junctions, and traffic goes around, with the same `close` the parade uses. Streets are only closed where everybody can still get out.
 
@@ -113,7 +123,7 @@ The starting look is a snowy pixel-art night. Camera tilt is `GY` and `KZ` at th
 Spots of street lamps are partly invented: OSM has 50 of them on this map. The pixel font is Silkscreen (OFL, in `vendor/`).
 
 ## Files
-- `game.js` renderer, collisions, camera, menus. `ground.js` paints the ground. `cars.js` specs, physics and car artwork. `looks.js` building styles. `sound.js` audio. `sky.js` time, seasons and weather. `heights.js` bridges, ramps and trenches. `traffic.js` the street network and other drivers. `people.js` pedestrians. `year.js` the calendar. `penny.js` the railroad's bridges over streets.
+- `game.js` renderer, collisions, camera, menus. `ground.js` paints the ground. `cars.js` specs, physics and car artwork. `looks.js` building styles. `sound.js` audio. `sky.js` time, seasons and weather. `heights.js` bridges, ramps and trenches. `traffic.js` the street network and other drivers. `people.js` pedestrians. `year.js` the calendar. `zoo.js`, `beasts.js` and `calls.js` the zoo. `penny.js` the railroad's bridges over streets.
 - `data/main.js` and `data/s/` are generated. Don't edit it by hand.
 
 ## Missions
