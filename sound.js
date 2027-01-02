@@ -86,5 +86,11 @@ function cheer(level, pan, t) { const g = G(0, panned(pan)); for (const [q, w] o
 function quack(level, pan, t) {                         // two short nasal notes
   for (const [a, f0] of [[0, 520], [.17, 470]]) { const g = G(0, panned(pan)), f = F('bandpass', 1250, 3, g), o = ctx.createOscillator(); o.type = 'sawtooth'; o.connect(f); o.frequency.setValueAtTime(f0, t + a); o.frequency.exponentialRampToValueAtTime(f0 * .62, t + a + .12); g.gain.setValueAtTime(0, t + a); g.gain.linearRampToValueAtTime(level * 1.3, t + a + .012); g.gain.exponentialRampToValueAtTime(.001, t + a + .14); o.start(t + a); o.stop(t + a + .16); }
 }
-return { update, siren, boom, cheer, quack, thump, horn, whoosh, chime, thunder, get rpm() { return rpm; } };
+function march(note, step, level, pan, t) {             // half a beat of the marching band: drums on every step, brass when there is a note
+  const o = panned(pan), hit = (type, f, q, v, l) => { const g = G(0, o), F1 = F(type, f, q, g), n = ctx.createBufferSource(); n.buffer = noise; n.connect(F1); g.gain.setValueAtTime(level * v, t); g.gain.exponentialRampToValueAtTime(.001, t + l); n.start(t, Math.random() * 3); n.stop(t + l + .02); };
+  if (step % 4 === 0) { const g = G(0, o), b = ctx.createOscillator(); b.frequency.setValueAtTime(95, t); b.frequency.exponentialRampToValueAtTime(48, t + .16); b.connect(g); g.gain.setValueAtTime(level * 1.1, t); g.gain.exponentialRampToValueAtTime(.001, t + .24); b.start(t); b.stop(t + .26); }
+  hit('bandpass', 2100, .8, step % 4 === 2 ? .9 : .32, .09); if (step % 8 === 7) hit('bandpass', 2100, .8, .4, .05); if (step % 16 === 0) hit('highpass', 5200, .6, .5, .5);
+  if (note) for (const [k, type, v] of [[1, 'sawtooth', .16], [.5, 'sawtooth', .13], [1.498, 'square', .05]]) { const g = G(0, o), f = F('lowpass', 900, 1.1, g), b = ctx.createOscillator(), q = 220 * Math.pow(2, note / 12) * k; b.type = type; b.frequency.setValueAtTime(q * .985, t); b.frequency.linearRampToValueAtTime(q, t + .04); f.frequency.setValueAtTime(700, t); f.frequency.linearRampToValueAtTime(2400, t + .05); f.frequency.linearRampToValueAtTime(1100, t + .22); b.connect(f); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(level * v, t + .025); g.gain.setValueAtTime(level * v, t + .17); g.gain.linearRampToValueAtTime(0, t + .24); b.start(t); b.stop(t + .26); }
+}
+return { update, march, siren, boom, cheer, quack, thump, horn, whoosh, chime, thunder, get rpm() { return rpm; } };
 };
