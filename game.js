@@ -1211,7 +1211,7 @@ function zooOpen(S) {
   zoo = Zoo(dice, solid); zoo.S = S; zooAt = clock;
   for (const H of zoo.yards) { H.front = zooClear[zoo.yards.indexOf(H)]; H.label = [H.n, Zoo.who(H)]; H.bars = []; segs(H.ring, true, (ax, ay, bx, by) => { const L = Math.hypot(bx - ax, by - ay); H.bars.push({ ax, ay, bx, by, L, x: (ax + bx) / 2, y: (ay + by) / 2, a: Math.atan2(by - ay, bx - ax) }); }); H.crowd = null; }
 }
-const zooEnv = { you: { x: 0, y: 0, v: 0, foot: false, hi: false }, night: 0, say(b, kind) { if (!kit || !sound) return; if (!calls) calls = Calls(ac, kit.panned, kit.noise); calls.say(kind, (kind === 'emu' ? .24 : .55) * loud(b), side(b), ac.currentTime + .02); }, mutter(b, text) { pops.push({ name: text, text, x: b.x, y: b.y, e: b.z, t: 0, big: false }); if (pops.length > 8) pops.shift(); } };
+const zooEnv = { you: { x: 0, y: 0, v: 0, foot: false, hi: false }, night: 0, say(b, kind) { if (!kit || !sound) return; if (!calls) calls = Calls(ac, kit.panned, kit.noise); calls.say(kind, .55 * loud(b), side(b), ac.currentTime + .02); }, mutter(b, text) { pops.push({ name: text, text, x: b.x, y: b.y, e: b.z, t: 0, big: false }); if (pops.length > 8) pops.shift(); } };
 function zooStep(dt) {
   zooHint = ''; if (beastT && clock > beastT) { beastT = 0; $('beast').hidden = true; } if (!zoo || zoo.S.state !== 'live') { zoo = null; zooIn = false; fams.length = 0; return; } if (!Zoo.within(car.x, car.y, 260)) { zooIn = false; return; }
   const u = zooEnv.you; u.x = car.x; u.y = car.y; u.v = Math.hypot(car.vx, car.vy); u.foot = onFoot(); u.hi = car.hi > clock; zooEnv.night = air.night; wonder = xmasAt >= 0 && air.night > .3; zoo.step(dt, zooEnv); families(dt);

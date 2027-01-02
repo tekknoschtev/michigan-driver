@@ -6,7 +6,7 @@ const oval = (x, y, a, b, turn) => { const r = []; for (let i = 0; i < 14; i++) 
 // n: on the sign, who: the animals with names, more: how many others, ring: the fence, fence: what it is made of, props: what stands inside, hint and note: for the zoo page
 const YARDS = [
   { id: 'fox', n: 'Arctic foxes', kind: 'fox', who: ['Elvis', 'Sparkle Pink'], ring: [-3813.3, -929.8, -3799.8, -938, -3794.1, -929, -3792.4, -917.6, -3811.2, -917.6], props: ['den', 'rock', 'log', 'rock'], hint: 'First on the left, past the welcome center', note: 'White in winter, brown in summer.' },
-  { id: 'otter', n: 'River otters', kind: 'otter', who: ['Miles', 'Nkeke'], ring: [-3785.9, -925.7, -3779.4, -932.2, -3766.3, -934.7, -3756.5, -931.4, -3754.1, -922.4, -3754.1, -911, -3768.4, -909.4, -3770.4, -916.7, -3785.9, -917.6], props: ['log'], hint: 'Follow the splashing', note: 'Happiest in the water, and quick in it.' },
+  { id: 'otter', n: 'River otter', kind: 'otter', who: ['Nkeke'], ring: [-3785.9, -925.7, -3779.4, -932.2, -3766.3, -934.7, -3756.5, -931.4, -3754.1, -922.4, -3754.1, -911, -3768.4, -909.4, -3770.4, -916.7, -3785.9, -917.6], props: ['log'], hint: 'Follow the splashing', note: 'Happiest in the water, and quick in it.' },
   { id: 'eagle', n: 'Bald eagles', kind: 'eagle', who: ['Hal', 'Luka'], fence: 'net', ring: [-3785.9, -939.6, -3773.7, -943.7, -3750, -943.7, -3754.1, -951, -3770.4, -950.2, -3785.1, -943.7], props: ['perch', 'perch'], hint: 'Look up, near the otters', note: 'Both were rescued and cannot go back to the wild.' },
   { id: 'emu', n: 'Emu', kind: 'emu', who: ['Ralph'], ring: [-3751.6, -916.7, -3735.3, -908.2, -3731.2, -903.7, -3731.2, -883.7, -3751.6, -883.7], props: ['trough', 'rock'], hint: 'You will feel this one before you see it', note: 'That drumming comes from a pouch in the throat.' },
   { id: 'lynx', n: 'Canada lynx', kind: 'lynx', who: ['Ragnar', 'Rollo'], fence: 'net', ring: [-3723.1, -898, -3708.4, -884.5, -3708.4, -877.6, -3723.1, -875.9], props: ['ledge', 'log'], hint: 'Two brothers with very big feet', note: 'Ragnar has more white on his right front paw, Rollo on his left.' },
@@ -36,7 +36,7 @@ const YARDS = [
    nap: how fond of sleeping, climb: likes a perch, swim: likes the water, call: how often it has something to say while you watch (seconds) */
 const KINDS = {
   fox: { pace: .9, run: 3.2, way: 'come', nap: .35, r: .6, call: 17 }, otter: { pace: 1, run: 2.8, way: 'come', nap: .12, r: .6, swim: .8, call: 12 }, eagle: { pace: .4, run: .8, way: 'look', nap: .1, r: .6, climb: .8, call: 15 },
-  emu: { pace: 1, run: 3.8, way: 'come', nap: .08, r: .7, call: 10 }, lynx: { pace: .7, run: 2, way: 'look', nap: .5, r: .7, climb: .45, call: 24 }, cow: { pace: .5, run: 1.1, way: 'come', nap: .25, r: 1.5, call: 12 },
+  emu: { pace: 1, run: 5.4, way: 'come', nap: .08, r: .7, call: 10 }, lynx: { pace: .7, run: 2, way: 'look', nap: .5, r: .7, climb: .45, call: 24 }, cow: { pace: .5, run: 1.1, way: 'come', nap: .25, r: 1.5, call: 12 },
   goat: { pace: .8, run: 2.6, way: 'come', nap: .12, r: .7, call: 7 }, pig: { pace: .6, run: 1.8, way: 'come', nap: .5, r: .8, call: 9 }, alpaca: { pace: .6, run: 1.4, way: 'look', nap: .2, r: .8, call: 21 },
   okapi: { pace: .6, run: 1.4, way: 'come', nap: .1, r: 1.3, call: 26 }, binturong: { pace: .5, run: .9, way: 'look', nap: .6, r: .7, climb: .7, call: 23 }, panda: { pace: .6, run: 1.5, way: 'come', rear: true, nap: .4, r: .6, climb: .55, call: 22 },
   roo: { pace: 1.3, run: 4.4, way: 'come', rear: true, nap: .4, r: .8, call: 0 }, tufted: { pace: .7, run: 3.4, way: 'shy', nap: .15, r: .7, call: 26 }, pallas: { pace: .35, run: .6, way: 'sit', nap: .25, r: .7, climb: .5, call: 19 },
@@ -100,7 +100,7 @@ function Zoo(rand, solid) {
       const d = you.foot ? inside(H.ring, you.x, you.y) ? 0 : rim(H.ring, you.x, you.y)[2] : 99, was = H.near > 0; H.near = d < 7.5 ? H.near + dt : 0; H.d = d; const arrive = !was && H.near > 0;
       for (const b of H.beasts) { const K = b.K, dy = Math.hypot(you.x - b.x, you.y - b.y); b.t += dt;
         if (H.near && dy < 32) {
-          if (arrive || b.greet && b.t > .2 && b.state === 'nap') { b.greet = T + .3 + rand() * 1.4; if (b.state === 'nap' && rand() < .25 && !H.star && H.beasts.length > 1) b.greet = 0; }
+          if (arrive || b.greet === -1 && b.t > .2 && b.state === 'nap') { b.greet = T + .3 + rand() * 1.4; if (b.state === 'nap' && rand() < .25 && !H.star && H.beasts.length > 1) b.greet = 0; }
           if (b.greet && T > b.greet && b.greet > 0) { b.greet = -1; greet(b, you); }
           if (b.greet === -1 && K.way === 'come' && b.state === 'watch' && dy > 5 && b.t > 2) { const s = near(b, you); if (s && Math.hypot(s[0] - b.x, s[1] - b.y) > 2.2 && way(b, ...s, .6)) { go(b, ...s, true, 'watch'); } else b.t = 0; }      // you walked along the fence, so it does too
         } else if (b.greet) { b.greet = 0; if (b.state === 'watch') rest(b, 1 + rand() * 3); }
@@ -109,7 +109,7 @@ function Zoo(rand, solid) {
         const face = b.state === 'watch' || b.kind === 'pallas' && H.near && b.snub < T, want = Math.atan2(you.y - b.y, you.x - b.x);
         if (face && K.way !== 'sit') b.h = turnTo(b.h, want, dt * 2.4); const look = face || H.near && dy < 14 && b.state === 'stand' ? Math.max(-1.25, Math.min(1.25, bend(b.h, want))) : 0; b.head += (look - b.head) * Math.min(1, dt * (b.kind === 'pallas' ? 2.2 : 4));
         const ease = (k, v, s) => { b[k] += (v - b[k]) * Math.min(1, dt * s); }; ease('nap', b.state === 'nap' ? 1 : 0, 2.5); ease('rear', b.state === 'watch' && K.rear ? 1 : 0, 3.5); ease('puff', b.boom > T ? 1 : 0, 5); ease('z', b.on ? b.on.up : 0, 5); const w = wet(b, b.x, b.y); ease('wet', w ? 1 : 0, 6);
-        if (K.call && H.near && b.state !== 'nap' && T > H.hush && T - b.saidAt > K.call * (.7 + b.q * .6) && (H.beasts.length < 2 || rand() < dt * 1.5) && (b.kind !== 'emu' || b.state === 'watch' && dy < 9)) speak(b, env);
+        if (K.call && H.near && b.state !== 'nap' && T > H.hush && T - b.saidAt > K.call * (.7 + b.q * .6) && (H.beasts.length < 2 || rand() < dt * 1.5) && (b.kind !== 'emu' || b.state === 'watch' && (dy < 9 || H.near > 5))) speak(b, env);
       }
       if (H.beasts.length > 1) for (const b of H.beasts) for (const o of H.beasts) if (o.i > b.i && !b.on && !o.on) { const dx = o.x - b.x, dy = o.y - b.y, d = Math.hypot(dx, dy) || .01, m = (b.K.r + o.K.r) * .8; if (d < m) { const k = Math.min(dt * 1.5, (m - d) / 2); for (const [q, s] of [[b, -1], [o, 1]]) { const x = q.x + dx / d * k * s, y = q.y + dy / d * k * s; if (open(q, x, y)) { q.x = x; q.y = y; } } } }
     }
