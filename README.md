@@ -26,7 +26,7 @@ Traffic keeps to the real roads, stops at lights and takes turns at junctions. D
 `use_of` in `tools/build_map.py` works out what about 1,100 buildings are (church, school, restaurant, bank, gas station and so on) from OpenStreetMap tags, the businesses inside them and, where those are missing, the name. The rest keep a general look for their size and setting. `USE` in `looks.js` sets each type's walls, windows and ground floor; `crown` in `game.js` adds steeples, domes, flags, chimneys, neon and signs. The sign pictures are drawn in `signs.js`. They show the kind of business, never a real logo. `tools/types_report.py` lists what was found.
 
 ## The year
-The title screen offers a year or Free Play. A year starts on a random day at a random spot in town, on foot, with one ordinary vehicle nearby. Your own cars wait outside Alumni Memorial Chapel (`HOME` in `game.js`), and any you leave behind go back there when you sleep.
+The title screen offers a year or Free Play. A year starts on a random day at a random spot in town, on foot, with one ordinary vehicle nearby. Your own cars wait outside Alumni Memorial Chapel (`HOME` in `game.js`), and any you leave across town are back there when you sleep or when you come to the Chapel (`carsHome`). That last part is true in Free Play too. `await CHAPEL()` from `tools/chapel.js` checks it.
 
 `year.js` holds the calendar: twelve months of one week each, with an hour every 30 seconds, so a year is about 17 hours of play. Sunrise and sunset are Lansing's real ones for each month, and each month has its own mix of weather. Events are in the `AGENDA` list. The clock slows down for them, so each lasts at least 6 minutes. Z, or a tap on the date, opens the calendar, where you can sleep until morning, the next event or the next month.
 
@@ -39,10 +39,10 @@ The year is saved in the browser every 10 seconds and when you leave. Free Play 
 `two: true` in `cars.js` marks a vehicle with a rider. Bicycles wait at the map's real bike racks and keep to the edge of smaller streets, where traffic goes round them. Motorcycles are rare in winter. A hard knock throws you off for a moment. Hitting a rider scores nothing and ends your chain; they always jump clear.
 
 ## One of a kind
-Seven vehicles exist only once, each parked at a spot that suits it (`ONEOFF` in `cars.js`). They never turn up in traffic, they glow until you have driven them, and the collection gives a hint for each. Leave one behind and it goes back to its spot. Once found, its spot is marked pink on the map. The moon rover floats over jumps (`float`), and the ice cream cow is only out in spring and summer. `await ODD()` from `tools/oddities.js` checks them in the page, and `await SHOW.rides()` from `tools/show.js` draws them side by side.
+Seven vehicles exist only once, each parked at a spot that suits it (`ONEOFF` in `cars.js`). They never turn up in traffic, they twinkle until you have driven them, and the collection gives a hint for each. Leave one behind and it goes back to its spot. Once found, its spot is marked pink on the map. The moon rover floats over jumps (`float`), and the ice cream cow is only out in spring and summer. `await ODD()` from `tools/oddities.js` checks them in the page, and `await SHOW.rides()` from `tools/show.js` draws them side by side.
 
 ## On foot and other people
-In Free Play you start on the sidewalk with your cars parked close by (`settleIn` in `game.js`). WASD walks the way you press on screen, Shift runs, Space jumps, H waves. F gets in or out, G always gets out, and getting out at speed means a tumble. A car that hits you knocks you over for a moment and that is all.
+In Free Play you start on the sidewalk with your cars parked close by (`settleIn` in `game.js`). WASD walks the way you press on screen, Shift runs, Space jumps, H waves. F gets in or out, always on foot in between, and picks the vehicle you face when several are close. G only gets out, and getting out at speed means a tumble. A car that hits you knocks you over for a moment and that is all.
 
 `people.js` moves everyone else along the map's real footpaths and sidewalks. They wait for a gap before crossing and dive clear of anything coming at them. Nobody is ever hurt, and scaring them only draws the police. `tools/test_people.js` drives cars straight at them to check that.
 
