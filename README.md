@@ -79,6 +79,11 @@ On homecoming Saturday in October, or whenever you pick it in Free Play, a parad
 
 Those streets close (`close` in `traffic.js`): traffic stays out of them and out of streets that only lead there, and turns round if it has to. Barriers and signs stand across the side streets, and you can drive through them. Park in front of the parade and it waits. Drive along with it for points, more in a float. Anything you knock out of line finds its way back, and the band dives clear like everybody else. `node tools/test_parade.js` checks the route and ten minutes of traffic around it, and `await HOMECOMING()` from `tools/parade.js` checks the rest in the page.
 
+## Road work
+Every month of the year, and every visit to Free Play, about 26 stretches of road are dug up, and only six in winter. `works.js` picks them from a number (the month), so a saved year finds the same ones again. Most close the kerb lane behind a line of barrels, and traffic merges and slows down. The others close a whole street between two junctions, and traffic goes around, with the same `close` the parade uses. Streets are only closed where everybody can still get out.
+
+Orange lines on both maps show where they are, with a small barrel on the big one. The barrels, signs and arrow boards burst like everything else in `KIND`. The excavator, road roller and dump truck only turn up at road work, and you can take them. Missions clear the work away so times stay fair, and in October it keeps away from the parade. `node tools/test_works.js` plans forty months and drives traffic past eight sites, and `await ROADWORK()` from `tools/works.js` checks the rest in the page.
+
 ## Local events
 Game day, snow day and Capitol fireworks are listed in `town.js`. "Surprise me" starts one now and then while you drive; they pause during missions. The view stays with you. Near the stadium or the Capitol a prompt offers V (or a tap) to watch the show; V again or driving off goes back.
 

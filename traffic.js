@@ -29,7 +29,8 @@ function light(s, h, clock) {                        // 'go', 'slow' or 'stop' f
 
 // ---- a car's path: a polyline along its lane, extended one street at a time ----
 function lanePts(leg) {
-  const e = leg.e, P = leg.dir > 0 ? e.pts : [...e.pts].reverse(), edge = leg.edge, n = e.one ? e.lanes || (e.rank > 1 && e.w >= 7 ? 2 : 1) : e.split ? e.split[leg.dir > 0 ? 0 : 1] : Math.max(1, Math.floor(e.lanes / 2)), i = edge ? n - 1 : Math.min(n - 1, leg.lane === undefined ? Math.floor(rand() * n) : leg.lane); leg.lane = i; leg.n = n;
+  const e = leg.e, P = leg.dir > 0 ? e.pts : [...e.pts].reverse(), work = e.work && e.work.dir === leg.dir && e.work.kind === 'lane', edge = work ? 0 : leg.edge, n = e.one ? e.lanes || (e.rank > 1 && e.w >= 7 ? 2 : 1) : e.split ? e.split[leg.dir > 0 ? 0 : 1] : Math.max(1, Math.floor(e.lanes / 2)), i = edge ? n - 1 : Math.min(work ? n - 2 : n - 1, leg.lane === undefined ? Math.floor(rand() * n) : leg.lane);      // e.work: the kerb lane is dug up
+  leg.lane = i; leg.n = n;
   const half = e.w / 2, off = edge ? half - edge : e.one ? (i + .5) * e.w / n - half : half - (n - i - .5) * e.w / Math.max(2, e.lanes), out = [];
   for (let k = 0; k < P.length; k++) {
     const a = P[Math.max(0, k - 1)], b = P[k], c = P[Math.min(P.length - 1, k + 1)], h1 = k ? Math.atan2(b[1] - a[1], b[0] - a[0]) : Math.atan2(c[1] - b[1], c[0] - b[0]), h2 = k < P.length - 1 ? Math.atan2(c[1] - b[1], c[0] - b[0]) : h1;
@@ -47,6 +48,8 @@ function close(list) {
   shut = new Set(list); blocked = new Set(); dead = new Set(); hub = null; if (!shut.size) return; const n = new Map(); for (const e of shut) for (const q of [e.a, e.b]) n.set(q, (n.get(q) || 0) + 1); for (const [q, k] of n) if (k > 1) blocked.add(q);
   for (let more = true; more;) { more = false; for (const e of edges) for (const dir of e.one ? [1] : [1, -1]) { const o = { e, dir }, to = dir > 0 ? e.b : e.a; if (avoid(o)) continue; const on = to.out.filter(q => q.e !== e), real = on.filter(q => q.e.rank); if (blocked.has(to) || (real.length ? real.every(avoid) : on.length ? on.every(avoid) : e.one)) { dead.add(legKey(o)); more = true; } } }
 }
+/* Would closing this street leave a one-way street, or a whole junction, with nowhere to go? */
+const leads = e => [e.a, e.b].some(n => { const rest = n.out.filter(o => o.e !== e && o.e.rank); return rest.length < 2 || edges.some(q => q.one && q.rank && q.b === n && !rest.some(o => o.e !== q)); });
 const closed = t => t.legs.some(l => shut.has(l.e) && l.s1 > t.d - 2 && l.s0 < t.d + 2);
 const heading = (a, b) => Math.atan2(b[1] - a[1], b[0] - a[0]), wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 function add(t, x, y, z) { const n = t.pts.length, l = t.pts[n - 1]; if (l) { const d = Math.hypot(x - l[0], y - l[1]); if (d < .05) return; t.pts.push([x, y, l[2] + d, z]); } else t.pts.push([x, y, 0, z]); }
@@ -113,12 +116,12 @@ function giveWay(t, q) {
 function step(cars, dt, clock, obstacles, honk, sirens) {
   const gone = []; sirens = sirens || [];
   for (const t of cars) {
-    const c = CARS[t.kind], leg0 = t.legs.find(l => l.s1 >= t.d) || t.legs[t.legs.length - 1]; let want = SPEED[leg0.e.rank] * t.pace * (c.pace || (c.length > 8 ? .8 : 1)), why = '', block = null; if (t.siren) want *= 1.75; if (c.cruise) want = Math.min(want, c.cruise * t.pace);
+    const c = CARS[t.kind], leg0 = t.legs.find(l => l.s1 >= t.d) || t.legs[t.legs.length - 1]; let want = SPEED[leg0.e.rank] * t.pace * (c.pace || (c.length > 8 ? .8 : 1)), why = '', block = null; if (t.siren) want *= 1.75; if (c.cruise) want = Math.min(want, c.cruise * t.pace); if (leg0.e.work) want = Math.min(want, 9 * t.pace);
     let room = null; if (!t.siren) for (const q of sirens) { const w = giveWay(t, q); if (w === 'behind' || w && !room) room = w; }
     if (room && !(t.tired > clock)) { if (!t.yieldT) t.since = clock; t.yieldT = clock + 1.1; if (clock - t.since > 14) { t.tired = clock + 8; t.yieldT = 0; t.latT = 0; } }
     const cap = (dist, v, r) => { const q = Math.sqrt(Math.max(0, v * v + 2 * 4.2 * Math.max(0, dist))); if (q < want) { want = q; why = r; } };
     if (t.yieldT) {                                   // over to the kerb and wait until it has gone by
-      if (clock > t.yieldT) { t.yieldT = 0; t.latT = 0; } else { const e = leg0.e, lw = e.w / (e.one ? leg0.n : Math.max(2, e.lanes)), to = -Math.min(6.2, (leg0.n - 1 - leg0.lane) * lw + lw / 2 - c.width / 2 + .9), bend = t.d < leg0.s0; if (!bend) { t.latT = to; t.latEnd = 1e9;
+      if (clock > t.yieldT) { t.yieldT = 0; t.latT = 0; } else { const e = leg0.e, lw = e.w / (e.one ? leg0.n : Math.max(2, e.lanes)), to = -Math.min(6.2, (leg0.n - (e.work && e.work.kind === 'lane' && e.work.dir === leg0.dir ? 2 : 1) - leg0.lane) * lw + lw / 2 - c.width / 2 + .9), bend = t.d < leg0.s0; if (!bend) { t.latT = to; t.latEnd = 1e9;
         const ch = Math.cos(t.h), sh = Math.sin(t.h); for (const o of obstacles) { if (o.t === t || Math.abs(o.x - t.x) + Math.abs(o.y - t.y) > 24) continue; const u = (o.x - t.x) * ch + (o.y - t.y) * sh, v = (o.y - t.y) * ch - (o.x - t.x) * sh; if (Math.abs(u) < c.length / 2 + o.L + o.w + 1.2 && v < -.4 && v > to - t.lat - c.width / 2 - o.w - .2) t.latT = Math.max(t.latT, Math.min(0, t.lat + v + c.width / 2 + o.w + .3)); } }      // no room there: wait for a gap
       const there = Math.abs(t.lat - to) < .5; if (!bend) { want = Math.min(want, room === 'ahead' ? 4 : there ? 0 : 5); why = 'siren'; } }
     }
@@ -168,7 +171,7 @@ function rejoin(t, x, y, h) {                          // after a crash: carry o
   let best = 1e9, bd = 0; for (let d = Math.max(t.pts[0][2] + CARS[t.kind].wheelbase, t.d - 12); d < Math.min(end(t) - 1, t.d + 30); d += 1) { const p = at(t, d), q = Math.hypot(p[0] - x, p[1] - y); if (q < best) { best = q; bd = d; } }
   if (best > 9) return false; t.d = bd; t.lat = t.latT = t.latV = t.yaw = 0; t.ox = t.oy = t.oh = 0; t.i = 1; pose(t); const dh = wrap(h - t.h); if (Math.abs(dh) > 1.3) return false; t.ox = x - t.x; t.oy = y - t.y; t.oh = dh; t.v = 0; t.stuck = 0; pose(t); return true;
 }
-return { edges, nodes, signals, light, spawn, step, drop, rejoin, pose, close, closed, avoid, get shut() { return shut; } };
+return { edges, nodes, signals, light, spawn, step, drop, rejoin, pose, close, closed, avoid, leads, get shut() { return shut; } };
 }
 root.TrafficNet = TrafficNet; if (typeof module !== 'undefined') module.exports = TrafficNet;
 })(typeof window !== 'undefined' ? window : globalThis);
