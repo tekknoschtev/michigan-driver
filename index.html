@@ -13,6 +13,7 @@
 
 <canvas id="atlas" hidden aria-label="Full map"></canvas>
 <div id="loading">Loading the streets</div>
+<div id="dream" aria-hidden="true"></div>
 <div id="hud" hidden>
   <div id="street"><b id="road"></b><span id="near"></span><span id="event" hidden></span><span id="chase" hidden><b id="chaseN"></b><i id="chaseT"></i></span></div>
   <canvas id="map" width="96" height="96" aria-label="Minimap"></canvas>
@@ -21,16 +22,17 @@
   <div id="speed"><b id="mph">0</b><span>mph</span><i id="gear">D</i><span id="ride"></span></div>
   <div id="swap" hidden><b>F</b> <span id="swapName"></span></div>
   <div id="home" hidden><b>C</b> Call your own car</div>
-  <div id="help">WASD: move &nbsp; Shift: run, boost &nbsp; Space: jump, drift &nbsp; F: get in or out &nbsp; H: wave, horn &nbsp; J: missions &nbsp; Tab: map &nbsp; 1 2 3 4: sky, events &nbsp; Q/E: turn &nbsp; R: reset &nbsp; Esc: garage</div>
+  <div id="help">WASD: move &nbsp; Shift: run, boost &nbsp; Space: jump, drift &nbsp; F: get in or out &nbsp; H: wave, horn &nbsp; J: missions &nbsp; Tab: map &nbsp; <span class="inFree">1 2 3 4: sky, events</span><span class="inYear">Z: calendar, sleep</span> &nbsp; Q/E: turn &nbsp; R: reset &nbsp; Esc: menu</div>
   <div id="job" hidden><b id="jobTime"></b><span id="jobLine"></span><span id="jobGoal"></span></div>
   <div id="count" hidden></div>
+  <button id="date" aria-label="Calendar and sleep"></button>
   <div id="toast" role="status"></div>
   <div id="touch">
     <button data-k="left" aria-label="Steer left">◀</button><button data-k="right" aria-label="Steer right">▶</button>
     <button data-k="brake" aria-label="Brake or reverse">Brake</button><button data-k="gas" aria-label="Accelerate">Go</button>
     <button data-k="hand">Drift</button><button data-k="boost">Boost</button>
     <button id="swapBtn" hidden>Swap</button><button id="mineBtn" hidden>My car</button>
-    <button id="garageBtn">Garage</button><button id="jobsBtn">Missions</button>
+    <button id="garageBtn">Menu</button><button id="jobsBtn">Missions</button>
   </div>
 </div>
 
@@ -39,7 +41,19 @@
 <main id="garage">
   <h1>Michigan Driver</h1>
   <p class="lead">Lansing, East Lansing, Okemos and Haslett</p>
+  <div id="title">
+    <p>Twelve months, one week each. Find a ride, see the town change, and catch what’s on. Your own cars are at the Chapel on campus.</p>
+    <button id="goYear" class="big">Start your year<small id="yearAt"></small></button>
+    <button id="newYear" class="big" hidden>Start a new year</button>
+    <button id="goFree" class="big">Free Play<small>Pick any vehicle, place, season and weather</small></button>
+  </div>
+  <div id="free" hidden>
+  <button id="back">Back</button>
   <div id="cars" role="radiogroup" aria-label="Car"></div>
+  <div class="row">
+    <label for="any">Any vehicle</label>
+    <select id="any"></select>
+  </div>
   <div class="row">
     <label for="start">Start at</label>
     <select id="start"></select>
@@ -50,6 +64,7 @@
   <div class="row">
     <button id="go">Start</button>
     <button id="goJobs">Missions</button>
+  </div>
   </div>
   <details class="found"><summary>Vehicles found: <b id="foundN"></b></summary><ul id="found"></ul></details>
   <details class="found"><summary>Golden ducks: <b id="duckN"></b></summary><p class="duckNote">Each duck unlocks a paint. Find every duck in an area for a new ride. Listen for quacking when you get close.</p><ul id="ducks"></ul></details>
@@ -67,6 +82,7 @@
 <script src="traffic.js"></script>
 <script src="sky.js"></script>
 <script src="town.js"></script>
+<script src="year.js"></script>
 <script src="people.js"></script>
 <script src="missions.js"></script>
 <script src="game.js"></script>
