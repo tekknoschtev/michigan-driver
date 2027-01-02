@@ -27,6 +27,7 @@
   <div id="count" hidden></div>
   <button id="date" aria-label="Calendar and sleep"></button>
   <div id="toast" role="status"></div>
+  <div id="beast" hidden><canvas id="beastPic" width="84" height="70"></canvas><div><b id="beastName"></b><i id="beastWho"></i><span id="beastNote"></span><em id="beastN"></em></div></div>
   <div id="touch">
     <button data-k="left" aria-label="Steer left">◀</button><button data-k="right" aria-label="Steer right">▶</button>
     <button data-k="brake" aria-label="Brake or reverse">Brake</button><button data-k="gas" aria-label="Accelerate">Go</button>
@@ -68,6 +69,7 @@
   </div>
   <details class="found"><summary>Vehicles found: <b id="foundN"></b></summary><ul id="found"></ul></details>
   <details class="found"><summary>Golden ducks: <b id="duckN"></b></summary><p class="duckNote">Each duck unlocks a paint. Find every duck in an area for a new ride. Listen for quacking when you get close.</p><ul id="ducks"></ul></details>
+  <details class="found"><summary>Zoo animals: <b id="zooN"></b></summary><p class="duckNote">Walk up to the fences at Potter Park Zoo. Some animals come over to say hello, and one will not.</p><ul id="zoo"></ul></details>
   <p class="credit">Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>. A fan-made demo, not affiliated with MSU, Tesla or Honda.</p>
 </main>
 
@@ -90,6 +92,9 @@
 <script src="works.js"></script>
 <script src="spook.js"></script>
 <script src="xmas.js"></script>
+<script src="zoo.js"></script>
+<script src="beasts.js"></script>
+<script src="calls.js"></script>
 <script src="game.js"></script>
 </body>
 </html>
