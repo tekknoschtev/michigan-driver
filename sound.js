@@ -92,5 +92,5 @@ function march(note, step, level, pan, t) {             // half a beat of the ma
   hit('bandpass', 2100, .8, step % 4 === 2 ? .9 : .32, .09); if (step % 8 === 7) hit('bandpass', 2100, .8, .4, .05); if (step % 16 === 0) hit('highpass', 5200, .6, .5, .5);
   if (note) for (const [k, type, v] of [[1, 'sawtooth', .16], [.5, 'sawtooth', .13], [1.498, 'square', .05]]) { const g = G(0, o), f = F('lowpass', 900, 1.1, g), b = ctx.createOscillator(), q = 220 * Math.pow(2, note / 12) * k; b.type = type; b.frequency.setValueAtTime(q * .985, t); b.frequency.linearRampToValueAtTime(q, t + .04); f.frequency.setValueAtTime(700, t); f.frequency.linearRampToValueAtTime(2400, t + .05); f.frequency.linearRampToValueAtTime(1100, t + .22); b.connect(f); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(level * v, t + .025); g.gain.setValueAtTime(level * v, t + .17); g.gain.linearRampToValueAtTime(0, t + .24); b.start(t); b.stop(t + .26); }
 }
-return { update, march, siren, boom, cheer, quack, thump, horn, whoosh, chime, thunder, get rpm() { return rpm; } };
+return { update, march, siren, boom, cheer, quack, thump, horn, whoosh, chime, thunder, panned, noise, get rpm() { return rpm; } };
 };
