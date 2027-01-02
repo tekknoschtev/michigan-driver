@@ -53,6 +53,11 @@ The snowmobile is winter only. It is quickest off the road, and one is usually p
 
 Traffic, police, pedestrians, lamps, shadows and tire marks all follow the height they are on. `node tools/test_heights.js` checks the room under every bridge, the slopes, and that each lane is clear (`V=1` lists the odd spots). `await BRIDGES()` from `tools/bridges.js` drives over and under them in the page.
 
+## Big Penny
+Five streets in the map go under the railroad: South Pennsylvania Avenue, Farm Lane (twice), East Saginaw Street and East Oakland Avenue. The tracks stay level and the street dips, as deep as the clearance posted on the map asks for. `tools/rails.py` finds them (`under` in `data/main.js`), `heights.js` digs them, and `penny.js` draws the concrete.
+
+The one on Pennsylvania Avenue is posted at 12 feet 0 inches and has teeth, googly eyes that follow you, and a sign with her score. Anything taller, which means the moving truck and the cone on the ice cream truck, gets munched: yours bounces off, and other drivers sit there for a moment, lose a bit of roof and carry on. Every bite counts, and the count is kept in the browser. The total starts at 72. In the year mode the yearly number starts over at New Year, and she catches about 19 a year while you are elsewhere. `node tools/test_penny.js` checks the clearances, who fits and the score.
+
 ## Handling
 Real specs set each car's character, then `ARCADE` in `cars.js` exaggerates them: more push, more grip, long powered drifts and a boost. Turn those numbers down to get closer to the real cars.
 
@@ -120,7 +125,7 @@ The starting look is a snowy pixel-art night. Camera tilt is `GY` and `KZ` at th
 Spots of street lamps are partly invented: OSM has 50 of them on this map. The pixel font is Silkscreen (OFL, in `vendor/`).
 
 ## Files
-- `game.js` renderer, collisions, camera, menus. `ground.js` paints the ground. `cars.js` specs, physics and car artwork. `looks.js` building styles. `sound.js` audio, with the engines in `engines.js` and `live.js`. `sky.js` time, seasons and weather. `heights.js` bridges, ramps and trenches. `traffic.js` the street network and other drivers. `people.js` pedestrians. `year.js` the calendar. `zoo.js`, `beasts.js` and `calls.js` the zoo.
+- `game.js` renderer, collisions, camera, menus. `ground.js` paints the ground. `cars.js` specs, physics and car artwork. `looks.js` building styles. `sound.js` audio, with the engines in `engines.js` and `live.js`. `sky.js` time, seasons and weather. `heights.js` bridges, ramps and trenches. `traffic.js` the street network and other drivers. `people.js` pedestrians. `year.js` the calendar. `zoo.js`, `beasts.js` and `calls.js` the zoo. `penny.js` the railroad's bridges over streets.
 - `data/main.js` and `data/s/` are generated. Don't edit it by hand.
 
 ## Missions

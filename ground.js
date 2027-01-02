@@ -123,6 +123,8 @@ function paintLift(sw, sh, x0, y0, span, up) {
   c.setTransform(s, 0, 0, -sy, -x0 * s, y1 * sy); c.lineJoin = c.lineCap = 'round'; c.fillStyle = C.path; c.fillRect(x0, y0, span, span);
   streets(c, cv, roads.filter(r => r.lift && r.lay > 0 === up && r.bb[0] < x1 && r.bb[2] > x0 && r.bb[1] < y1 && r.bb[3] > y0), { x0, y0, x1, y1, span, s, sy, sw, sh, line, stroke });
   if (up) for (const l of high.lifts) if (l.foot && l.bb[0] < x1 && l.bb[2] > x0 && l.bb[1] < y1 && l.bb[3] > y0) { c.lineCap = 'butt'; if (l.stone) continue; stroke(l, l.W, C.pathLo); c.setLineDash([.5, .35]); stroke(l, l.W, C.path); c.setLineDash([]); c.lineCap = 'round'; }      // planks
+  if (up) for (const u of high.under) { const l = u.lift; if (!(l.bb[0] < x1 && l.bb[2] > x0 && l.bb[1] < y1 && l.bb[3] > y0)) continue; const C0 = Math.cos(u.h), S0 = Math.sin(u.h), L = u.half + 1, rail = (o, w, col) => stroke({ p: [u.x - C0 * L - S0 * o, u.y - S0 * L + C0 * o, u.x + C0 * L - S0 * o, u.y + S0 * L + C0 * o] }, w, col);      // ballast, ties and rails
+    c.lineCap = 'butt'; rail(0, u.w + .4, C.pathLo); for (const o of u.t) { c.setLineDash([.4, .5]); rail(o, 2.5, C.rail); c.setLineDash([]); for (const q of [-.72, .72]) rail(o + q, line(.13), C.curb); } c.lineCap = 'round'; }
   snap(cv); return cv;
 }
 function infield(c) {                                // the ballpark's diamond, opening to the north

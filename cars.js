@@ -41,6 +41,7 @@ Object.assign(CARS, {
   ambulance: { name: 'Ambulance', length: 6.2, width: 2.2, height: 2.9, wheelbase: 3.9, mass: 4200, hp: 420, zeroSixty: 8.5, topMph: 105, turnDia: 14, cda: 2, grip: 0.76, regen: .04, body: 0.55, snow: 0.76, plow: 0.25 },
   icecream: { name: 'Ice cream truck', length: 6, width: 2.2, height: 3.75, wheelbase: 3.7, mass: 3600, hp: 260, zeroSixty: 12, topMph: 75, turnDia: 14, cda: 2.4, grip: 0.66, regen: .04, body: 0.5, snow: 0.6, plow: 0.35 },
   garbage: { name: 'Garbage truck', length: 8.4, width: 2.5, height: 3.2, wheelbase: 4.7, mass: 13500, hp: 720, zeroSixty: 13.5, topMph: 66, turnDia: 17, cda: 5, grip: 0.66, regen: .04, body: 0.35, snow: 0.8, plow: 0.03 },
+  mover: { name: 'Moving truck', length: 8, width: 2.4, height: 4, wheelbase: 4.9, mass: 7200, hp: 420, zeroSixty: 13, topMph: 72, turnDia: 16, cda: 4.6, grip: 0.66, regen: .04, body: 0.45, snow: 0.7, plow: 0.1 },
   tractor: { name: 'Farm tractor', length: 4.2, width: 2.3, height: 2.8, wheelbase: 2.35, mass: 4200, hp: 300, zeroSixty: 13, topMph: 42, turnDia: 9, cda: 2, grip: 0.8, regen: .04, body: 0.6, snow: 1, plow: 0.05, pace: .5 },
   fire: { name: 'Fire engine', length: 9.6, width: 2.5, height: 3.3, wheelbase: 5.2, mass: 15500, hp: 1040, zeroSixty: 10.5, topMph: 80, turnDia: 18, cda: 5, grip: 0.72, regen: .04, body: 0.4, snow: 0.82, plow: 0.02 },
   classic: { name: 'Classic cruiser', length: 5.4, width: 2, height: 1.5, wheelbase: 3.15, mass: 1950, hp: 330, zeroSixty: 7.2, topMph: 118, turnDia: 13, cda: 0.85, grip: 0.72, regen: .04, body: 0.6, snow: 0.42, plow: 0.8 },
@@ -84,6 +85,7 @@ const FLEET = {
   models: { tier: 1, street: 45, park: 50 }, van: { tier: 1, street: 55, park: 40, paints: [[.95, .96, 1], [.95, .96, 1], [.55, .57, .65], [.9, .75, .4]] }, coupe: { tier: 1, street: 35, park: 35 }, bus: { tier: 1, street: 30, paints: [[.93, .95, .98], [.16, .46, .34], [.16, .46, .34]] },
   taxi: { tier: 1, street: 18, park: 3, paints: [[1, .78, .16]] }, convertible: { tier: 1, street: 16, park: 14, seasons: WARM, dry: true, hint: 'Warm, dry days', paints: [[.9, .2, .2], [.3, .62, .85], [1, 1, 1], [.98, .8, .3]] },
   schoolbus: { tier: 2, street: 10, paints: [[1, .70, .12]] }, police: { tier: 2, street: 9, park: 3, paints: [[.20, .24, .36]] }, garbage: { tier: 2, street: 7, paints: [[.30, .58, .40], [.35, .48, .70]] }, ambulance: { tier: 2, street: 5, paints: [[.98, .98, 1]] },
+  mover: { tier: 1, street: 20, park: 4, paints: [[.98, .97, .94], [.96, .78, .30], [.52, .72, .90]] },
   icecream: { tier: 2, street: 8, park: 2, seasons: WARM, hint: 'Spring and summer', paints: [[.98, .80, .88], [.72, .93, .88]] },
   plow: { tier: 2, street: w => w > 1.5 ? 40 : w > .3 ? 12 : 2, seasons: ['winter'], hint: 'Winter, mostly when it snows', paints: [[.95, .52, .16]] },
   digger: { tier: 2, hint: 'Where the road is dug up', paints: [[.98, .74, .16]] }, roller: { tier: 2, hint: 'Where the road is dug up', paints: [[.98, .74, .16], [.96, .56, .16]] }, dumper: { tier: 2, hint: 'Where the road is dug up', paints: [[.96, .56, .16], [.98, .76, .20], [.84, .24, .18]] },
@@ -250,7 +252,7 @@ const SHAPE = {
     glass: [-.26, .155], roof: [-.17, .045], pillars: [-.07], tumble: .36, clear: .2, axles: [.31, -.3], wheelR: .36, doors: [.13, -.1], front: [.72, .9, .68], rear: [.9, 1.02, .76], grille: [.5, .78, .64], stripe: [.56, .66], white: true, fins: true
   },
   schoolbus: { box: true, seg: 2, step: 2, axles: [.33, -.24], wheelR: .48, scale: 1 }, ambulance: { box: true, step: 2, axles: [.34, -.27], wheelR: .38, scale: 1.05 }, icecream: { box: true, step: 2, axles: [.33, -.28], wheelR: .36, scale: 1.05 },
-  garbage: { box: true, seg: 2, step: 2, axles: [.33, -.25], wheelR: .5, scale: 1 }, fire: { box: true, seg: 2, step: 2, axles: [.29, -.27], wheelR: .5, scale: 1 }, tractor: { box: true, step: 2, axles: [], wheelR: .5, scale: 1.1 }, monster: { box: true, step: 2, axles: [], wheelR: .85, scale: 1.1 },
+  mover: { box: true, seg: 2, step: 2, axles: [.33, -.28], wheelR: .46, scale: 1 }, garbage: { box: true, seg: 2, step: 2, axles: [.33, -.25], wheelR: .5, scale: 1 }, fire: { box: true, seg: 2, step: 2, axles: [.29, -.27], wheelR: .5, scale: 1 }, tractor: { box: true, step: 2, axles: [], wheelR: .5, scale: 1.1 }, monster: { box: true, step: 2, axles: [], wheelR: .85, scale: 1.1 },
   cruiser: { box: true, axles: [], wheelR: .34, scale: 1.3 }, sportbike: { box: true, axles: [], wheelR: .31, scale: 1.3 }, moped: { box: true, axles: [], wheelR: .24, scale: 1.3 }, bicycle: { box: true, axles: [], wheelR: .34, scale: 1.3 }, snowmobile: { box: true, axles: [], wheelR: .2, scale: 1.25 }, jetski: { box: true, axles: [], wheelR: .2, scale: 1.25 }, boat: { box: true, axles: [], wheelR: .2, scale: 1.1 }
 };
 for (const [id, seg, scale] of [['digger', 1, 1.05], ['roller', 1, 1.1], ['dumper', 2, 1], ['resurfacer', 1, 1.15], ['oldfire', 2, 1.05], ['runabout', 1, 1.25], ['rover', 1, 1.2], ['ballcart', 1, 1.2], ['cowvan', 1, 1.15], ['shopcart', 1, 1.2], ['float', 2, 1.05], ['pumpkin', 1, 1.15], ['sleigh', 1, 1.15]]) SHAPE[id] = { box: true, seg, step: seg, axles: [], wheelR: .3, scale };
@@ -354,6 +356,12 @@ const BOX = {                                        // vehicles that are easier
     if (cab && z > 1.3 && z < 2.1 && (ay > .84 || x > 2)) return PANE;
     if (!cab && ay > .96) { if (x > -1.9 && x < .2) { if (z > 1.25 && z < 1.95) return LIT; if (z > 1.95 && z < 2.15) return ((x % .4) + .4) % .4 < .2 ? [240, 92, 120] : CREAM; } else if (Math.hypot(x - .85, z - 1.6) < .24 || Math.hypot(x + 2.4, z - 1.6) < .24) return [110, 180, 226]; }
     if (ay > .88 && z > .8 && z < .98) return [240, 92, 120]; return P.map(v => v * (z < .8 ? .84 : 1));
+  },
+  mover(x, ay, z, P, RED) {                            // a tall box with a wide stripe, and a bit of it over the cab
+    const cab = x > 2.05; if (Math.abs(x) > 4 || z < .32 || arch(x, z, ay, 8, [.33, -.28], .46, .86)) return null;
+    if (cab && z < 2.35) { if (ay > 1.05 || z > 2.3 - Math.max(0, x - 3) * .9 && x > 3.1) return null; if (x > 3.86) return z > .72 && z < .98 && ay > .62 ? LAMP0 : z < .6 ? FRAME : P; if (z < .5) return FRAME; return z > 1.35 && z < 2.1 && (ay > .93 && x > 2.4 || x > 2.9 && ay < .92) ? PANE : P; }
+    if (x > 3.05 || ay > 1.2 || z > 3.95) return null; if (z < .78) return ay < .9 ? FRAME : null; if (x < -3.86) return z > .95 && z < 1.2 && ay > .95 ? RED : ay < 1 && z > 1 && z < 3.5 ? [188, 192, 204] : P;
+    if (ay > 1.08 && z > 1.7 && z < 2.5 - Math.abs(x) * .06) return [232, 104, 62]; if (ay > 1.08 && z > 2.62 && z < 2.82) return [58, 98, 168]; return P.map(v => v * (z > 3.8 ? 1 : ((x % 1.2) + 1.2) % 1.2 < .08 ? .84 : .94));
   },
   garbage(x, ay, z, P, RED) {
     const cab = x > 2.3; if (Math.abs(x) > 4.2 || z < .32 || arch(x, z, ay, 8.4, [.33, -.25], .5, .88)) return null;
