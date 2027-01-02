@@ -124,8 +124,15 @@ Fifteen are hidden. Places, hints and paints are in `DUCKS` in `town.js`, and th
 The starting look is a snowy pixel-art night. Camera tilt is `GY` and `KZ` at the top of `game.js`. Colours of the ground are in `C` at the top of `ground.js`, with the seasonal ones in `sky.js`. The texture of grass, snow, water and asphalt comes from `natural` in `game.js`, which runs on the graphics card. The camera angle is a free value (`cam.a`), and quarter turns keep pixels crisp.
 Spots of street lamps are partly invented: OSM has 50 of them on this map. The pixel font is Silkscreen (OFL, in `vendor/`).
 
+## Trains
+- Trains run on the real main lines through Lansing, East Lansing, Okemos and Haslett. Near the tracks one comes by every two to four minutes. Freight trains have engines, boxcars, grain hoppers, tank cars, containers, scrap and new cars; on the double track a passenger train shows up now and then.
+- At 29 street-level crossings the lights flash, the bell rings and the gates come down, and traffic and people wait. Drivers also stay off the tracks when there is no room on the other side. Road bridges over the tracks are high enough for a train.
+- A train cannot stop. What stands on the tracks is thrown clear, you included, and that is all it costs. You can also snap a gate, beat the train, or jump over one.
+- In Free Play, "Trains" sets how often they come: now and then, one after another, or none.
+- `node tools/test_trains.js` checks the tracks, the gates and the traffic that waits. `tools/rails.py` takes the tracks from the map.
+
 ## Files
-- `game.js` renderer, collisions, camera, menus. `ground.js` paints the ground. `cars.js` specs, physics and car artwork. `looks.js` building styles. `sound.js` audio, with the engines in `engines.js` and `live.js`. `sky.js` time, seasons and weather. `heights.js` bridges, ramps and trenches. `traffic.js` the street network and other drivers. `people.js` pedestrians. `year.js` the calendar. `zoo.js`, `beasts.js` and `calls.js` the zoo. `penny.js` the railroad's bridges over streets.
+- `game.js` renderer, collisions, camera, menus. `ground.js` paints the ground. `cars.js` specs, physics and car artwork. `looks.js` building styles. `sound.js` audio, with the engines in `engines.js` and `live.js`. `sky.js` time, seasons and weather. `heights.js` bridges, ramps and trenches. `traffic.js` the street network and other drivers. `people.js` pedestrians. `year.js` the calendar. `zoo.js`, `beasts.js` and `calls.js` the zoo. `penny.js` the railroad's bridges over streets. `trains.js` the trains, their crossings and their sounds.
 - `data/main.js` and `data/s/` are generated. Don't edit it by hand.
 
 ## Missions

@@ -119,6 +119,10 @@ function giveWay(t, q) {
   if (same < -.6 && u > -4 && u < 20 + q.v * 1.6 && Math.abs(v) < 11) return 'ahead';
   return null;
 }
+/* Is somebody standing on this car's path between a and b metres along it? slow: how slow counts as standing */
+function full(t, a, b, slow, obstacles) {
+  const P = []; for (const o of obstacles) { if (o.t === t || o.v > slow || Math.abs((o.e || 0) - t.e) > 2.6 || Math.abs(o.x - t.x) + Math.abs(o.y - t.y) > 90) continue; if (!P.length) for (let d = a; d < b; d += 2.5) P.push(at(t, Math.min(d, end(t)))); for (const p of P) if (Math.hypot(p[0] - o.x, p[1] - o.y) < 2) return true; } return false;
+}
 /* obstacles: [{x, y, h, v, L (half length), w (half width), ref, t?}]. Returns the cars that reached the end of the map. */
 function step(cars, dt, clock, obstacles, honk, sirens) {
   const gone = []; sirens = sirens || [];
@@ -137,11 +141,12 @@ function step(cars, dt, clock, obstacles, honk, sirens) {
       if (l.s1 < t.d - 1 || l.s0 > t.d + 50) continue;
       let lights = false; for (const q of l.stops) { const g = q.at - t.d; lights = true; if (g < -1 || g > 50) continue; const p = at(t, q.at), p0 = at(t, Math.max(0, q.at - 2)), s = light(q.s, heading(p0, p), clock); if (t.siren) { if (s !== 'go') cap(g, 9, 'light'); continue; } if (s === 'stop' && g > -1 && g > t.v * t.v / 16 - 1 || s === 'slow' && g > t.v * t.v / 7) cap(g - .5, 0, 'light'); }
       for (const q of l.xing) { const g = q.at - t.d; if (g < -1.5 || g > 50) continue; const G = rail(q.g); if (G && G.on && g > t.v * t.v / 15 - 1.5) { cap(g - .5, 0, 'gate'); continue; }
-        if (g < 30) for (const o of obstacles) { if (o.t === t || o.v > 2 || Math.abs((o.e || 0) - t.e) > 2.6 || Math.abs(o.x - t.x) + Math.abs(o.y - t.y) > 90) continue; let full = false; for (let d = q.at + 3; d < q.end + c.length + 2 && !full; d += 2.5) { const p = at(t, Math.min(d, end(t))); full = Math.hypot(p[0] - o.x, p[1] - o.y) < 2; } if (full) { cap(g - .5, 0, 'gate'); break; } } }      // no room on the other side yet
+        if (g < 30 && full(t, q.at + 3, q.end + c.length + 2, 2, obstacles)) cap(g - .5, 0, 'gate'); }      // no room on the other side yet
       const n = l.to, g = l.s1 - t.d; if (!t.siren && g < 45 && g > -.5 && n.ways > 2 && sirens.some(q => { const x = n.x - q.x, y = n.y - q.y, d = Math.hypot(x, y); return q.v > 4 && d < 20 + q.v * 1.8 && (x * Math.cos(q.h) + y * Math.sin(q.h)) > d * .8 && Math.abs(Math.cos(q.h - t.h)) < .8; })) cap(g - .5, 0, 'siren');      // hold at the junction until it is through
+      const after = t.legs[t.legs.indexOf(l) + 1]; if (!t.siren && n.ways > 2 && l.e.rank < 5 && after && g < 14 && g > -.5 && !(clock < t.boxT) && full(t, after.s0, after.s0 + c.length + 2, 1, obstacles)) { cap(g - .5, 0, 'box'); t.boxed = (t.boxed || 0) + dt; if (t.boxed > 20) { t.boxed = 0; t.boxT = clock + 6; } }      // the same at a junction: do not block it, though nobody waits for ever
       if (!t.siren && n.ways > 2 && l.e.rank < 5 && g < 14 && g > -.5) {      // take turns; with lights, only cars merging into one lane need to
         const o = t.legs[t.legs.indexOf(l) + 1], k = n.lock, same = k && k.e === l.e && k.lane === l.lane, clash = k && k.t !== t && clock - n.lockT < 5 && !same && (!lights || o && k.o && k.o.e === o.e && k.o.lane === o.lane);
-        if (clash && t.wait < 5) cap(g - .5, 0, 'turn'); else if (!k || k.t !== t && !lights || clock - n.lockT > 5) { n.lock = { t, e: l.e, lane: l.lane, o }; n.lockT = clock; t.held = n; t.heldAt = l.s1 + n.w + c.length; }
+        if (clash && !(clock < t.goT)) cap(g - .5, 0, 'turn'); else if (!k || k.t !== t && !lights || clock - n.lockT > 5) { n.lock = { t, e: l.e, lane: l.lane, o }; n.lockT = clock; t.held = n; t.heldAt = l.s1 + n.w + c.length; }
       }
     }
     if (t.held && t.d > t.heldAt) { if (t.held.lock && t.held.lock.t === t) t.held.lock = null; t.held = null; }
@@ -151,21 +156,22 @@ function step(cars, dt, clock, obstacles, honk, sirens) {
         for (const o of near5) { if (o === skip) continue; const ch = Math.cos(o.h), sh = Math.sin(o.h), u = Math.max(-o.L, Math.min(o.L, (x - o.x) * ch + (y - o.y) * sh)); if (Math.hypot(o.x + ch * u - x, o.y + sh * u - y) < wide + o.w + .15) return [g, o, h]; } }
       return null;
     };
-    t.lay = leg0.e.lay; const near5 = obstacles.filter(o => o.t !== t && Math.abs((o.e || 0) - t.e) < 2.6 && !(t.pass === o.ref && clock < t.passT) && Math.abs(o.x - t.x) < look + 14 && Math.abs(o.y - t.y) < look + 14), nose = (c.length - c.wheelbase) / 2;
+    t.lay = leg0.e.lay; const near5 = obstacles.filter(o => o.t !== t && Math.abs((o.e || 0) - t.e) < 2.6 && !(clock < t.passT && t.pass.includes(o.ref)) && Math.abs(o.x - t.x) < look + 14 && Math.abs(o.y - t.y) < look + 14), nose = (c.length - c.wheelbase) / 2;
     const hit = near5.length ? probe(t.latT, nose + .6, look + nose) : null;
     if (hit) { const [g, o, h] = hit, along = Math.max(0, o.v * Math.cos(o.h - h)); block = o; cap(g - nose - 3, along, 'car'); }
     if (t.siren && hit && !t.latT) for (const lat of [1.6, 2.6, 3.6, 4.6]) if (!probe(lat, 2, look + nose)) { t.latT = lat; t.latEnd = t.d + look + 14; break; }
     if (hit && !t.latT && !t.yieldT && !c.edge && hit[1].t && CARS[hit[1].t.kind].edge && hit[1].v < t.v + 3) for (const lat of [.9, 1.6, 2.4, 3.2]) if (!probe(lat, 2, look + nose + 6)) { t.latT = lat; t.latEnd = t.d + look + 16; break; }      // give a cyclist room and go round
     t.why = why; t.blk = block && block.t; const a = want > t.v ? (c.length > 8 ? 1.8 : 3) : why === 'siren' ? -4.5 : -9; t.braking = want < t.v - .25 || want < .2; t.v = want > t.v ? Math.min(want, t.v + a * dt) : Math.max(want, t.v + a * dt);
-    const still = t.v < .4; t.wait = still && why === 'turn' ? t.wait + dt : 0; t.stuck = still && why === 'car' ? t.stuck + dt : Math.max(0, t.stuck - dt * 2);
+    const still = t.v < .4; t.wait = still && why === 'turn' ? t.wait + dt : 0; if (t.wait > 5) { t.goT = clock + 4; t.wait = 0; }      // patient long enough: your turn, even if others keep coming
+    t.stuck = still && why === 'car' ? t.stuck + dt : Math.max(0, t.stuck - dt * 2);
     if (block && still && !block.t) { if (t.stuck > 2 && (t.honkT || 0) < clock) { t.honkT = clock + 4 + rand() * 4; honk(t); }
       if (t.stuck > 3.5 && !t.latT) for (const lat of [3.2, -2.6, 4.6]) if (!probe(lat, 0, nose + 14)) { t.latT = lat; t.latEnd = t.d + 16 + (block.L || 2) * 2; t.stuck = 0; break; } }
     if (block && block.t && t.stuck > 2.5) {          // drivers waiting in a ring: the first of them goes
-      let q = block.t, low = t.id, k = 0; while (q && q !== t && k++ < 30) { low = Math.min(low, q.id); q = q.why === 'car' ? q.blk : null; } if (q === t && low === t.id) { t.pass = block.ref; t.passT = clock + 4; t.stuck = 0; } }
+      const ring = []; let q = block.t, low = t.id, k = 0; while (q && q !== t && k++ < 30) { low = Math.min(low, q.id); ring.push(q); q = q.why === 'car' ? q.blk : null; } if (q === t && low === t.id) { t.pass = clock < t.passT + 3 ? [...t.pass, ...ring] : ring; t.passT = clock + 5; t.stuck = 0; } }
     if (t.latT && t.d > t.latEnd) t.latT = 0;
     {                                                 // moving over is steering: only as quick as the car rolls, easing in and out, with the nose turned the way it goes
       const gap = t.latT - t.lat, most = Math.min(2.4, t.v * .34), go = Math.sign(gap) * Math.min(most, Math.sqrt(2 * 2.2 * Math.abs(gap))); t.latV += Math.max(-5 * dt, Math.min(5 * dt, go - t.latV)); if (Math.abs(t.latV) > most) t.latV = Math.sign(t.latV) * most;
-      if (Math.abs(gap) < .03 && Math.abs(t.latV) < .15) { t.lat = t.latT; t.latV = 0; } else t.lat += t.latV * dt; const yaw = t.v > .2 ? Math.atan2(t.latV, Math.max(t.v, 2)) : t.yaw; t.yaw += Math.max(-1.2 * dt, Math.min(1.2 * dt, yaw - t.yaw));
+      if (Math.abs(gap) < .03 && Math.abs(t.latV) < .15 && (t.v > .3 || !gap)) { t.lat = t.latT; t.latV = 0; } else t.lat += t.latV * dt; const yaw = t.v > .2 ? Math.atan2(t.latV, Math.max(t.v, 2)) : t.yaw; t.yaw += Math.max(-1.2 * dt, Math.min(1.2 * dt, yaw - t.yaw));
     }
     if (t.ox || t.oy || t.oh) { const q = Math.hypot(t.ox, t.oy), k = q > .02 ? Math.max(0, 1 - 2.2 * dt / q) : 0; t.ox *= k; t.oy *= k; t.oh *= k; }
     t.d += t.v * dt; while (end(t) - t.d < 60) if (!next(t)) { t.last = true; break; }
