@@ -23,7 +23,7 @@ function People(rand) {
     const sp = Math.hypot(q.vx, q.vy) || 1, nx = -q.vy / sp, ny = q.vx / sp, v = (p.x - q.x) * nx + (p.y - q.y) * ny; let s = v >= 0 ? 1 : -1; if (Math.abs(v) < q.w * .8 && env.wall(p.x + nx * s * 2, p.y + ny * s * 2, p.e)) s = -s;
     p.state = 'dive'; p.t = 0; p.vx = nx * s * 6.2 + q.vx * .12; p.vy = ny * s * 6.2 + q.vy * .12; p.vz = 3.6; p.z = Math.max(p.z, .05); p.h = Math.atan2(p.vy, p.vx); p.from = q; env.scared(p, q);
   }
-  /* env: threats [{x, y, h, vx, vy, L (half length), w (half width)}], paths(x, y), wall(x, y) -> [nx, ny, depth] or null, road(x, y), scared(person, threat) */
+  /* env: threats [{x, y, h, vx, vy, L (half length), w (half width)}], paths(x, y), wall(x, y) -> [nx, ny, depth] or null, road(x, y), scared(person, threat), halt(person, ux, uy): whether to wait before the railroad */
   function step(dt, env) {
     for (const p of list) {
       p.t += dt;
@@ -38,7 +38,7 @@ function People(rand) {
         else { p.v = Math.min(q.pace || 5.5, go + d * 1.3); p.h = turnTo(p.h, Math.atan2(dy, dx), dt * 8); p.x += dx / d * p.v * dt; p.y += dy / d * p.v * dt; } p.gait += p.v * dt * 4.4; continue; }
       const P = p.line, n = P.length / 2, ax = P[p.i * 2], ay = P[p.i * 2 + 1], j = Math.max(0, Math.min(n - 1, p.i - p.dir)), L = Math.hypot(ax - P[j * 2], ay - P[j * 2 + 1]) || 1, ox = -(ay - P[j * 2 + 1]) / L * p.off, oy = (ax - P[j * 2]) / L * p.off, tx = ax + ox - p.x, ty = ay + oy - p.y, d = Math.hypot(tx, ty);
       if (d < .5) { const i = p.i + p.dir; if (i < 0 || i >= n) onward(p, env.paths(p.x, p.y)); else p.i = i; continue; }
-      if ((p.think -= dt) < 0) { p.think = .22 + rand() * .08; const ux = tx / d, uy = ty / d; p.hold = false; if (!env.road(p.x, p.y) && env.road(p.x + ux * 1.7, p.y + uy * 1.7)) for (const q of env.threats) { const ex = p.x + ux * 4 - q.x, ey = p.y + uy * 4 - q.y, r = Math.hypot(ex, ey), sp = Math.hypot(q.vx, q.vy); if (sp > 1.5 && r < (p.wait > 9 ? 9 : 12 + sp * 2.2) && ex * q.vx + ey * q.vy > 0) { p.hold = true; break; } } }
+      if ((p.think -= dt) < 0) { p.think = .22 + rand() * .08; const ux = tx / d, uy = ty / d; p.hold = !!env.halt && env.halt(p, ux, uy); if (!p.hold && !env.road(p.x, p.y) && env.road(p.x + ux * 1.7, p.y + uy * 1.7)) for (const q of env.threats) { const ex = p.x + ux * 4 - q.x, ey = p.y + uy * 4 - q.y, r = Math.hypot(ex, ey), sp = Math.hypot(q.vx, q.vy); if (sp > 1.5 && r < (p.wait > 9 ? 9 : 12 + sp * 2.2) && ex * q.vx + ey * q.vy > 0) { p.hold = true; break; } } }
       if (p.hold) p.wait += dt; else p.wait = Math.max(0, p.wait - dt * 3); const want = p.hold ? 0 : p.pace * (env.road(p.x, p.y) ? 1.35 : 1); p.v += Math.max(-4 * dt, Math.min(3 * dt, want - p.v)); p.h = turnTo(p.h, Math.atan2(ty, tx), dt * 7); p.x += tx / d * p.v * dt; p.y += ty / d * p.v * dt; p.gait += p.v * dt * 4.4;
     }
   }

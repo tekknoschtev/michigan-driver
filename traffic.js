@@ -23,6 +23,10 @@ const signals = M.signals.map(([x, y]) => ({ x, y, h: 0, lead: null, group: 0 })
 for (const s of signals) { let best = 3.5; for (const e of edges) if (e.rank && s.x > e.bb[0] - 4 && s.x < e.bb[2] + 4 && s.y > e.bb[1] - 4 && s.y < e.bb[3] + 4) { const [d, at, h] = near(e, s.x, s.y); if (d < 3.5) { e.sig.push({ s, at }); if (d < best) { best = d; s.h = h; } } } }
 for (const s of signals) { s.lead = signals.find(o => Math.hypot(o.x - s.x, o.y - s.y) < 45); while (s.lead.lead && s.lead.lead !== s.lead) s.lead = s.lead.lead; }
 for (const s of signals) s.group = Math.abs(Math.cos(s.h - s.lead.h)) > .7 ? 0 : 1;
+// railroad crossings: where each street stops for the tracks. lo and hi: how far along it the gates stand
+for (const e of edges) e.xing = [];
+for (const g of M.lifts && M.lifts.gates || []) { const hit = new Map(); for (const [x, y] of g.pts) for (const e of edges) { if (x < e.bb[0] - 2 || x > e.bb[2] + 2 || y < e.bb[1] - 2 || y > e.bb[3] + 2) continue; const [d, at, h] = near(e, x, y); if (d > 1) continue; const sin = Math.max(.4, Math.abs(Math.sin(h - g.h))), m = 3.3 / sin + e.w / 2 * Math.min(1.2, Math.abs(Math.cos(h - g.h)) / sin), q = hit.get(e); if (q) { q.lo = Math.min(q.lo, at - m); q.hi = Math.max(q.hi, at + m); } else hit.set(e, { g, lo: at - m, hi: at + m }); } for (const [e, q] of hit) e.xing.push(q); }
+let rail = () => null;                                // set by the game: the live gate for one of those, or nothing
 function light(s, h, clock) {                        // 'go', 'slow' or 'stop' for a car heading h
   const g = Math.abs(Math.cos(h - s.lead.h)) > .7 ? 0 : 1, t = ((clock + g * CYCLE / 2) % CYCLE + CYCLE) % CYCLE; return t < 6.6 ? 'go' : t < 8 ? 'slow' : 'stop';
 }
@@ -73,6 +77,7 @@ function addLeg(t, out) {
   leg.s0 = t.pts.length ? end(t) : 0; for (const p of P) add(t, p[0], p[1], p[2]); leg.s1 = end(t);
   let run = leg.s0; for (let i = 1; i < P.length - 1; i++) { run += Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); const q = Math.abs(wrap(heading(P[i], P[i + 1]) - heading(P[i - 1], P[i]))); if (q > .2) t.slow.push([run - 4, run + 4, q > .7 ? 4 : q > .4 ? 6 : 9]); }
   leg.stops = []; for (const { s, at } of leg.e.sig) { const d = leg.dir > 0 ? at : leg.e.len - at; if (d < 12 && leg.e.len > 14) continue; leg.stops.push({ s, at: Math.min(leg.s1 - .5, leg.s0 + d - setback(from, leg.e) - 5) }); }
+  leg.xing = leg.e.xing.map(q => { const o = leg.s0 - setback(from, leg.e), a = o + (leg.dir > 0 ? q.lo : leg.e.len - q.hi) - 2.2, b = o + (leg.dir > 0 ? q.hi : leg.e.len - q.lo); for (const s of leg.stops) if (s.at > a && s.at < b + CARS[t.kind].length + 1) s.at = a; return { g: q.g, at: a, end: b }; });      // never wait for a light on the tracks
   t.legs.push(leg);
 }
 function next(t) {
@@ -131,6 +136,8 @@ function step(cars, dt, clock, obstacles, honk, sirens) {
     for (const l of t.legs) {
       if (l.s1 < t.d - 1 || l.s0 > t.d + 50) continue;
       let lights = false; for (const q of l.stops) { const g = q.at - t.d; lights = true; if (g < -1 || g > 50) continue; const p = at(t, q.at), p0 = at(t, Math.max(0, q.at - 2)), s = light(q.s, heading(p0, p), clock); if (t.siren) { if (s !== 'go') cap(g, 9, 'light'); continue; } if (s === 'stop' && g > -1 && g > t.v * t.v / 16 - 1 || s === 'slow' && g > t.v * t.v / 7) cap(g - .5, 0, 'light'); }
+      for (const q of l.xing) { const g = q.at - t.d; if (g < -1.5 || g > 50) continue; const G = rail(q.g); if (G && G.on && g > t.v * t.v / 15 - 1.5) { cap(g - .5, 0, 'gate'); continue; }
+        if (g < 30) for (const o of obstacles) { if (o.t === t || o.v > 2 || Math.abs((o.e || 0) - t.e) > 2.6 || Math.abs(o.x - t.x) + Math.abs(o.y - t.y) > 90) continue; let full = false; for (let d = q.at + 3; d < q.end + c.length + 2 && !full; d += 2.5) { const p = at(t, Math.min(d, end(t))); full = Math.hypot(p[0] - o.x, p[1] - o.y) < 2; } if (full) { cap(g - .5, 0, 'gate'); break; } } }      // no room on the other side yet
       const n = l.to, g = l.s1 - t.d; if (!t.siren && g < 45 && g > -.5 && n.ways > 2 && sirens.some(q => { const x = n.x - q.x, y = n.y - q.y, d = Math.hypot(x, y); return q.v > 4 && d < 20 + q.v * 1.8 && (x * Math.cos(q.h) + y * Math.sin(q.h)) > d * .8 && Math.abs(Math.cos(q.h - t.h)) < .8; })) cap(g - .5, 0, 'siren');      // hold at the junction until it is through
       if (!t.siren && n.ways > 2 && l.e.rank < 5 && g < 14 && g > -.5) {      // take turns; with lights, only cars merging into one lane need to
         const o = t.legs[t.legs.indexOf(l) + 1], k = n.lock, same = k && k.e === l.e && k.lane === l.lane, clash = k && k.t !== t && clock - n.lockT < 5 && !same && (!lights || o && k.o && k.o.e === o.e && k.o.lane === o.lane);
@@ -173,7 +180,7 @@ function rejoin(t, x, y, h) {                          // after a crash: carry o
   let best = 1e9, bd = 0; for (let d = Math.max(t.pts[0][2] + CARS[t.kind].wheelbase, t.d - 12); d < Math.min(end(t) - 1, t.d + 30); d += 1) { const p = at(t, d), q = Math.hypot(p[0] - x, p[1] - y); if (q < best) { best = q; bd = d; } }
   if (best > 9) return false; t.d = bd; t.lat = t.latT = t.latV = t.yaw = 0; t.ox = t.oy = t.oh = 0; t.i = 1; pose(t); const dh = wrap(h - t.h); if (Math.abs(dh) > 1.3) return false; t.ox = x - t.x; t.oy = y - t.y; t.oh = dh; t.v = 0; t.stuck = 0; pose(t); return true;
 }
-return { edges, nodes, signals, light, spawn, step, drop, rejoin, pose, close, closed, avoid, leads, get shut() { return shut; } };
+return { edges, nodes, signals, light, spawn, step, drop, rejoin, pose, close, closed, avoid, leads, rails(fn) { rail = fn; }, get shut() { return shut; } };
 }
 root.TrafficNet = TrafficNet; if (typeof module !== 'undefined') module.exports = TrafficNet;
 })(typeof window !== 'undefined' ? window : globalThis);

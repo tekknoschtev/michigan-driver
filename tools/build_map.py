@@ -658,7 +658,7 @@ for (i, j), d in sec.items():
 water = [[flat(r.coords)[:-2] for r in [q.exterior, *q.interiors]] for k, rs in areas if k == 'water' for q in polys(poly_of(rs).simplify(2)) if q.area > 300]
 turf = max((poly_of(rs) for k, rs in areas if k == 'turf'), key=lambda p: p.area)
 home = min(turf.exterior.coords, key=lambda p: p[1]); diamond = [round((turf.bounds[0] + turf.bounds[2]) / 2, 1), round(home[1] + 15, 1)]      # home plate, by eye from the field's shape
-main = dict(size=SZ, grid=[I0, J0, I1, J1], signals=signals, bounds=[round(v, 1) for v in WORLD.bounds], names=names, roads=roads, spans=spans, water=water, big=big, places=places, field=field, diamond=diamond, under=railroad.under(els, xy, WORLD.bounds))
+main = dict(size=SZ, grid=[I0, J0, I1, J1], signals=signals, bounds=[round(v, 1) for v in WORLD.bounds], names=names, roads=roads, spans=spans, water=water, big=big, places=places, field=field, diamond=diamond, under=railroad.under(els, xy, WORLD.bounds), tracks=railroad.tracks(els, xy, WORLD.bounds))
 railroad.widen(roads, names, main['under'])
 t = json.dumps(main, separators=(',', ':'), ensure_ascii=False)
 (ROOT / 'data/main.js').write_text(NOTE + 'window.MAP=' + t + ';\n', encoding='utf8')
