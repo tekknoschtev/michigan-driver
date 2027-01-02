@@ -7,7 +7,7 @@ const even = n => Array.from({ length: n }, (_, i) => i / n);
    body: resonances [Hz, width, amount]. sharp: how sudden a firing is. air: noise in the exhaust. knock: clatter of a diesel. rough: how uneven the firings are. drive: how hard it growls
    gears, quick: seconds for a gear change. hold: how far it revs before changing gear. turbo: whistle. pops: crackle when you let go. out: loudness */
 const ENGINES = {
-  hybrid: { fire: even(4), stroke: 2, idle: 1000, red: 5600, pipe: 118, ring: .45, body: [[190, 1.2, .8], [520, 1, .35]], sharp: .5, air: .30, knock: 0, rough: .05, drive: 1.3, gears: 5, quick: .34, hold: .72, out: .8, electric: true },
+  hybrid: { fire: even(4), stroke: 2, idle: 1000, red: 5600, pipe: 118, ring: .45, body: [[190, 1.2, .8], [520, 1, .35]], sharp: .5, air: .30, knock: 0, rough: .05, drive: 1.3, gears: 5, quick: .34, hold: .72, out: 1.2, electric: true },
   four: { fire: even(4), stroke: 2, idle: 850, red: 6400, pipe: 132, ring: .55, body: [[230, 1.4, .9], [680, 1.2, .5]], sharp: .7, air: .34, knock: 0, rough: .07, drive: 1.9, gears: 5, quick: .28, hold: .84, out: .95 },
   six: { fire: even(6), stroke: 2, idle: 750, red: 6800, pipe: 104, ring: .62, body: [[165, 1.3, 1], [470, 1.5, .7], [1250, 1.4, .3]], sharp: .75, air: .28, knock: 0, rough: .05, drive: 2.2, gears: 6, quick: .2, hold: .9, pops: .5, out: 1 },
   eight: { fire: [0, .115, .255, .375, .49, .635, .745, .88], stroke: 2, idle: 650, red: 5600, pipe: 72, ring: .7, body: [[92, 1.1, 1.3], [240, 1.2, .8], [620, 1, .4]], sharp: .8, air: .4, knock: 0, rough: .16, drive: 2.7, gears: 4, quick: .3, hold: .88, pops: .9, out: 1.15 },

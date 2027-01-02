@@ -2,7 +2,7 @@
 // All sound is made here; there are no recordings. Engine loops and gearboxes come from engines.js.
 // SoundKit(ctx) works with a live AudioContext or an offline one, which is how tools/test_sound.html checks it.
 // taste: 'warm' is round and mellow, 'wild' is raw, with harder gear changes and more crackle
-const TASTES = { warm: { tone: .72, drive: .8, kick: .6, pops: .45, whistle: .6, sub: .5, room: .16 }, wild: { tone: 1.35, drive: 1.9, kick: 1.15, pops: 1.25, whistle: 1.2, sub: .9, room: .12 } };
+const TASTES = { warm: { tone: .72, drive: .8, kick: .6, pops: .45, whistle: .6, sub: .5, room: .16, out: .62 }, wild: { tone: 1.35, drive: 1.9, kick: 1.15, pops: 1.25, whistle: 1.2, sub: .9, room: .12, out: .47 } };
 window.SoundKit = (ctx, taste) => {
 const T9 = TASTES[taste] || TASTES.warm, EN = window.Engines;
 const out = ctx.createDynamicsCompressor(), master = ctx.createGain(); out.threshold.value = -16; out.ratio.value = 5; out.attack.value = .004; out.release.value = .18; out.connect(master); master.connect(ctx.destination); master.gain.value = 0;
@@ -63,7 +63,7 @@ function engine(R, s, v, dt, t, k9) {
   // the hybrid's engine only runs when it is needed
   R.fuel += ((E.electric ? load > .15 && v > 1.2 ? 1 : v > 12 ? .5 : 0 : 1) - R.fuel) * Math.min(1, dt * (load > .15 ? 6 : 1.4));
   const turn = B.rpm / E.red, cutG = B.shift > .25 && B.up > 0 ? 1 - .62 * T9.kick : 1, surge = B.up > 0 && B.shift <= 0 && B.lock > .1 ? 1 + .14 * T9.kick : 1;
-  glide(R.all.gain, R.fuel * (.17 + .13 * turn + load * .24) * E.out * cutG * surge, t, B.shift > 0 ? .022 : .05); glide(R.tone.frequency, Math.min(9000, (420 + load * 2100 + turn * 1500 * (.4 + load)) * T9.tone * (cutG < 1 ? .6 : 1)), t, .05); glide(R.pre.gain, .7 + load * .75, t, .06); glide(R.sub.gain, (.3 + load * .7) * T9.sub, t, .08);
+  glide(R.all.gain, R.fuel * (.17 + .13 * turn + load * .24) * E.out * T9.out * cutG * surge, t, B.shift > 0 ? .022 : .05); glide(R.tone.frequency, Math.min(9000, (420 + load * 2100 + turn * 1500 * (.4 + load)) * T9.tone * (cutG < 1 ? .6 : 1)), t, .05); glide(R.pre.gain, .7 + load * .75, t, .06); glide(R.sub.gain, (.3 + load * .7) * T9.sub, t, .08);
   if (what) { const big = E.quick / .3; knock(what === 'up' ? 150 : 210, .07 + .05 * big, Math.min(.5, .2 * big) * T9.kick, t + E.quick * (what === 'up' ? .55 : .2)); if (what === 'up' && E.turbo && R.spool > .35) sigh(.16 * E.turbo * T9.whistle, .28, t); if (what === 'up' && E.pops && load > .7 && Math.random() < .55 * T9.pops) pop(.30 * E.pops * T9.pops, t + .03); }
   // letting go at high speed: crackle from the exhaust
   if (R.was > .6 && load < .5 && turn > .5) R.lift = E.pops ? 2 + Math.floor(Math.random() * 4 * T9.pops * E.pops) : 0; R.was = load; if (R.lift > 0 && load < .4 && Math.random() < dt * 11) { R.lift--; pop((.16 + Math.random() * .2) * E.pops * T9.pops, t + Math.random() * .03); }
@@ -88,7 +88,7 @@ const panned = pan => { if (!ctx.createStereoPanner) return out; const p = ctx.c
 const reed = harm(h => 1 / Math.pow(h, .75) * (h % 2 ? 1 : .8) * Math.exp(-h / 14) * .5);
 function horn(size, level, pan, t) { if (size === 'bell') { [1976, 2637, 1976, 2637].forEach((q, i) => { const a = t + i * .11, g = G(0, panned(pan)), o = ctx.createOscillator(); o.frequency.value = q; o.connect(g); g.gain.setValueAtTime(0, a); g.gain.linearRampToValueAtTime(level * .3, a + .005); g.gain.exponentialRampToValueAtTime(.001, a + .3); o.start(a); o.stop(a + .32); }); return; }
                   // two notes, short; lower for the big vehicles. A bright reed inside a trumpet
-  const [a, b, len] = size === 'big' ? [156, 196, .7] : size === 'small' ? [494, 587, .16] : [349, 440, .32], g = G(0, panned(pan)), f = F('lowpass', size === 'big' ? 1700 : 2600, .6, g), m = F('peaking', size === 'big' ? 620 : 1150, 1.3, f); m.gain.value = 9; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(level * .24, t + .025); g.gain.setValueAtTime(level * .24, t + len); g.gain.linearRampToValueAtTime(0, t + len + .07);
+  const [a, b, len] = size === 'big' ? [156, 196, .7] : size === 'small' ? [494, 587, .16] : [349, 440, .32], g = G(0, panned(pan)), f = F('lowpass', size === 'big' ? 1700 : 2600, .6, g), m = F('peaking', size === 'big' ? 620 : 1150, 1.3, f); m.gain.value = 9; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(level * .14, t + .025); g.gain.setValueAtTime(level * .14, t + len); g.gain.linearRampToValueAtTime(0, t + len + .07);
   for (const q of size === 'big' ? [a, b, a * 1.498] : [a, b]) for (const d of [-5, 5]) { const o = osc('', m, reed); o.frequency.setValueAtTime(q * .965, t); o.frequency.linearRampToValueAtTime(q, t + .04); o.detune.value = d; o.stop(t + len + .12); }
 }
 function whoosh(level, pan, t) { const g = G(0, panned(pan)), f = F('bandpass', 1300, .8, g), n = ctx.createBufferSource(); n.buffer = noise; n.connect(f); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(level * 1.6, t + .09); g.gain.exponentialRampToValueAtTime(.001, t + .5); f.frequency.setValueAtTime(1500, t); f.frequency.exponentialRampToValueAtTime(420, t + .45); n.start(t, Math.random() * 3); n.stop(t + .55); }
@@ -119,5 +119,5 @@ function march(note, step, level, pan, t) {             // half a beat of the ma
   hit('bandpass', 2100, .8, step % 4 === 2 ? .9 : .32, .09); if (step % 8 === 7) hit('bandpass', 2100, .8, .4, .05); if (step % 16 === 0) hit('highpass', 5200, .6, .5, .5);
   if (note) for (const [k, type, v] of [[1, 'sawtooth', .16], [.5, 'sawtooth', .13], [1.498, 'square', .05]]) { const g = G(0, o), f = F('lowpass', 900, 1.1, g), b = ctx.createOscillator(), q = 220 * Math.pow(2, note / 12) * k; b.type = type; b.frequency.setValueAtTime(q * .985, t); b.frequency.linearRampToValueAtTime(q, t + .04); f.frequency.setValueAtTime(700, t); f.frequency.linearRampToValueAtTime(2400, t + .05); f.frequency.linearRampToValueAtTime(1100, t + .22); b.connect(f); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(level * v, t + .025); g.gain.setValueAtTime(level * v, t + .17); g.gain.linearRampToValueAtTime(0, t + .24); b.start(t); b.stop(t + .26); }
 }
-return { update, march, siren, boom, cheer, quack, thump, horn, whoosh, chime, thunder, get rpm() { return rpm; } };
+return { update, march, siren, boom, cheer, quack, thump, horn, whoosh, chime, thunder, get rpm() { return rpm; }, get gear() { return gear; } };
 };
