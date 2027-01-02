@@ -1,7 +1,10 @@
 'use strict';
-// All sound is made here from oscillators and noise; there are no recordings.
+// All sound is made here; there are no recordings. Engine loops and gearboxes come from engines.js.
 // SoundKit(ctx) works with a live AudioContext or an offline one, which is how tools/test_sound.html checks it.
-window.SoundKit = ctx => {
+// taste: 'warm' is round and mellow, 'wild' is raw, with harder gear changes and more crackle
+const TASTES = { warm: { tone: .72, drive: .8, kick: .6, pops: .45, whistle: .6, sub: .5, room: .16 }, wild: { tone: 1.35, drive: 1.9, kick: 1.15, pops: 1.25, whistle: 1.2, sub: .9, room: .12 } };
+window.SoundKit = (ctx, taste) => {
+const T9 = TASTES[taste] || TASTES.warm, EN = window.Engines;
 const out = ctx.createDynamicsCompressor(), master = ctx.createGain(); out.threshold.value = -16; out.ratio.value = 5; out.attack.value = .004; out.release.value = .18; out.connect(master); master.connect(ctx.destination); master.gain.value = 0;
 const G = (v, to) => { const g = ctx.createGain(); g.gain.value = v; g.connect(to || out); return g; };
 const F = (type, f, q, to) => { const n = ctx.createBiquadFilter(); n.type = type; n.frequency.value = f; n.Q.value = q; n.connect(to); return n; };
@@ -15,16 +18,21 @@ const rate = ctx.sampleRate, N = rate * 4, X = rate >> 1, noise = ctx.createBuff
 const hiss = to => { const n = ctx.createBufferSource(); n.buffer = noise; n.loop = true; n.connect(to); n.start(0, Math.random() * 3); return n; };
 const osc = (type, to, wave) => { const o = ctx.createOscillator(); if (wave) o.setPeriodicWave(wave); else o.type = type; o.connect(to); o.start(); return o; };
 
-// Tesla: a smooth motor whine over a low hum, loud under power and nearly silent when cruising
-const ev = { all: G(0) }; ev.tone = F('lowpass', 1800, .5, ev.all); ev.g1 = G(.5, ev.tone); ev.g2 = G(.16, ev.tone); ev.g3 = G(.5, ev.tone); ev.o1 = osc('sine', ev.g1); ev.o2 = osc('sine', ev.g2); ev.o3 = osc('triangle', ev.g3); ev.o4 = osc('sine', ev.g1); ev.o4.detune.value = 9;
-// CR-V Hybrid: a four-cylinder note, two crank turns per cycle, so every fourth harmonic is a cylinder firing
-const re = new Float32Array(33), im = new Float32Array(33); for (let h = 1; h < 33; h++) im[h] = h % 4 === 0 ? 1 / Math.pow(h / 4, .75) : h % 2 === 0 ? .16 / Math.pow(h / 2, .6) : .05;
-const waves = { four: ctx.createPeriodicWave(re, im) };
-{ const mk = f => { const a = new Float32Array(33), b = new Float32Array(33); for (let h = 1; h < 33; h++) b[h] = f(h); return ctx.createPeriodicWave(a, b); };
-  waves.eight = mk(h => h % 8 === 0 ? 1 / Math.pow(h / 8, .8) : h % 4 === 0 ? .8 : h % 2 === 0 ? .34 : .16 / Math.sqrt(h));             // uneven V8 burble
-  waves.diesel = mk(h => h % 6 === 0 ? 1 / Math.pow(h / 6, .5) : h % 3 === 0 ? .5 : .12); }                                         // slow and clattery
-const wave = waves.four, gas = { all: G(0) }; gas.tone = F('lowpass', 500, .7, gas.all); gas.body = F('peaking', 170, 1, gas.tone); gas.body.gain.value = 5; gas.warm = ctx.createWaveShaper(); { const c = new Float32Array(257); for (let i = 0; i < 257; i++) c[i] = Math.tanh((i / 128 - 1) * 1.8); gas.warm.curve = c; } gas.warm.connect(gas.body); gas.a = G(.55, gas.warm); gas.b = G(.30, gas.warm); gas.o1 = osc('', gas.a, wave); gas.o2 = osc('', gas.b, wave); gas.o2.detune.value = 7;
-gas.air = G(.0, gas.all); hiss(F('bandpass', 420, .6, gas.air));
+// a little room around everything: short, soft echoes, so nothing sounds as if it came straight out of a chip
+const room = G(T9.room, master); { const L = Math.round(rate * .7), b = ctx.createBuffer(2, L, rate); for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); let q = 0; for (let i = 0; i < L; i++) { const t = i / rate; q += (Math.random() * 2 - 1 - q) * (.55 - .4 * i / L); d[i] = q * Math.exp(-t * 8) * Math.min(1, t * 120); } } const v = ctx.createConvolver(); v.buffer = b; v.connect(room); out.connect(v); }
+const curve = k => { const c = new Float32Array(1025); for (let i = 0; i < 1025; i++) c[i] = Math.tanh((i / 512 - 1) * k) / Math.tanh(k); return c; };
+const harm = f => { const a = new Float32Array(25), b = new Float32Array(25); for (let h = 1; h < 25; h++) b[h] = f(h); return ctx.createPeriodicWave(a, b); };
+// electric: two motors a hair apart, a fifth above them, and the thin song of the electronics
+const ev = { all: G(0) }; ev.tone = F('lowpass', 1800, .5, ev.all); const whirr = harm(h => h === 1 ? 1 : h % 6 === 0 ? .5 / h * 3 : .22 / h); ev.parts = [[1, .42, -6], [1, .42, 7], [1.5, .16, 3], [.5, .5, 0], [6.02, .05, 0], [8.97, .03, 0]].map(([m, v, d]) => { const o = osc('', G(v, ev.tone), whirr); o.detune.value = d; return [o, m]; }); ev.hum = G(0, ev.all); hiss(F('bandpass', 900, 1.1, ev.hum));
+// engines: four loops, each made at its own engine speed, blended and played faster or slower
+const made = new Map(); let rack = null;
+function loops(name) { let L = made.get(name); if (!L) made.set(name, L = { at: EN.steps(EN.ENGINES[name]), buf: [] }); if (L.buf.length < 4) { const q = EN.render(EN.ENGINES[name], L.at[L.buf.length], rate), b = ctx.createBuffer(1, q.data.length, rate); b.getChannelData(0).set(q.data); L.buf.push({ b, rpm: q.rpm }); } return L.buf.length === 4 && L; }      // one loop per frame, so getting into a car does not stutter
+function start(name, top, t) {
+  const L = loops(name); if (!L) return null; const E = EN.ENGINES[name], R = { name, E, top, box: EN.Box(E, top), all: G(0), spool: 0, lift: 0, fuel: 0, was: 0, still: 0 }; R.tone = F('lowpass', 800, .6, R.all); R.warm = ctx.createWaveShaper(); R.warm.curve = curve(E.drive * T9.drive * .7); R.warm.connect(R.tone); R.pre = G(1, R.warm);
+  R.sub = G(0, F('lowpass', 110, .7, R.all)); R.src = L.buf.map(q => { const g = G(0, R.pre), n = ctx.createBufferSource(); g.connect(R.sub); n.buffer = q.b; n.loop = true; n.connect(g); n.start(t); return { n, g, rpm: q.rpm }; });
+  if (E.turbo) { R.wh = G(0); R.wo = osc('sine', R.wh); R.hs = G(0); R.hf = F('bandpass', 3200, 2.5, R.hs); R.hn = hiss(R.hf); } return R;
+}
+function stopRack(R, t) { glide(R.all.gain, 0, t, .05); for (const q of R.src) q.n.stop(t + .4); if (R.wo) { glide(R.wh.gain, 0, t, .05); glide(R.hs.gain, 0, t, .05); R.wo.stop(t + .4); R.hn.stop(t + .4); } setTimeout(() => { for (const g of [R.all, R.sub, R.pre]) g.disconnect(); }, 900); }
 // road, wind, sliding on snow, and the boost
 const road = G(0), roadF = F('lowpass', 200, .4, road); hiss(roadF);
 const wind = G(0), windF = F('bandpass', 700, .5, wind); hiss(windF);
@@ -32,37 +40,56 @@ const slide = G(0), slideF = F('bandpass', 620, .55, F('lowpass', 1700, .3, slid
 const jet = G(0), jetF = F('bandpass', 300, .9, jet); hiss(jetF); const jetO = G(0), jetT = osc('triangle', jetO);
 const rain = G(0), rainF = F('highpass', 1900, .4, rain); hiss(rainF); const gust = G(0), gustF = F('bandpass', 330, 1.2, gust); hiss(gustF);
 
-waves.sport = waves.moped = waves.none = waves.four;
-const ENGINES = { sport: { rev: 1.9, out: .9, tone: 1.7, shift: 1.5, clatter: 0 }, moped: { rev: 1.5, out: .6, tone: 1.1, shift: .5, clatter: .2 }, none: { rev: 1, out: 0, tone: 1, shift: 1, clatter: 0 }, four: { rev: 1, out: 1, tone: 1, shift: 1, clatter: 0 }, eight: { rev: .92, out: 1.25, tone: 1.15, shift: 1.15, clatter: 0 }, diesel: { rev: .62, out: 1.3, tone: .8, shift: .62, clatter: .5 } };
-let voice = 'four'; const TOPS = [0, 9, 16, 25, 36, 60]; let GEARS = TOPS, gear = 1, rpm = 0, run = 0, load = 0, slip = 0;
-function update(s, dt, t) {                            // s: { car, on, v, gas, boost, slip, snow }
-  const v = Math.abs(s.v), k = .05; load += ((s.boost ? 1 : s.gas) - load) * Math.min(1, dt * 7); slip += ((s.on ? s.slip : 0) - slip) * Math.min(1, dt * 9);
+let rpm = 0, gear = 1, load = 0, slip = 0, jing = 0, tick = 0;
+function update(s, dt, t) {                            // s: { car: voice, id, top (m/s), pitch, on, v, gas, boost, slip, snow }
+  const v = Math.abs(s.v), name = s.car, E = EN.ENGINES[name]; load += ((s.boost ? 1 : s.gas) - load) * Math.min(1, dt * 7); slip += ((s.on ? s.slip : 0) - slip) * Math.min(1, dt * 9);
   glide(master.gain, s.on ? .8 : 0, t, s.on ? .15 : .06);
-  const tesla = s.car === 'ev'; if (!tesla && s.car !== voice) { voice = s.car; for (const o of [gas.o1, gas.o2]) o.setPeriodicWave(waves[voice]); GEARS = TOPS.map(g => g * ENGINES[voice].shift); gear = 1; } const E = ENGINES[voice], hybrid = voice === 'four' && !tesla;
-  const f = 95 + Math.pow(v, .86) * 23; for (const [o, m] of [[ev.o1, 1], [ev.o4, 1], [ev.o2, 2.5], [ev.o3, .5]]) glide(o.frequency, f * m, t, k);
-  glide(ev.all.gain, s.car === 'none' ? 0 : tesla ? Math.min(1, v / 3 + load * .5) * (.05 + load * .17) : Math.max(0, 1 - run) * Math.min(1, v / 4) * .05, t, .07); glide(ev.tone.frequency, 700 + load * 1100, t, .1);
-  // the engine shuts off when it is not needed, like the real hybrid, and climbs through gears when it is
-  run += ((load > .15 && v > 1.2 ? 1 : v > 12 ? .45 : hybrid || tesla ? 0 : .3) - run) * Math.min(1, dt * (load > .15 ? 6 : 1.4));
-  if (gear < 5 && v > GEARS[gear] * (.78 + load * .22)) gear++; else if (gear > 1 && v < GEARS[gear - 1] * .68) gear--;
-  const want = 1100 + Math.min(1, v / GEARS[gear]) * (2400 + load * 1700); rpm += (want - rpm) * Math.min(1, dt * 9);
-  for (const o of [gas.o1, gas.o2]) glide(o.frequency, Math.max(6, rpm / 120 * E.rev), t, .03);
-  glide(gas.all.gain, tesla ? 0 : run * (.10 + load * .17) * E.out, t, .06); glide(gas.tone.frequency, (260 + load * 650 + rpm * .09) * E.tone, t, .08); glide(gas.air.gain, load * .35 + E.clatter * .5, t, .1);
-  glide(road.gain, Math.min(.55, v * .016) * (s.snow ? 1.5 : 1), t, .12); glide(roadF.frequency, 130 + v * 13 + (s.snow ? 260 : 0), t, .12);
+  const volt = name === 'ev' || name === 'cart' || E && E.electric, k9 = s.pitch || 1, f = (name === 'cart' ? 150 + Math.pow(v, .9) * 34 : 88 + Math.pow(v, .86) * 23) * k9; for (const [o, m] of ev.parts) glide(o.frequency, Math.min(9000, f * m), t, .05);
+  const key9 = name + '|' + (s.id || ''); if (rack && rack.key !== key9) { stopRack(rack, t); rack = null; } if (!rack && E && s.on) { rack = start(name, s.top || 45, t); if (rack) rack.key = key9; }
+  if (rack) engine(rack, s, v, dt, t, k9); else { rpm = 0; gear = 1; }
+  const alone = E && E.electric ? 1 - (rack ? rack.fuel : 0) : 1, low = Math.min(1, v / 3 + load * .5); glide(ev.all.gain, volt ? alone * low * (.055 + load * (name === 'cart' ? .09 : .17)) : 0, t, .07); glide(ev.tone.frequency, 800 + load * 1900 + v * 18, t, .1); glide(ev.hum.gain, volt ? load * .25 : 0, t, .1);
+  if (name === 'bells' && s.on && v > .6) { if ((jing -= dt * (.5 + v * .12)) < 0) { jing = .26; jingle(.10 + Math.min(.16, v * .008), t); } }
+  if (name === 'none' && s.id === 'bicycle' && s.on && v > 1 && !s.gas) { if ((tick -= dt * v) < 0) { tick = .42; knock(5200, .012, .05, t); } }
+  glide(road.gain, Math.min(.5, v * .015) * (s.snow ? 1.5 : 1), t, .12); glide(roadF.frequency, 130 + v * 13 + (s.snow ? 260 : 0), t, .12);
   glide(wind.gain, Math.min(.35, v * v * .00022), t, .2); glide(windF.frequency, 450 + v * 14, t, .2);
   glide(slide.gain, Math.min(.75, slip * .07), t, .05); glide(slideF.frequency, 480 + Math.min(20, slip) * 24, t, .08);
   glide(rain.gain, (s.rain || 0) * .16, t, .5); glide(gust.gain, (s.gust || 0) * (.10 + .07 * Math.sin(t * .7) + .04 * Math.sin(t * 1.9)), t, .4);
-  glide(jet.gain, s.boost ? .55 : 0, t, s.boost ? .12 : .25); glide(jetF.frequency, s.boost ? 1150 : 260, t, s.boost ? .5 : .3); glide(jetO.gain, s.boost ? .10 : 0, t, .12); glide(jetT.frequency, s.boost ? 105 : 55, t, .4);
+  glide(jet.gain, s.boost ? .6 : 0, t, s.boost ? .12 : .25); glide(jetF.frequency, s.boost ? 980 : 260, t, s.boost ? .5 : .3); glide(jetO.gain, s.boost ? .12 : 0, t, .12); glide(jetT.frequency, s.boost ? 82 : 46, t, .4);
 }
-// A knock: a dull body plus a burst of noise. tone in Hz, len in seconds, level 0 to 1
+function engine(R, s, v, dt, t, k9) {
+  const E = R.E, what = R.box.go(v, load, s.boost, dt), B = R.box, lo = B.rpm < R.src[0].rpm; rpm = B.rpm; gear = B.gear;
+  // the two loops closest to this speed. They all started together and keep step, so blending them does not wobble
+  let i = 0; while (i < 2 && B.rpm > R.src[i + 1].rpm) i++; const a = R.src[i], b = R.src[i + 1], x = lo ? 0 : Math.max(0, Math.min(1, Math.log(B.rpm / a.rpm) / Math.log(b.rpm / a.rpm))); R.src.forEach((q, j) => { glide(q.g.gain, j === i ? Math.cos(x * Math.PI / 2) : j === i + 1 ? Math.sin(x * Math.PI / 2) : 0, t, .03); glide(q.n.playbackRate, B.rpm * k9 / q.rpm, t, .025); });
+  // the hybrid's engine only runs when it is needed
+  R.fuel += ((E.electric ? load > .15 && v > 1.2 ? 1 : v > 12 ? .5 : 0 : 1) - R.fuel) * Math.min(1, dt * (load > .15 ? 6 : 1.4));
+  const turn = B.rpm / E.red, cutG = B.shift > .25 && B.up > 0 ? 1 - .62 * T9.kick : 1, surge = B.up > 0 && B.shift <= 0 && B.lock > .1 ? 1 + .14 * T9.kick : 1;
+  glide(R.all.gain, R.fuel * (.17 + .13 * turn + load * .24) * E.out * cutG * surge, t, B.shift > 0 ? .022 : .05); glide(R.tone.frequency, Math.min(9000, (420 + load * 2100 + turn * 1500 * (.4 + load)) * T9.tone * (cutG < 1 ? .6 : 1)), t, .05); glide(R.pre.gain, .7 + load * .75, t, .06); glide(R.sub.gain, (.3 + load * .7) * T9.sub, t, .08);
+  if (what) { const big = E.quick / .3; knock(what === 'up' ? 150 : 210, .07 + .05 * big, Math.min(.5, .2 * big) * T9.kick, t + E.quick * (what === 'up' ? .55 : .2)); if (what === 'up' && E.turbo && R.spool > .35) sigh(.16 * E.turbo * T9.whistle, .28, t); if (what === 'up' && E.pops && load > .7 && Math.random() < .55 * T9.pops) pop(.30 * E.pops * T9.pops, t + .03); }
+  // letting go at high speed: crackle from the exhaust
+  if (R.was > .6 && load < .5 && turn > .5) R.lift = E.pops ? 2 + Math.floor(Math.random() * 4 * T9.pops * E.pops) : 0; R.was = load; if (R.lift > 0 && load < .4 && Math.random() < dt * 11) { R.lift--; pop((.16 + Math.random() * .2) * E.pops * T9.pops, t + Math.random() * .03); }
+  if (E.turbo) { const go = load * Math.min(1, turn * 1.5); if (R.spool > .5 && load < .25 && !R.sighed) { R.sighed = true; sigh(.2 * E.turbo * T9.whistle, .4, t); } if (load > .6) R.sighed = false; R.spool += (go - R.spool) * Math.min(1, dt * (go > R.spool ? 1.6 : 3)); glide(R.wh.gain, R.spool * R.spool * .018 * E.turbo * T9.whistle, t, .06); glide(R.wo.frequency, 1500 + R.spool * 3400 + turn * 700, t, .06); glide(R.hs.gain, R.spool * .10 * E.turbo * T9.whistle, t, .08); glide(R.hf.frequency, 2000 + R.spool * 2600, t, .08); }
+  if (E.brakes) { if (v > 3) R.still = 1; else if (R.still && v < .4) { R.still = 0; sigh(.34, .75, t + .1); } }      // air brakes
+}
+// small sounds the engines use: a knock, a sigh of air, a pop from the exhaust, sleigh bells
+function knock(f0, len, level, t) { const g = G(0), n = ctx.createBufferSource(), f = F('bandpass', f0, 1.1, g); n.buffer = noise; n.connect(f); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(level * 2.4, t + .003); g.gain.exponentialRampToValueAtTime(.001, t + len); n.start(t, Math.random() * 3); n.stop(t + len + .02); }
+function sigh(level, len, t) { const g = G(0), n = ctx.createBufferSource(), f = F('bandpass', 3400, .7, g); n.buffer = noise; n.connect(f); f.frequency.setValueAtTime(4200, t); f.frequency.exponentialRampToValueAtTime(1500, t + len); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(level * 1.8, t + .02); g.gain.exponentialRampToValueAtTime(.001, t + len); n.start(t, Math.random() * 3); n.stop(t + len + .02); }
+function pop(level, t) { knock(420 + Math.random() * 500, .06, level, t); knock(1900, .025, level * .6, t); const g = G(0), o = ctx.createOscillator(); o.connect(g); o.frequency.setValueAtTime(190, t); o.frequency.exponentialRampToValueAtTime(60, t + .07); g.gain.setValueAtTime(level * .8, t); g.gain.exponentialRampToValueAtTime(.001, t + .09); o.start(t); o.stop(t + .1); }
+function ring(parts, level, len, to, t) { for (const [q, v, l] of parts) { const g = G(0, to), o = ctx.createOscillator(); o.frequency.value = q; o.connect(g); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(level * v, t + .002); g.gain.exponentialRampToValueAtTime(.0005, t + len * l); o.start(t); o.stop(t + len * l + .02); } }
+function jingle(level, t) { for (let i = 0; i < 4; i++) { const q = 2700 + Math.random() * 2300; ring([[q, .30, 1], [q * 1.52, .16, .7], [q * 2.17, .08, .5]], level, .16 + Math.random() * .1, out, t + Math.random() * .05); } }
+/* A hit. tone in Hz, len in seconds, level 0 to 1. Low and loud ones are crashes: a body blow, bent metal that rings, and glass if it was hard */
 function thump(tone, len, level, t) {
-  const g = ctx.createGain(), f = F('bandpass', tone, .7, g), n = ctx.createBufferSource(); n.buffer = noise; n.connect(f); g.connect(out); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(level * 2.2, t + .004); g.gain.exponentialRampToValueAtTime(.001, t + len); n.start(t, Math.random() * 3); n.stop(t + len + .02);
-  if (tone < 600) { const o = ctx.createOscillator(), q = ctx.createGain(); o.connect(q); q.connect(out); o.frequency.setValueAtTime(130, t); o.frequency.exponentialRampToValueAtTime(45, t + len * .8); q.gain.setValueAtTime(0, t); q.gain.linearRampToValueAtTime(level, t + .005); q.gain.exponentialRampToValueAtTime(.001, t + len); o.start(t); o.stop(t + len + .02); }
+  knock(tone, len, level * .9, t); if (tone >= 600) return;
+  const o = ctx.createOscillator(), q = G(0), sh = ctx.createWaveShaper(); sh.curve = curve(2.2); o.connect(sh); sh.connect(q); o.frequency.setValueAtTime(118, t); o.frequency.exponentialRampToValueAtTime(38, t + len * .8); q.gain.setValueAtTime(0, t); q.gain.linearRampToValueAtTime(level * .8, t + .005); q.gain.exponentialRampToValueAtTime(.001, t + len); o.start(t); o.stop(t + len + .02);
+  if (level < .24) return; const k = Math.min(1, level / .55), m = .85 + Math.random() * .3; ring([[213, .5, 1], [347, .42, .8], [561, .34, .9], [883, .24, .6], [1409, .16, .5], [2130, .09, .35]].map(([f, v, l]) => [f * m * (.97 + Math.random() * .06), v, l]), level * .30, .22 + k * .3, out, t);
+  const g = G(0), f = F('bandpass', 1500, .8, g), n = ctx.createBufferSource(); n.buffer = noise; n.connect(f); f.frequency.setValueAtTime(2400, t); f.frequency.exponentialRampToValueAtTime(500, t + .2 + k * .2); g.gain.setValueAtTime(0, t); let a = t; for (let i = 0; i < 3 + k * 5; i++) { a += .012 + Math.random() * .045; g.gain.linearRampToValueAtTime(level * (1.7 - i * .18) * (.4 + Math.random() * .6), a); g.gain.linearRampToValueAtTime(level * .2, a + .01); a += .01; } g.gain.exponentialRampToValueAtTime(.001, a + .14); n.start(t, Math.random() * 3); n.stop(a + .2);      // the crunch: a few folds in a row
+  if (level > .42) for (let i = 0; i < 9; i++) ring([[3100 + Math.random() * 4200, .5, 1]], level * .09, .05 + Math.random() * .12, out, t + .05 + Math.random() * .38);
 }
 const panned = pan => { if (!ctx.createStereoPanner) return out; const p = ctx.createStereoPanner(); p.pan.value = pan * .8; p.connect(out); return p; };
+const reed = harm(h => 1 / Math.pow(h, .75) * (h % 2 ? 1 : .8) * Math.exp(-h / 14) * .5);
 function horn(size, level, pan, t) { if (size === 'bell') { [1976, 2637, 1976, 2637].forEach((q, i) => { const a = t + i * .11, g = G(0, panned(pan)), o = ctx.createOscillator(); o.frequency.value = q; o.connect(g); g.gain.setValueAtTime(0, a); g.gain.linearRampToValueAtTime(level * .3, a + .005); g.gain.exponentialRampToValueAtTime(.001, a + .3); o.start(a); o.stop(a + .32); }); return; }
-                  // two notes, short; lower for the big vehicles
-  const [a, b, len] = size === 'big' ? [185, 233, .6] : size === 'small' ? [494, 587, .16] : [392, 494, .3], g = G(0, panned(pan)), f = F('lowpass', 1500, .6, g); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(level * .3, t + .015); g.gain.setValueAtTime(level * .3, t + len); g.gain.linearRampToValueAtTime(0, t + len + .05);
-  for (const q of [a, b]) { const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = q; o.connect(f); o.start(t); o.stop(t + len + .1); }
+                  // two notes, short; lower for the big vehicles. A bright reed inside a trumpet
+  const [a, b, len] = size === 'big' ? [156, 196, .7] : size === 'small' ? [494, 587, .16] : [349, 440, .32], g = G(0, panned(pan)), f = F('lowpass', size === 'big' ? 1700 : 2600, .6, g), m = F('peaking', size === 'big' ? 620 : 1150, 1.3, f); m.gain.value = 9; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(level * .24, t + .025); g.gain.setValueAtTime(level * .24, t + len); g.gain.linearRampToValueAtTime(0, t + len + .07);
+  for (const q of size === 'big' ? [a, b, a * 1.498] : [a, b]) for (const d of [-5, 5]) { const o = osc('', m, reed); o.frequency.setValueAtTime(q * .965, t); o.frequency.linearRampToValueAtTime(q, t + .04); o.detune.value = d; o.stop(t + len + .12); }
 }
 function whoosh(level, pan, t) { const g = G(0, panned(pan)), f = F('bandpass', 1300, .8, g), n = ctx.createBufferSource(); n.buffer = noise; n.connect(f); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(level * 1.6, t + .09); g.gain.exponentialRampToValueAtTime(.001, t + .5); f.frequency.setValueAtTime(1500, t); f.frequency.exponentialRampToValueAtTime(420, t + .45); n.start(t, Math.random() * 3); n.stop(t + .55); }
 function thunder(level, t) {                           // a crack, then a long low roll
@@ -70,11 +97,11 @@ function thunder(level, t) {                           // a crack, then a long l
   g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(level * 1.6, t + .05); g.gain.linearRampToValueAtTime(level * .7, t + .5); g.gain.linearRampToValueAtTime(level, t + .9); g.gain.exponentialRampToValueAtTime(.001, t + 3.6); n.start(t, Math.random() * 3); n.stop(t + 3.7);
 }
 function chime(notes, level, t) {                       // a short run of soft bell notes
-  notes.forEach((q, i) => { const a = t + i * .09, g = G(0, out), o = ctx.createOscillator(); o.type = 'triangle'; o.frequency.value = q; o.connect(g); g.gain.setValueAtTime(0, a); g.gain.linearRampToValueAtTime(level * .3, a + .01); g.gain.exponentialRampToValueAtTime(.001, a + .35); o.start(a); o.stop(a + .4); });
+  notes.forEach((q, i) => { const a = t + i * .09, g = G(0, out), o = ctx.createOscillator(); o.frequency.value = q; o.connect(g); g.gain.setValueAtTime(0, a); g.gain.linearRampToValueAtTime(level * .22, a + .006); g.gain.exponentialRampToValueAtTime(.001, a + .6); o.start(a); o.stop(a + .65); ring([[q * 2.01, .07, .7], [q * 3.01, .04, .45], [q * 5.4, .02, .2]], level, .5, out, a); });
 }
 const wail = { p: ctx.createStereoPanner ? ctx.createStereoPanner() : null, o: null };      // one siren, for whichever emergency vehicle is loudest
 function siren(level, kind, pan, t) {
-if (!wail.o) { if (level < .02) return; if (wail.p) wail.p.connect(out); wail.g = G(0, wail.p || out); wail.f = F('lowpass', 1500, .7, wail.g); wail.o = ctx.createOscillator(); wail.o.type = 'triangle'; wail.o.connect(wail.f); wail.o.start(t); }
+if (!wail.o) { if (level < .02) return; if (wail.p) wail.p.connect(out); wail.g = G(0, wail.p || out); wail.f = F('lowpass', 2400, .9, wail.g); wail.o = ctx.createOscillator(); wail.o.setPeriodicWave(harm(h => h % 2 ? .8 / h : .28 / h)); wail.o.connect(wail.f); wail.o.start(t); }
   const low = kind === 'fire', k = (t / (low ? 4.2 : kind === 'ambulance' ? .62 : 2.6)) % 1, u = kind === 'ambulance' ? (k < .5 ? 1 : .25) : k < .45 ? k / .45 : 1 - (k - .45) / .55;
   glide(wail.o.frequency, (low ? 330 : 560) + u * (low ? 420 : 640), t, .03); glide(wail.g.gain, level < .02 ? 0 : level * .16, t, .12); if (wail.p) glide(wail.p.pan, pan * .8, t, .1);
 }
