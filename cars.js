@@ -71,6 +71,7 @@ Object.assign(CARS, {
   ballcart: { name: 'Bullpen cart', two: true, sled: true, seat: .8, reach: .1, sit: .35, length: 3.1, width: 1.7, height: 2.1, wheelbase: 1.9, mass: 540, hp: 48, zeroSixty: 0, launch: 3.8, topMph: 38, turnDia: 6, cda: .9, grip: .84, regen: .05, body: 1.2, snow: .6, plow: .6 },
   cowvan: { name: 'Ice cream cow', length: 5.2, width: 2.1, height: 2.6, wheelbase: 3.1, mass: 2500, hp: 220, zeroSixty: 9.5, topMph: 88, turnDia: 12, cda: 1.5, grip: .7, regen: .04, body: .6, snow: .6, plow: .4 },
   float: { name: 'Homecoming float', two: true, sled: true, seat: 1.34, reach: .12, sit: 2.5, length: 7.6, width: 2.6, height: 1.5, wheelbase: 4.4, mass: 3800, hp: 120, zeroSixty: 0, launch: 2.2, topMph: 30, boostTop: 1.8, turnDia: 13, cda: 3, grip: .7, regen: .06, body: .6, snow: .6, plow: .3 },
+  pumpkin: { name: 'Pumpkin car', length: 4.4, width: 2.3, height: 3, wheelbase: 2.5, mass: 1300, hp: 230, zeroSixty: 5.8, topMph: 88, turnDia: 9, cda: 1.3, grip: .8, regen: .05, body: 1.3, snow: .7, plow: .5 },
   shopcart: { name: 'Giant shopping cart', two: true, sled: true, seat: 1.1, reach: .14, sit: .1, length: 3.5, width: 1.9, height: 2.3, wheelbase: 2.4, mass: 700, hp: 210, zeroSixty: 5.2, topMph: 82, turnDia: 6, cda: .8, grip: .74, regen: .03, body: 1.3, snow: .5, plow: .8 }
 });
 // You, on foot. Kept out of every list of vehicles.
@@ -105,6 +106,7 @@ const ONEOFF = {
   runabout: { at: [-5499, 514, .3], hint: 'Outside the museum of Lansing-built cars', paints: [[.56, .14, .16]] },
   oldfire: { at: [-5552, 2306, 0], hint: 'On show in Old Town', paints: [[.84, .14, .13]] },
   float: { at: [-327.5, 1687.5, 0], when: 'parade', hint: 'Homecoming only, up where the parade lines up', paints: [[.16, .46, .33]] },
+  pumpkin: { at: [-3600, -1700, 0], when: 'halloween', hint: 'Halloween only, beside the quietest neighbors in Lansing', paints: [[.95, .50, .12]] },
   shopcart: { at: [5030, -432.5, 1.1], hint: 'Somebody left it at the mall in Okemos', paints: [[.90, .22, .24]] }
 };
 for (const id in ONEOFF) FLEET[id] = { tier: 5, ...ONEOFF[id] };
@@ -249,8 +251,8 @@ const SHAPE = {
   garbage: { box: true, seg: 2, step: 2, axles: [.33, -.25], wheelR: .5, scale: 1 }, fire: { box: true, seg: 2, step: 2, axles: [.29, -.27], wheelR: .5, scale: 1 }, tractor: { box: true, step: 2, axles: [], wheelR: .5, scale: 1.1 }, monster: { box: true, step: 2, axles: [], wheelR: .85, scale: 1.1 },
   cruiser: { box: true, axles: [], wheelR: .34, scale: 1.3 }, sportbike: { box: true, axles: [], wheelR: .31, scale: 1.3 }, moped: { box: true, axles: [], wheelR: .24, scale: 1.3 }, bicycle: { box: true, axles: [], wheelR: .34, scale: 1.3 }, snowmobile: { box: true, axles: [], wheelR: .2, scale: 1.25 }, jetski: { box: true, axles: [], wheelR: .2, scale: 1.25 }, boat: { box: true, axles: [], wheelR: .2, scale: 1.1 }
 };
-for (const [id, seg, scale] of [['digger', 1, 1.05], ['roller', 1, 1.1], ['dumper', 2, 1], ['resurfacer', 1, 1.15], ['oldfire', 2, 1.05], ['runabout', 1, 1.25], ['rover', 1, 1.2], ['ballcart', 1, 1.2], ['cowvan', 1, 1.15], ['shopcart', 1, 1.2], ['float', 2, 1.05]]) SHAPE[id] = { box: true, seg, step: seg, axles: [], wheelR: .3, scale };
-SHAPE.cowvan.axles = [.3, -.3]; SHAPE.cowvan.wheelR = .36;
+for (const [id, seg, scale] of [['digger', 1, 1.05], ['roller', 1, 1.1], ['dumper', 2, 1], ['resurfacer', 1, 1.15], ['oldfire', 2, 1.05], ['runabout', 1, 1.25], ['rover', 1, 1.2], ['ballcart', 1, 1.2], ['cowvan', 1, 1.15], ['shopcart', 1, 1.2], ['float', 2, 1.05], ['pumpkin', 1, 1.15]]) SHAPE[id] = { box: true, seg, step: seg, axles: [], wheelR: .3, scale };
+SHAPE.pumpkin.round = true; SHAPE.cowvan.axles = [.3, -.3]; SHAPE.cowvan.wheelR = .36;
 SHAPE.taxi = { ...SHAPE.sedan, sign: 'taxi' }; SHAPE.police = { ...SHAPE.sedan, sign: 'bar', doorWhite: true };
 SHAPE.dumper.axles = [.31, -.18, -.33]; SHAPE.dumper.wheelR = .5;
 for (const id in SHAPE) { const S = SHAPE[id]; S.scale = S.scale || 1.2; S.seg = S.seg || 1; S.step = S.step || 1; S.layers = Math.ceil(CARS[id].height / LAYER / S.step) + (S.rails ? 1 : 0); }
@@ -312,6 +314,12 @@ const BOX = {                                        // vehicles that are easier
     if (x < -3.85) return null; if (z < .98) return z > .5 && ay < 1.02 ? x < -3.72 && ay > .7 && z > .7 ? RED : FRAME : null; if (x > 1.2) return null;
     const load = 2 + .62 * Math.cos(Math.min(1.5, Math.abs(x + 1.3) * .55)) * Math.cos(Math.min(1.5, ay * 1.2)); if (ay < 1.1 && x > -3.7 && x < 1.05 && z > 1.15) return z < load ? ((Math.floor(x * 5) * 7 + Math.floor(ay * 6) * 3 + Math.floor(z * 6)) % 5 + 5) % 5 < 2 ? [122, 92, 70] : [140, 108, 82] : null;
     return ay < 1.25 && z < 2.15 ? P.map(v => v * (((x % 1.2) + 1.2) % 1.2 < .15 ? .74 : z > 2.02 ? 1.05 : .92)) : null;
+  },
+  pumpkin(x, ay, z, P, RED) {                       // a carved pumpkin on four wheels, lit from inside
+    for (const c of [1.25, -1.25]) { const w = tyre(x, z, ay, c, .42, .78, 1.1, STEEL); if (w) return w; } if (z < .55) return z > .36 && Math.abs(x) < 1.1 && ay < .5 ? FRAME : null;
+    if (z > 2.5 && Math.hypot(x + (z - 2.5) * .5, ay) < .2) return [86, 128, 62]; const a = Math.atan2(ay, x / 1.75), q = (z - 1.55) / 1.08, R = Math.sqrt(Math.max(0, 1 - q * q)), rib = .93 + .07 * Math.abs(Math.cos(a * 5)), d = Math.hypot(x / 2.15, ay / 1.14); if (Math.abs(q) >= 1 || d > R * rib) return null; if (d < R * rib - .17 && Math.abs(q) < .8) return null;
+    if (x > .9) { const e = Math.abs(ay - .5), t = (z - 1.62) / .46; if (t > 0 && t < 1 && e < .3 * (1 - t)) return LIT; if (ay < .1 && z > 1.38 && z < 1.58) return LIT; if (z > .98 + ay * .25 && z < 1.26 + ay * .3 && ay < .82 && !(ay > .28 && ay < .44 && z > 1.18)) return LIT; } if (x < -1.5 && z > 1 && z < 1.2 && ay > .45 && ay < .8) return RED;
+    if (ay > .7 && Math.abs(x - .1) < .5 && z > 1.55 && z < 2.05) return PANE; return P.map(v => v * (.74 + .3 * Math.abs(Math.cos(a * 5))) * (.86 + q * .14));
   },
   schoolbus(x, ay, z, P, RED) {
     const hood = x > 3.75; if (Math.abs(x) > 5.2 || ay > (hood ? 1.02 : 1.25) || z < .32 || z > (hood ? 1.75 - (x - 3.75) * .12 : 2.95) || z > 2.8 && ay > 1.08 || arch(x, z, ay, 10.4, [.33, -.24], .48, .88)) return null;

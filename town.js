@@ -6,9 +6,10 @@ const EVENTS = {
   game: { name: 'Game day', say: 'Game day at the stadium', at: [-316, 186], reach: 1400, watch: 300, cars: 62, look: [-316, 186, 10] },
   snow: { name: 'Snow day', say: 'Snow day! The streets are all yours', cars: 7 },
   parade: { name: 'Homecoming parade', say: 'The homecoming parade is rolling!', at: [-228, 1250], reach: 1200, cars: 36 },
+  halloween: { name: 'Halloween', say: 'Trick or treat! Every lit porch has candy', cars: 16 },
   fireworks: { name: 'Fireworks', say: 'Fireworks over the Capitol', at: [-6089, 790], reach: 900, watch: 260, cars: 54, look: [-6089, 790, 42] }
 };
-const PICK = { surprise: 'Surprise me', none: 'Nothing', game: 'Game day', snow: 'Snow day', parade: 'Homecoming parade', fireworks: 'Capitol fireworks' };
+const PICK = { surprise: 'Surprise me', none: 'Nothing', game: 'Game day', snow: 'Snow day', parade: 'Homecoming parade', halloween: 'Halloween', fireworks: 'Capitol fireworks' };
 const FIRE = [[1, .45, .35], [1, .8, .35], [.45, .75, 1], [.5, 1, .6], [1, .55, .9], [.95, .95, 1], [.75, .55, 1]];
 // Golden ducks: where each one hides, what to call the spot once it is found, a hint, and the paint it unlocks
 const DUCKS = [
