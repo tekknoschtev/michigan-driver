@@ -56,6 +56,12 @@ Object.assign(CARS, {
   jetski: { name: 'Jet ski', two: true, sled: true, boat: true, seat: .78, reach: .34, length: 3, width: 1.1, height: 1.2, wheelbase: 1.9, mass: 330, hp: 180, zeroSixty: 3.9, topMph: 72, turnDia: 9, cda: .7, grip: .58, regen: .12, body: 1, snow: .3, plow: 1 },
   boat: { name: 'Speedboat', two: true, sled: true, boat: true, seat: .62, reach: .22, length: 5.8, width: 2.2, height: 1.5, wheelbase: 3.2, mass: 1300, hp: 420, zeroSixty: 6.2, topMph: 62, turnDia: 11, cda: 1.2, grip: .5, regen: .09, body: .7, snow: .3, plow: 1 }
 });
+// road builders: only at road works (works.js), and yours if you want them
+Object.assign(CARS, {
+  digger: { name: 'Excavator', length: 6.4, width: 2.5, height: 3.1, wheelbase: 2.6, mass: 14000, hp: 260, zeroSixty: 0, launch: 2, topMph: 22, boostTop: 1.8, turnDia: 5, cda: 4, grip: .9, regen: .08, body: .5, snow: 1.1, plow: 0 },
+  roller: { name: 'Road roller', length: 4.6, width: 2, height: 2.6, wheelbase: 2.8, mass: 10000, hp: 180, zeroSixty: 0, launch: 1.9, topMph: 20, boostTop: 1.8, turnDia: 9, cda: 3, grip: .84, regen: .08, body: .6, snow: .9, plow: 0 },
+  dumper: { name: 'Dump truck', length: 7.8, width: 2.5, height: 3, wheelbase: 4.4, mass: 14500, hp: 680, zeroSixty: 14, topMph: 66, turnDia: 16, cda: 4.8, grip: .68, regen: .04, body: .4, snow: .85, plow: .03 }
+});
 // one of each in the whole town, always at its own spot (ONEOFF below). Open seats, so you can see yourself at the wheel; sit: how far forward that seat is
 Object.assign(CARS, {
   resurfacer: { name: 'Ice resurfacer', two: true, sled: true, seat: 1.5, reach: .14, sit: -.85, length: 4.1, width: 2.1, height: 2.1, wheelbase: 2.1, mass: 4300, hp: 190, zeroSixty: 0, launch: 3.2, topMph: 26, boostTop: 1.8, turnDia: 7, cda: 2, grip: .84, regen: .06, body: 1, snow: 1.2, plow: 0 },
@@ -78,6 +84,7 @@ const FLEET = {
   schoolbus: { tier: 2, street: 10, paints: [[1, .70, .12]] }, police: { tier: 2, street: 9, park: 3, paints: [[.20, .24, .36]] }, garbage: { tier: 2, street: 7, paints: [[.30, .58, .40], [.35, .48, .70]] }, ambulance: { tier: 2, street: 5, paints: [[.98, .98, 1]] },
   icecream: { tier: 2, street: 8, park: 2, seasons: WARM, hint: 'Spring and summer', paints: [[.98, .80, .88], [.72, .93, .88]] },
   plow: { tier: 2, street: w => w > 1.5 ? 40 : w > .3 ? 12 : 2, seasons: ['winter'], hint: 'Winter, mostly when it snows', paints: [[.95, .52, .16]] },
+  digger: { tier: 2, hint: 'Where the road is dug up', paints: [[.98, .74, .16]] }, roller: { tier: 2, hint: 'Where the road is dug up', paints: [[.98, .74, .16], [.96, .56, .16]] }, dumper: { tier: 2, hint: 'Where the road is dug up', paints: [[.96, .56, .16], [.98, .76, .20], [.84, .24, .18]] },
   tractor: { tier: 3, street: 14, seasons: ['spring', 'summer', 'fall'], where: (x, y) => x > 2600 || y < -1100, hint: 'Out by the farms, never in winter', paints: [[.26, .56, .30], [.80, .22, .18]] },
   fire: { tier: 3, street: 2.5, paints: [[.86, .16, .14]] }, classic: { tier: 3, street: 3, park: 1.2, seasons: ['spring', 'summer', 'fall'], hint: 'Kept indoors in winter', paints: [[.42, .78, .78], [.94, .52, .56], [.96, .84, .52]] },
   bicycle: { tier: 0, street: (w, s) => s === 'winter' ? w > 1.5 ? 2 : 14 : 75, hint: 'Streets and campus bike racks', paints: [[.86, .22, .24], [.22, .50, .84], [.20, .60, .42], [.95, .75, .25], [.90, .92, .96], [.26, .27, .34], [.92, .50, .66]] },
@@ -242,9 +249,10 @@ const SHAPE = {
   garbage: { box: true, seg: 2, step: 2, axles: [.33, -.25], wheelR: .5, scale: 1 }, fire: { box: true, seg: 2, step: 2, axles: [.29, -.27], wheelR: .5, scale: 1 }, tractor: { box: true, step: 2, axles: [], wheelR: .5, scale: 1.1 }, monster: { box: true, step: 2, axles: [], wheelR: .85, scale: 1.1 },
   cruiser: { box: true, axles: [], wheelR: .34, scale: 1.3 }, sportbike: { box: true, axles: [], wheelR: .31, scale: 1.3 }, moped: { box: true, axles: [], wheelR: .24, scale: 1.3 }, bicycle: { box: true, axles: [], wheelR: .34, scale: 1.3 }, snowmobile: { box: true, axles: [], wheelR: .2, scale: 1.25 }, jetski: { box: true, axles: [], wheelR: .2, scale: 1.25 }, boat: { box: true, axles: [], wheelR: .2, scale: 1.1 }
 };
-for (const [id, seg, scale] of [['resurfacer', 1, 1.15], ['oldfire', 2, 1.05], ['runabout', 1, 1.25], ['rover', 1, 1.2], ['ballcart', 1, 1.2], ['cowvan', 1, 1.15], ['shopcart', 1, 1.2], ['float', 2, 1.05]]) SHAPE[id] = { box: true, seg, step: seg, axles: [], wheelR: .3, scale };
+for (const [id, seg, scale] of [['digger', 1, 1.05], ['roller', 1, 1.1], ['dumper', 2, 1], ['resurfacer', 1, 1.15], ['oldfire', 2, 1.05], ['runabout', 1, 1.25], ['rover', 1, 1.2], ['ballcart', 1, 1.2], ['cowvan', 1, 1.15], ['shopcart', 1, 1.2], ['float', 2, 1.05]]) SHAPE[id] = { box: true, seg, step: seg, axles: [], wheelR: .3, scale };
 SHAPE.cowvan.axles = [.3, -.3]; SHAPE.cowvan.wheelR = .36;
 SHAPE.taxi = { ...SHAPE.sedan, sign: 'taxi' }; SHAPE.police = { ...SHAPE.sedan, sign: 'bar', doorWhite: true };
+SHAPE.dumper.axles = [.31, -.18, -.33]; SHAPE.dumper.wheelR = .5;
 for (const id in SHAPE) { const S = SHAPE[id]; S.scale = S.scale || 1.2; S.seg = S.seg || 1; S.step = S.step || 1; S.layers = Math.ceil(CARS[id].height / LAYER / S.step) + (S.rails ? 1 : 0); }
 const LAMP0 = [250, 250, 240], LIT = [255, 212, 138], AMBER = [255, 172, 44];
 const tyre = (x, z, ay, cx, r, a0, a1, hub) => { const d = Math.hypot(x - cx, z - r); return d < r && ay > a0 && ay < a1 ? d < r * .5 && ay > a1 - .14 ? hub : [30, 31, 36] : null; };
@@ -280,6 +288,30 @@ const BOX = {                                        // vehicles that are easier
     const hw = .78 + Math.min(.42, (z - .95) * .5); if (ay > hw || x > .95) return null;
     if (z > 1.9 && ay < hw - .16 && x > -4 && x < .78) return [214, 222, 238];             // a load of salt
     return P.map(v => v * (((x % 1.1) + 1.1) % 1.1 < .16 ? .7 : .92));
+  },
+  digger(x, ay, z, P) {
+    const dark = P.map(v => v * .78); if (ay > .72 && ay < 1.25 && x > -3.1 && x < .9 && z < .92) { const e = Math.max(0, Math.abs(x + 1.1) - 1.58); return Math.hypot(e, z - .46) > .46 ? null : ay > 1.12 && Math.abs(z - .46) < .2 && ((x % .62) + .62) % .62 < .34 ? STEEL : RUBBER; }
+    if (x > -2.6 && x < .5 && ay < .8 && z > .3 && z < .95) return FRAME;
+    if (x > -3.05 && x < .75 && ay < 1.14 && z >= .95 && z < 1.9 - Math.max(0, -2.5 - x) * .5) return z < 1.08 ? FRAME : x < -2.1 && z > 1.25 && z < 1.65 && ay < .8 ? FRAME : x < -2.3 ? dark : P;
+    if (x > -1.05 && x < .7 && ay < .82 && z >= 1.9 && z < 2.95) return z > 2.84 ? P : (x < -.93 || x > .58) && ay > .7 || Math.abs(x + .2) < .05 ? dark : PANE;
+    if (ay < .2 && x > .6 && (bar(x, z, .7, 1.45, 1.75, 2.8, .2) || bar(x, z, 1.75, 2.8, 2.75, 1.5, .17))) return P; if (ay < .09 && bar(x, z, .85, 1.15, 1.5, 2.2, .09)) return STEEL;
+    return ay < .5 && x > 2 && Math.hypot(x - 2.62, z - .95) < .56 && x > 2.14 + (z - .6) * .2 ? z < .5 ? STEEL : [74, 76, 88] : null;
+  },
+  roller(x, ay, z, P) {
+    const d = Math.hypot(x - 1.5, z - .68); if (d < .68 && ay < .84) return d > .6 ? [150, 156, 170] : d < .16 ? FRAME : [108, 114, 130]; const w = tyre(x, z, ay, -1.3, .66, .5, .98, P); if (w) return w;
+    if (ay > .86 && ay < .98 && x > .5 && x < 2.24 && z > .58 && z < .86) return P; if (x > .55 && x < .75 && ay < .98 && z > .58 && z < 1) return P;
+    if (x > -2.25 && x < .58 && ay < .8 && z > .55 && z < (x < -1.1 ? 1.45 : 1.02)) return z < .68 ? FRAME : x < -2.1 && z > .9 && z < 1.25 && ay < .5 ? FRAME : P; if (x > -1 && x < -.5 && ay < .3 && z < (x < -.82 ? 1.75 : 1.28) && z > 1) return LEATHER; if (Math.abs(x - .1) < .07 && ay < .26 && z > 1 && z < 1.65) return FRAME;
+    if (z > 2.4 && z < 2.52 && x > -1.6 && x < .6 && ay < .92) return P; if (z >= 2.52 && Math.abs(x + .5) < .12 && ay < .12) return AMBER; return z > 1 && z <= 2.4 && ay > .74 && ay < .86 && (Math.abs(x + 1.45) < .07 || Math.abs(x - .45) < .07) ? FRAME : null;
+  },
+  dumper(x, ay, z, P, RED) {
+    if (arch(x, z, ay, 7.8, [.31, -.18, -.33], .5, .9)) return null;
+    if (x > 1.35) {                                  // cab
+      if (Math.abs(x - 2) < .14 && ay < .2 && z > 2.6) return z < 2.78 ? AMBER : null; if (x > 3.85 || ay > 1.15 || z < .4 || z > (x > 3 ? 1.75 - (x - 3) * .1 : 2.62)) return null; if (z < .58) return FRAME;
+      if (x > 3.72) return z > .85 && z < 1.1 && ay > .74 ? LAMP0 : z > .72 && z < 1.5 && ay < .66 ? FRAME : P; if (z > 1.66 && z < 2.36 && (x > 2.86 || ay > 1.02) && Math.abs(x - 1.5) > .12) return PANE; return P.map(v => v * (z < 1 ? .82 : 1));
+    }
+    if (x < -3.85) return null; if (z < .98) return z > .5 && ay < 1.02 ? x < -3.72 && ay > .7 && z > .7 ? RED : FRAME : null; if (x > 1.2) return null;
+    const load = 2 + .62 * Math.cos(Math.min(1.5, Math.abs(x + 1.3) * .55)) * Math.cos(Math.min(1.5, ay * 1.2)); if (ay < 1.1 && x > -3.7 && x < 1.05 && z > 1.15) return z < load ? ((Math.floor(x * 5) * 7 + Math.floor(ay * 6) * 3 + Math.floor(z * 6)) % 5 + 5) % 5 < 2 ? [122, 92, 70] : [140, 108, 82] : null;
+    return ay < 1.25 && z < 2.15 ? P.map(v => v * (((x % 1.2) + 1.2) % 1.2 < .15 ? .74 : z > 2.02 ? 1.05 : .92)) : null;
   },
   schoolbus(x, ay, z, P, RED) {
     const hood = x > 3.75; if (Math.abs(x) > 5.2 || ay > (hood ? 1.02 : 1.25) || z < .32 || z > (hood ? 1.75 - (x - 3.75) * .12 : 2.95) || z > 2.8 && ay > 1.08 || arch(x, z, ay, 10.4, [.33, -.24], .48, .88)) return null;
