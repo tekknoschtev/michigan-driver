@@ -12,7 +12,7 @@ const room = n => n.w / 2 + 4;
 /* seed: any whole number. ok(e): false for streets that have to stay open. leads(e): true if closing it would leave another street without a way out */
 function plan(net, seed, ok, leads) {
   let q = Math.abs(seed * 7919 + 13) % 2147483646 + 1; const rnd = () => (q = q * 16807 % 2147483647) / 2147483647; for (let i = 0; i < 5; i++) rnd();
-  const flat = e => !e.lay && e.pts.every(p => Math.abs(p[2] || 0) < .05), L = net.edges.filter(e => e.rank > 1 && e.rank < 5 && e.len > 90 && e.len < 280 && flat(e)), total = [0], sites = []; for (const e of L) total.push(total[total.length - 1] + e.len * (e.rank > 2 ? 2 : 1));
+  const flat = e => !e.lay && e.pts.every(p => Math.abs(p[2] || 0) < .05), L = net.edges.filter(e => e.rank > 1 && e.rank < 5 && e.len > 90 && e.len < 280 && flat(e) && !(e.xing && e.xing.length)), total = [0], sites = []; for (const e of L) total.push(total[total.length - 1] + e.len * (e.rank > 2 ? 2 : 1));
   for (let t = 0; t < 1200 && sites.length < COUNT; t++) {
     const r = rnd() * total[total.length - 1]; let a = 0, b = L.length; while (a < b - 1) { const m = a + b >> 1; total[m] <= r ? a = m : b = m; } const e = L[a], dir = e.one || rnd() < .5 ? 1 : -1, m = along(e, 1, e.len / 2, 0);
     if (sites.some(s => Math.hypot(s.x - m.x, s.y - m.y) < APART) || !ok(e)) continue; const two = lanes(e, dir) > 1; if (!two && (sites.filter(s => s.kind === 'road').length > COUNT * .4 || e.rank > 3 || e.one || e.len < 90 || e.a.ways < 3 || e.b.ways < 3 || leads(e))) continue;

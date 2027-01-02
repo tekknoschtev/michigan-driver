@@ -23,6 +23,10 @@ const signals = M.signals.map(([x, y]) => ({ x, y, h: 0, lead: null, group: 0 })
 for (const s of signals) { let best = 3.5; for (const e of edges) if (e.rank && s.x > e.bb[0] - 4 && s.x < e.bb[2] + 4 && s.y > e.bb[1] - 4 && s.y < e.bb[3] + 4) { const [d, at, h] = near(e, s.x, s.y); if (d < 3.5) { e.sig.push({ s, at }); if (d < best) { best = d; s.h = h; } } } }
 for (const s of signals) { s.lead = signals.find(o => Math.hypot(o.x - s.x, o.y - s.y) < 45); while (s.lead.lead && s.lead.lead !== s.lead) s.lead = s.lead.lead; }
 for (const s of signals) s.group = Math.abs(Math.cos(s.h - s.lead.h)) > .7 ? 0 : 1;
+// railroad crossings: where each street stops for the tracks. lo and hi: how far along it the gates stand
+for (const e of edges) e.xing = [];
+for (const g of M.lifts && M.lifts.gates || []) { const hit = new Map(); for (const [x, y] of g.pts) for (const e of edges) { if (x < e.bb[0] - 2 || x > e.bb[2] + 2 || y < e.bb[1] - 2 || y > e.bb[3] + 2) continue; const [d, at, h] = near(e, x, y); if (d > 1) continue; const sin = Math.max(.4, Math.abs(Math.sin(h - g.h))), m = 3.3 / sin + e.w / 2 * Math.min(1.2, Math.abs(Math.cos(h - g.h)) / sin), q = hit.get(e); if (q) { q.lo = Math.min(q.lo, at - m); q.hi = Math.max(q.hi, at + m); } else hit.set(e, { g, lo: at - m, hi: at + m }); } for (const [e, q] of hit) e.xing.push(q); }
+let rail = () => null;                                // set by the game: the live gate for one of those, or nothing
 function light(s, h, clock) {                        // 'go', 'slow' or 'stop' for a car heading h
   const g = Math.abs(Math.cos(h - s.lead.h)) > .7 ? 0 : 1, t = ((clock + g * CYCLE / 2) % CYCLE + CYCLE) % CYCLE; return t < 6.6 ? 'go' : t < 8 ? 'slow' : 'stop';
 }
@@ -73,6 +77,7 @@ function addLeg(t, out) {
   leg.s0 = t.pts.length ? end(t) : 0; for (const p of P) add(t, p[0], p[1], p[2]); leg.s1 = end(t);
   let run = leg.s0; for (let i = 1; i < P.length - 1; i++) { run += Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); const q = Math.abs(wrap(heading(P[i], P[i + 1]) - heading(P[i - 1], P[i]))); if (q > .2) t.slow.push([run - 4, run + 4, q > .7 ? 4 : q > .4 ? 6 : 9]); }
   leg.stops = []; for (const { s, at } of leg.e.sig) { const d = leg.dir > 0 ? at : leg.e.len - at; if (d < 12 && leg.e.len > 14) continue; leg.stops.push({ s, at: Math.min(leg.s1 - .5, leg.s0 + d - setback(from, leg.e) - 5) }); }
+  leg.xing = leg.e.xing.map(q => { const o = leg.s0 - setback(from, leg.e), a = o + (leg.dir > 0 ? q.lo : leg.e.len - q.hi) - 2.2, b = o + (leg.dir > 0 ? q.hi : leg.e.len - q.lo); for (const s of leg.stops) if (s.at > a && s.at < b + CARS[t.kind].length + 1) s.at = a; return { g: q.g, at: a, end: b }; });      // never wait for a light on the tracks
   t.legs.push(leg);
 }
 function next(t) {
@@ -114,6 +119,10 @@ function giveWay(t, q) {
   if (same < -.6 && u > -4 && u < 20 + q.v * 1.6 && Math.abs(v) < 11) return 'ahead';
   return null;
 }
+/* Is somebody standing on this car's path between a and b metres along it? slow: how slow counts as standing */
+function full(t, a, b, slow, obstacles) {
+  const P = []; for (const o of obstacles) { if (o.t === t || o.v > slow || Math.abs((o.e || 0) - t.e) > 2.6 || Math.abs(o.x - t.x) + Math.abs(o.y - t.y) > 90) continue; if (!P.length) for (let d = a; d < b; d += 2.5) P.push(at(t, Math.min(d, end(t)))); for (const p of P) if (Math.hypot(p[0] - o.x, p[1] - o.y) < 2) return true; } return false;
+}
 /* obstacles: [{x, y, h, v, L (half length), w (half width), ref, t?}]. Returns the cars that reached the end of the map. */
 function step(cars, dt, clock, obstacles, honk, sirens) {
   const gone = []; sirens = sirens || [];
@@ -131,10 +140,13 @@ function step(cars, dt, clock, obstacles, honk, sirens) {
     for (const l of t.legs) {
       if (l.s1 < t.d - 1 || l.s0 > t.d + 50) continue;
       let lights = false; for (const q of l.stops) { const g = q.at - t.d; lights = true; if (g < -1 || g > 50) continue; const p = at(t, q.at), p0 = at(t, Math.max(0, q.at - 2)), s = light(q.s, heading(p0, p), clock); if (t.siren) { if (s !== 'go') cap(g, 9, 'light'); continue; } if (s === 'stop' && g > -1 && g > t.v * t.v / 16 - 1 || s === 'slow' && g > t.v * t.v / 7) cap(g - .5, 0, 'light'); }
+      for (const q of l.xing) { const g = q.at - t.d; if (g < -1.5 || g > 50) continue; const G = rail(q.g); if (G && G.on && g > t.v * t.v / 15 - 1.5) { cap(g - .5, 0, 'gate'); continue; }
+        if (g < 30 && full(t, q.at + 3, q.end + c.length + 2, 2, obstacles)) cap(g - .5, 0, 'gate'); }      // no room on the other side yet
       const n = l.to, g = l.s1 - t.d; if (!t.siren && g < 45 && g > -.5 && n.ways > 2 && sirens.some(q => { const x = n.x - q.x, y = n.y - q.y, d = Math.hypot(x, y); return q.v > 4 && d < 20 + q.v * 1.8 && (x * Math.cos(q.h) + y * Math.sin(q.h)) > d * .8 && Math.abs(Math.cos(q.h - t.h)) < .8; })) cap(g - .5, 0, 'siren');      // hold at the junction until it is through
+      const after = t.legs[t.legs.indexOf(l) + 1]; if (!t.siren && n.ways > 2 && l.e.rank < 5 && after && g < 14 && g > -.5 && !(clock < t.boxT) && full(t, after.s0, after.s0 + c.length + 2, 1, obstacles)) { cap(g - .5, 0, 'box'); t.boxed = (t.boxed || 0) + dt; if (t.boxed > 20) { t.boxed = 0; t.boxT = clock + 6; } }      // the same at a junction: do not block it, though nobody waits for ever
       if (!t.siren && n.ways > 2 && l.e.rank < 5 && g < 14 && g > -.5) {      // take turns; with lights, only cars merging into one lane need to
         const o = t.legs[t.legs.indexOf(l) + 1], k = n.lock, same = k && k.e === l.e && k.lane === l.lane, clash = k && k.t !== t && clock - n.lockT < 5 && !same && (!lights || o && k.o && k.o.e === o.e && k.o.lane === o.lane);
-        if (clash && t.wait < 5) cap(g - .5, 0, 'turn'); else if (!k || k.t !== t && !lights || clock - n.lockT > 5) { n.lock = { t, e: l.e, lane: l.lane, o }; n.lockT = clock; t.held = n; t.heldAt = l.s1 + n.w + c.length; }
+        if (clash && !(clock < t.goT)) cap(g - .5, 0, 'turn'); else if (!k || k.t !== t && !lights || clock - n.lockT > 5) { n.lock = { t, e: l.e, lane: l.lane, o }; n.lockT = clock; t.held = n; t.heldAt = l.s1 + n.w + c.length; }
       }
     }
     if (t.held && t.d > t.heldAt) { if (t.held.lock && t.held.lock.t === t) t.held.lock = null; t.held = null; }
@@ -144,21 +156,22 @@ function step(cars, dt, clock, obstacles, honk, sirens) {
         for (const o of near5) { if (o === skip) continue; const ch = Math.cos(o.h), sh = Math.sin(o.h), u = Math.max(-o.L, Math.min(o.L, (x - o.x) * ch + (y - o.y) * sh)); if (Math.hypot(o.x + ch * u - x, o.y + sh * u - y) < wide + o.w + .15) return [g, o, h]; } }
       return null;
     };
-    t.lay = leg0.e.lay; const near5 = obstacles.filter(o => o.t !== t && Math.abs((o.e || 0) - t.e) < 2.6 && !(t.pass === o.ref && clock < t.passT) && Math.abs(o.x - t.x) < look + 14 && Math.abs(o.y - t.y) < look + 14), nose = (c.length - c.wheelbase) / 2;
+    t.lay = leg0.e.lay; const near5 = obstacles.filter(o => o.t !== t && Math.abs((o.e || 0) - t.e) < 2.6 && !(clock < t.passT && t.pass.includes(o.ref)) && Math.abs(o.x - t.x) < look + 14 && Math.abs(o.y - t.y) < look + 14), nose = (c.length - c.wheelbase) / 2;
     const hit = near5.length ? probe(t.latT, nose + .6, look + nose) : null;
     if (hit) { const [g, o, h] = hit, along = Math.max(0, o.v * Math.cos(o.h - h)); block = o; cap(g - nose - 3, along, 'car'); }
     if (t.siren && hit && !t.latT) for (const lat of [1.6, 2.6, 3.6, 4.6]) if (!probe(lat, 2, look + nose)) { t.latT = lat; t.latEnd = t.d + look + 14; break; }
     if (hit && !t.latT && !t.yieldT && !c.edge && hit[1].t && CARS[hit[1].t.kind].edge && hit[1].v < t.v + 3) for (const lat of [.9, 1.6, 2.4, 3.2]) if (!probe(lat, 2, look + nose + 6)) { t.latT = lat; t.latEnd = t.d + look + 16; break; }      // give a cyclist room and go round
     t.why = why; t.blk = block && block.t; const a = want > t.v ? (c.length > 8 ? 1.8 : 3) : why === 'siren' ? -4.5 : -9; t.braking = want < t.v - .25 || want < .2; t.v = want > t.v ? Math.min(want, t.v + a * dt) : Math.max(want, t.v + a * dt);
-    const still = t.v < .4; t.wait = still && why === 'turn' ? t.wait + dt : 0; t.stuck = still && why === 'car' ? t.stuck + dt : Math.max(0, t.stuck - dt * 2);
+    const still = t.v < .4; t.wait = still && why === 'turn' ? t.wait + dt : 0; if (t.wait > 5) { t.goT = clock + 4; t.wait = 0; }      // patient long enough: your turn, even if others keep coming
+    t.stuck = still && why === 'car' ? t.stuck + dt : Math.max(0, t.stuck - dt * 2);
     if (block && still && !block.t) { if (t.stuck > 2 && (t.honkT || 0) < clock) { t.honkT = clock + 4 + rand() * 4; honk(t); }
       if (t.stuck > 3.5 && !t.latT) for (const lat of [3.2, -2.6, 4.6]) if (!probe(lat, 0, nose + 14)) { t.latT = lat; t.latEnd = t.d + 16 + (block.L || 2) * 2; t.stuck = 0; break; } }
     if (block && block.t && t.stuck > 2.5) {          // drivers waiting in a ring: the first of them goes
-      let q = block.t, low = t.id, k = 0; while (q && q !== t && k++ < 30) { low = Math.min(low, q.id); q = q.why === 'car' ? q.blk : null; } if (q === t && low === t.id) { t.pass = block.ref; t.passT = clock + 4; t.stuck = 0; } }
+      const ring = []; let q = block.t, low = t.id, k = 0; while (q && q !== t && k++ < 30) { low = Math.min(low, q.id); ring.push(q); q = q.why === 'car' ? q.blk : null; } if (q === t && low === t.id) { t.pass = clock < t.passT + 3 ? [...t.pass, ...ring] : ring; t.passT = clock + 5; t.stuck = 0; } }
     if (t.latT && t.d > t.latEnd) t.latT = 0;
     {                                                 // moving over is steering: only as quick as the car rolls, easing in and out, with the nose turned the way it goes
       const gap = t.latT - t.lat, most = Math.min(2.4, t.v * .34), go = Math.sign(gap) * Math.min(most, Math.sqrt(2 * 2.2 * Math.abs(gap))); t.latV += Math.max(-5 * dt, Math.min(5 * dt, go - t.latV)); if (Math.abs(t.latV) > most) t.latV = Math.sign(t.latV) * most;
-      if (Math.abs(gap) < .03 && Math.abs(t.latV) < .15) { t.lat = t.latT; t.latV = 0; } else t.lat += t.latV * dt; const yaw = t.v > .2 ? Math.atan2(t.latV, Math.max(t.v, 2)) : t.yaw; t.yaw += Math.max(-1.2 * dt, Math.min(1.2 * dt, yaw - t.yaw));
+      if (Math.abs(gap) < .03 && Math.abs(t.latV) < .15 && (t.v > .3 || !gap)) { t.lat = t.latT; t.latV = 0; } else t.lat += t.latV * dt; const yaw = t.v > .2 ? Math.atan2(t.latV, Math.max(t.v, 2)) : t.yaw; t.yaw += Math.max(-1.2 * dt, Math.min(1.2 * dt, yaw - t.yaw));
     }
     if (t.ox || t.oy || t.oh) { const q = Math.hypot(t.ox, t.oy), k = q > .02 ? Math.max(0, 1 - 2.2 * dt / q) : 0; t.ox *= k; t.oy *= k; t.oh *= k; }
     t.d += t.v * dt; while (end(t) - t.d < 60) if (!next(t)) { t.last = true; break; }
@@ -173,7 +186,7 @@ function rejoin(t, x, y, h) {                          // after a crash: carry o
   let best = 1e9, bd = 0; for (let d = Math.max(t.pts[0][2] + CARS[t.kind].wheelbase, t.d - 12); d < Math.min(end(t) - 1, t.d + 30); d += 1) { const p = at(t, d), q = Math.hypot(p[0] - x, p[1] - y); if (q < best) { best = q; bd = d; } }
   if (best > 9) return false; t.d = bd; t.lat = t.latT = t.latV = t.yaw = 0; t.ox = t.oy = t.oh = 0; t.i = 1; pose(t); const dh = wrap(h - t.h); if (Math.abs(dh) > 1.3) return false; t.ox = x - t.x; t.oy = y - t.y; t.oh = dh; t.v = 0; t.stuck = 0; pose(t); return true;
 }
-return { edges, nodes, signals, light, spawn, step, drop, rejoin, pose, close, closed, avoid, leads, get shut() { return shut; } };
+return { edges, nodes, signals, light, spawn, step, drop, rejoin, pose, close, closed, avoid, leads, rails(fn) { rail = fn; }, get shut() { return shut; } };
 }
 root.TrafficNet = TrafficNet; if (typeof module !== 'undefined') module.exports = TrafficNet;
 })(typeof window !== 'undefined' ? window : globalThis);

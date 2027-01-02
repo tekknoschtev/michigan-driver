@@ -27,6 +27,12 @@ function Heights(M) {
   const widths = r => r[10] && runs(r[5]).map(d => { const [a, b, T, len] = r[10]; return r[1] + Math.max(a * (1 - d / T), b * (1 - (len - d) / T), 0); });
   // ---- only the roads around a bridge matter ----
   const box = (p, m) => { let a = 1e9, b = 1e9, c = -1e9, d = -1e9; for (let i = 0; i < p.length; i += 2) { a = Math.min(a, p[i]); c = Math.max(c, p[i]); b = Math.min(b, p[i + 1]); d = Math.max(d, p[i + 1]); } return [a - m, b - m, c + m, d + m]; };
+  // ---- the railroad: every place a road meets the tracks. Level with them it is a crossing, and a bridge over them has to clear a train ----
+  const rails0 = (M.tracks || []).flatMap(([, p], line) => { const o = []; for (let k = 0; k < p.length - 2; k += 2) o.push([p[k], p[k + 1], p[k + 2], p[k + 3], line]); return o; }), gates = [], passes = [];
+  R.forEach((r, i) => { const p = r[5], b = box(p, 0); for (const t of rails0) { if (Math.max(t[0], t[2]) < b[0] || Math.min(t[0], t[2]) > b[2] || Math.max(t[1], t[3]) < b[1] || Math.min(t[1], t[3]) > b[3]) continue;
+    for (let k = 0; k < p.length - 2; k += 2) { const ux = t[2] - t[0], uy = t[3] - t[1], vx = p[k + 2] - p[k], vy = p[k + 3] - p[k + 1], d = ux * vy - uy * vx; if (!d) continue; const wx = p[k] - t[0], wy = p[k + 1] - t[1], f = (wx * vy - wy * vx) / d, g = (wx * uy - wy * ux) / d; if (f < 0 || f > 1 || g < 0 || g > 1) continue;
+      const q = { i, x: t[0] + ux * f, y: t[1] + uy * f, h: Math.atan2(uy, ux), rh: Math.atan2(vy, vx), w: r[1], rank: r[0], one: r[3], lines: [t[4]] }; if (r[6] > 0) passes.push(q); else if (r[6] === 0 && !(M.under || []).some(u => Math.hypot(u.x - q.x, u.y - q.y) < 14)) gates.push(q); } } });
+  for (let a = 0; a < gates.length; a++) { const A = gates[a]; A.pts = [[A.x, A.y]]; for (let b = gates.length - 1; b > a; b--) { const B = gates[b]; if (M.names[R[B.i][2]] === M.names[R[A.i][2]] && B.rank === A.rank && Math.abs(Math.sin(A.rh - B.rh)) < .4 && Math.hypot(A.x - B.x, A.y - B.y) < 13 && Math.abs((B.x - A.x) * Math.sin(A.rh) - (B.y - A.y) * Math.cos(A.rh)) < 4) { A.lines.push(...B.lines); A.pts.push([B.x, B.y]); gates.splice(b, 1); } } A.x = A.pts.reduce((s, q) => s + q[0], 0) / A.pts.length; A.y = A.pts.reduce((s, q) => s + q[1], 0) / A.pts.length; }      // tracks side by side make one crossing
   const bb = R.map(r => box(r[5], 0)), hit = (a, b) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1], ups = []; R.forEach((r, i) => { if (r[6] > 0) ups.push(i); });
   const low = (M.under || []).map(u => ({ ...u, z: -(u.clear + BEAM) })), zone = [...ups.map(i => box(R[i][5], 180)), ...low.map(u => [u.x - 130, u.y - 130, u.x + 130, u.y + 130])], ids = []; R.forEach((r, i) => { if (r[6] >= 0 && zone.some(z => hit(z, bb[i]))) ids.push(i); });
   const link = r => r[0] === 5 || r[0] === 2 && r[3] && r[2] < 0;      // a freeway or one of its ramps
@@ -63,6 +69,8 @@ function Heights(M) {
   const pin = (n, z) => { n.pin = n.pin === undefined ? z : n.pin < 0 || z < 0 ? Math.min(n.pin, z) : Math.max(n.pin, z); };
   for (const c of cross) { const ra = R[c.i][1] / 2, rb = R[c.j][1] / 2; c.up = spanOf(c.i, c.x, c.y, (rb + 2) / c.s + 3); c.down = spanOf(c.j, c.x, c.y, (ra + 3) / c.s + 3); if (c.sink) for (const n of c.down) pin(n, -CLEAR); }
   for (let pass = 0; pass < 3; pass++) for (const c of cross) if (!c.sink) { for (const n of c.down) if (n.pin === undefined) pin(n, 0); const under = Math.max(...c.down.map(n => n.pin), -CLEAR); for (const n of c.up) n.pin = Math.max(n.pin || 0, under + CLEAR); }
+  for (const q of passes) { const s = Math.max(.35, Math.abs(Math.sin(q.h - q.rh))); if (!line.has(q.i)) continue; for (const n of spanOf(q.i, q.x, q.y, 5 / s + 3)) n.pin = Math.max(n.pin || 0, CLEAR); over.add(q.i); sunk.delete(q.i); for (const n of line.get(q.i)) n.fix = false; }
+  for (const g of gates) if (line.has(g.i)) for (const n of spanOf(g.i, g.x, g.y, 9)) if (n.pin === undefined) n.pin = 0;
   const dips = new Set();
   for (const u of low) for (const i of ids) if (R[i][0] && R[i][6] === 0 && M.names[R[i][2]] === u.n) {      // the street under the railroad, down for the whole width of the bridge
     for (const n of line.get(i)) { const dx = n.x - u.x, dy = n.y - u.y, a = -dx * Math.sin(u.h) + dy * Math.cos(u.h), b = dx * Math.cos(u.h) + dy * Math.sin(u.h); if (Math.abs(a) < u.w / 2 + 5 && Math.abs(b) < 14) { pin(n, u.z); u.road = Math.max(u.road || 0, R[i][1]); const L = line.get(i), k = L.indexOf(n), p = L[Math.max(0, k - 1)], q = L[Math.min(L.length - 1, k + 1)]; u.dir = Math.atan2(q.y - p.y, q.x - p.x); } if (Math.hypot(dx, dy) < 130) dips.add(i); } }
@@ -80,7 +88,7 @@ function Heights(M) {
   for (let k = 0; k < 4; k++) { for (const n of nodes) if (!fixed(n) && n.to.length) { let s = 0; for (const [m] of n.to) s += m.z; n.zz = n.z * .5 + s / n.to.length * .5; } for (const n of nodes) if (!fixed(n) && n.to.length) n.z = n.zz; }      // round off the corners
   for (const n of nodes) if (Math.abs(n.z) < .05) n.z = 0;
   // ---- write the heights back, and cut out the lifts ----
-  const slopes = new Map(), lifts = [], flat = [], spans = new Set(cross.map(c => c.i));
+  const slopes = new Map(), lifts = [], flat = [], spans = new Set([...cross, ...passes].map(c => c.i));
   R.forEach((r, i) => { const L = line.get(i); if (!L || r[6] <= 0 && L.every(n => !n.z)) { flat.push([i, r[5], widths(r)]); return; }
     r[5] = L.flatMap(n => [n.x, n.y]); r[8] = L.map(n => Math.round(n.z * 100) / 100); const ws = widths(r);
     const side = r[6] > 0 || r[0] && !link(r) ? link(r) ? 1 : 2.6 : 1, put = (a, b, up) => { if (b > a) lifts.push({ r: i, lay: r[6], dip: dips.has(i), rank: r[0], w: r[1], W: r[1] + side * 2, ws: ws && ws.slice(a, b + 1), open: r[6] > 0 && spans.has(i), p: L.slice(a, b + 1).flatMap(n => [n.x, n.y]), z: r[8].slice(a, b + 1), up }); };
@@ -155,7 +163,7 @@ function Heights(M) {
   }
   const level = (x, y) => { let d0 = 1e9, z0 = null; on(x, y, 0, (L, z, d) => { if (d < d0) { d0 = d; z0 = z; } }); return z0 === null ? 0 : z0; };      // the road whose middle is closest
   const lifted = (x, y, gap) => { let yes = false; on(x, y, gap, (L, z) => { yes = yes || Math.abs(z) > .25 || L.lay > 0; }); return yes || slope(x, y) !== null; };
-  return M.lifts = { lifts, flat, rails, floor, level, lifted, on, slope, banks, nodes, line, cross, under: low.filter(u => u.lift), CLEAR, BEAM };
+  return M.lifts = { lifts, flat, rails, floor, level, lifted, on, slope, banks, nodes, line, cross, under: low.filter(u => u.lift), gates, passes, CLEAR, BEAM };
 }
 root.Heights = Heights; if (typeof module !== 'undefined') module.exports = Heights;
 })(typeof window !== 'undefined' ? window : globalThis);
