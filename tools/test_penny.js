@@ -1,0 +1,17 @@
+// node tools/test_penny.js : streets under the railroad, Big Penny's bite, and the score on the sign
+global.window = {}; require('../data/main.js'); const M = window.MAP, H = require('../heights.js')(M), P = require('../penny.js'), { CARS } = (() => { require('../cars.js'); return { CARS: window.CARS || require('../cars.js').CARS }; })(); let bad = 0;
+const check = (n, v, lo, hi) => { const ok = v >= lo && v <= hi; if (!ok) bad++; console.log((ok ? 'ok  ' : 'FAIL'), n, +(+v).toFixed(2), `(expected ${lo} to ${hi})`); };
+const U = H.under, pen = U.filter(P.isPenny), u = pen[0]; check('streets under the tracks', U.length, 5, 5); check('of those, Big Penny', pen.length, 1, 1); check('her clearance, feet', u.clear / .3048, 11.95, 12.05);
+for (const q of U) { const gap = -P.BEAM - H.floor(q.x, q.y, q.z); check(q.n + ', room below the beam minus the sign', gap - q.clear, -.02, .1); check(q.n + ', tracks above the street', H.floor(q.x, q.y, 0), -.01, .01); }
+// art: whole triangles, real numbers, nothing in the way of the street except the middle wall
+for (const q of U) { const a = P.art(q, { clock: 1, you: { x: q.x, y: q.y - 30 }, count: { year: 3, all: 75 } }), hw = q.road / 2 + .4, C = Math.cos(q.h), S = Math.sin(q.h); let low = 0; for (let i = 0; i < a.length; i += 7) { const dx = a[i] - q.x, dy = a[i + 1] - q.y, t = Math.abs(dx * C + dy * S), b = Math.abs(-dx * S + dy * C); if (t > .4 && t < hw && b < q.w / 2 && a[i + 2] < -P.BEAM - .05) low++; }
+  check(q.n + ', corners', a.length / 7, 300, 15000); check('  all whole and real', a.length % 21 + a.filter(v => !Number.isFinite(v)).length, 0, 0); check('  hanging into the street', low, 0, 0); }
+// who fits
+const tall = Object.keys(CARS).filter(k => CARS[k].height > u.clear), other = Math.max(...Object.values(CARS).map(c => c.height)); console.log('     too tall for her:', tall.join(', ')); check('vehicles too tall', tall.length, 1, 4); check('moving truck among them', tall.includes('mover') ? 1 : 0, 1, 1); check('tallest of all fits the others', other, 3, Math.min(...U.filter(q => q !== u).map(q => q.clear)));
+const drive = (dir, h, x) => { let n = 0; for (let y = -40; y < 40; y += .2) if (P.bites(u, u.x + x, u.y + y * dir, Math.PI / 2 * dir, 12, 8, h)) n++; return n; };
+check('truck going north is bitten', drive(1, 4, 5), 1, 99); check('truck going south is bitten', drive(-1, 4, -5), 1, 99); check('a bus is not', drive(1, CARS.bus.height, 5), 0, 0); check('nor a truck on the next street', drive(1, 4, 40), 0, 0);
+check('walls stop only the tall', P.walls(u).filter(e => e[4].tall).length, 2, 2);
+// the score
+const c = P.read(null); check('the sign starts at', c.all, 72, 72); check('nonsense in storage starts over', P.read('{"all":"x"}').all + P.read('hm').all, 144, 144); check('a kept score', P.read('{"year":4,"all":90,"day":5}').all, 90, 90);
+P.pass(c, 84 + 40, 84, Math.random); check('first day adds nothing', c.all, 72, 72); c.year = c.all - 72 + 5; c.all += 5; P.pass(c, 167, 84, () => .99); check('before New Year the yearly score stays', c.year, 5, 5); P.pass(c, 168, 84, () => .99); check('at New Year it starts over', c.year, 0, 0); check('and the total stays', c.all, 77, 77);
+let t = 0; for (let i = 0; i < 200; i++) { const q = { year: 0, all: 72, day: 84 }; P.pass(q, 167, 84, Math.random); t += q.year; } check('bites in a year while you are elsewhere', t / 200, 16, 21); process.exit(bad ? 1 : 0);
