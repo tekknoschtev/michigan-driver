@@ -62,7 +62,9 @@ The one on Pennsylvania Avenue is posted at 12 feet 0 inches and has teeth, goog
 Real specs set each car's character, then `ARCADE` in `cars.js` exaggerates them: more push, more grip, long powered drifts and a boost. Turn those numbers down to get closer to the real cars.
 
 ## Sound
-`sound.js` makes everything from oscillators and noise. The Tesla has a motor whine; the CR-V has a four-cylinder note with invented gears, and its engine shuts off when coasting slowly. `tools/test_sound.html` (through a local server) renders both and prints levels.
+Every sound is made by the game itself; there are no recordings. `engines.js` holds one voice per kind of engine (`ENGINES`), which vehicle has which (`VOICES`), and a gearbox that changes gear. Most engines are loops drawn firing by firing at several speeds and blended. The motorcycle, moped, tractor and excavator run live in `live.js`, one cylinder firing at a time, so they never repeat. Browsers without audio worklets use a simpler way to run the same code.
+
+Each engine has a `taste`: `warm` is round and quiet, `wild` is raw with a louder exhaust. The Tesla has a motor whine. The CR-V holds its revs like a CVT, and its engine shuts off when coasting slowly. `sound.js` adds wind, tires, crashes, horns and sirens. `node tools/test_engines.js` checks every engine, and `tools/test_sound.html` (through a local server) renders drives and prints levels.
 
 ## Taxi fares
 Take any taxi and its light comes on: someone nearby waves from the curb, and there is no clock until they get in. Stop next to them, then stop in the ring at their destination. Longer trips pay more. Getting there fast earns the full tip, and every hard knock costs a fifth of it. The clock carries over from fare to fare and gets tighter, and the shift ends when it runs out or you leave the cab. Police and local events stay on until your first passenger. The amounts and times are `fare` and `tip` in `missions.js`. Medal amounts are estimates, because the test driver gets stuck too often to be a fair measure. `await TAXI()` from `tools/taxi.js` checks it in the page.
@@ -123,7 +125,7 @@ The starting look is a snowy pixel-art night. Camera tilt is `GY` and `KZ` at th
 Spots of street lamps are partly invented: OSM has 50 of them on this map. The pixel font is Silkscreen (OFL, in `vendor/`).
 
 ## Files
-- `game.js` renderer, collisions, camera, menus. `ground.js` paints the ground. `cars.js` specs, physics and car artwork. `looks.js` building styles. `sound.js` audio. `sky.js` time, seasons and weather. `heights.js` bridges, ramps and trenches. `traffic.js` the street network and other drivers. `people.js` pedestrians. `year.js` the calendar. `zoo.js`, `beasts.js` and `calls.js` the zoo. `penny.js` the railroad's bridges over streets.
+- `game.js` renderer, collisions, camera, menus. `ground.js` paints the ground. `cars.js` specs, physics and car artwork. `looks.js` building styles. `sound.js` audio, with the engines in `engines.js` and `live.js`. `sky.js` time, seasons and weather. `heights.js` bridges, ramps and trenches. `traffic.js` the street network and other drivers. `people.js` pedestrians. `year.js` the calendar. `zoo.js`, `beasts.js` and `calls.js` the zoo. `penny.js` the railroad's bridges over streets.
 - `data/main.js` and `data/s/` are generated. Don't edit it by hand.
 
 ## Missions
