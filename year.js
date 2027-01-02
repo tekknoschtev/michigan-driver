@@ -16,6 +16,7 @@ const AGENDA = [
   { m: 6, d: 3, from: 21.8, to: 23.3, ev: 'fireworks', name: 'July fireworks' },
   { m: 8, d: 5, from: 12, to: 16, ev: 'game', name: 'Game day' }, { m: 9, d: 5, from: 9, to: 11, ev: 'parade', long: 600, name: 'Homecoming parade' }, { m: 9, d: 5, from: 12, to: 16, ev: 'game', name: 'Game day' }, { m: 10, d: 5, from: 12, to: 16, ev: 'game', name: 'Game day' },
   { m: 9, d: 6, from: 18, to: 20.5, ev: 'halloween', long: 540, name: 'Trick-or-treating' },
+  { m: 11, d: 2, from: 18, to: 19.5, ev: 'tree', name: 'Tree lighting at the Capitol' }, { m: 11, d: 4, from: 18, to: 21, ev: 'christmas', long: 540, name: 'Christmas Eve' },
   { m: 11, d: 6, from: 22.5, to: 24, ev: 'fireworks', name: 'New Year’s Eve fireworks' }
 ];
 /* The hour on a plain day (sunrise 7, sunset 18.8, which is what the light in sky.js is made for) that has the same light as this hour in month m */

@@ -72,6 +72,7 @@ Object.assign(CARS, {
   cowvan: { name: 'Ice cream cow', length: 5.2, width: 2.1, height: 2.6, wheelbase: 3.1, mass: 2500, hp: 220, zeroSixty: 9.5, topMph: 88, turnDia: 12, cda: 1.5, grip: .7, regen: .04, body: .6, snow: .6, plow: .4 },
   float: { name: 'Homecoming float', two: true, sled: true, seat: 1.34, reach: .12, sit: 2.5, length: 7.6, width: 2.6, height: 1.5, wheelbase: 4.4, mass: 3800, hp: 120, zeroSixty: 0, launch: 2.2, topMph: 30, boostTop: 1.8, turnDia: 13, cda: 3, grip: .7, regen: .06, body: .6, snow: .6, plow: .3 },
   pumpkin: { name: 'Pumpkin car', length: 4.4, width: 2.3, height: 3, wheelbase: 2.5, mass: 1300, hp: 230, zeroSixty: 5.8, topMph: 88, turnDia: 9, cda: 1.3, grip: .8, regen: .05, body: 1.3, snow: .7, plow: .5 },
+  sleigh: { name: 'Sleigh', two: true, sled: true, seat: 1.0, reach: .2, sit: -1.55, float: .3, length: 6, width: 1.7, height: 2.1, wheelbase: 3, mass: 620, hp: 130, zeroSixty: 0, launch: 6, topMph: 64, turnDia: 8, cda: .9, grip: .8, regen: .05, body: 1, snow: 1.2, plow: 0 },
   shopcart: { name: 'Giant shopping cart', two: true, sled: true, seat: 1.1, reach: .14, sit: .1, length: 3.5, width: 1.9, height: 2.3, wheelbase: 2.4, mass: 700, hp: 210, zeroSixty: 5.2, topMph: 82, turnDia: 6, cda: .8, grip: .74, regen: .03, body: 1.3, snow: .5, plow: .8 }
 });
 // You, on foot. Kept out of every list of vehicles.
@@ -107,6 +108,7 @@ const ONEOFF = {
   oldfire: { at: [-5552, 2306, 0], hint: 'On show in Old Town', paints: [[.84, .14, .13]] },
   float: { at: [-327.5, 1687.5, 0], when: 'parade', hint: 'Homecoming only, up where the parade lines up', paints: [[.16, .46, .33]] },
   pumpkin: { at: [-3600, -1700, 0], when: 'halloween', hint: 'Halloween only, beside the quietest neighbors in Lansing', paints: [[.95, .50, .12]] },
+  sleigh: { at: [-3853, -880, .4], when: 'christmas', hint: 'December only. It borrowed two animals from the zoo', paints: [[.80, .12, .14]] },
   shopcart: { at: [5030, -432.5, 1.1], hint: 'Somebody left it at the mall in Okemos', paints: [[.90, .22, .24]] }
 };
 for (const id in ONEOFF) FLEET[id] = { tier: 5, ...ONEOFF[id] };
@@ -251,7 +253,7 @@ const SHAPE = {
   garbage: { box: true, seg: 2, step: 2, axles: [.33, -.25], wheelR: .5, scale: 1 }, fire: { box: true, seg: 2, step: 2, axles: [.29, -.27], wheelR: .5, scale: 1 }, tractor: { box: true, step: 2, axles: [], wheelR: .5, scale: 1.1 }, monster: { box: true, step: 2, axles: [], wheelR: .85, scale: 1.1 },
   cruiser: { box: true, axles: [], wheelR: .34, scale: 1.3 }, sportbike: { box: true, axles: [], wheelR: .31, scale: 1.3 }, moped: { box: true, axles: [], wheelR: .24, scale: 1.3 }, bicycle: { box: true, axles: [], wheelR: .34, scale: 1.3 }, snowmobile: { box: true, axles: [], wheelR: .2, scale: 1.25 }, jetski: { box: true, axles: [], wheelR: .2, scale: 1.25 }, boat: { box: true, axles: [], wheelR: .2, scale: 1.1 }
 };
-for (const [id, seg, scale] of [['digger', 1, 1.05], ['roller', 1, 1.1], ['dumper', 2, 1], ['resurfacer', 1, 1.15], ['oldfire', 2, 1.05], ['runabout', 1, 1.25], ['rover', 1, 1.2], ['ballcart', 1, 1.2], ['cowvan', 1, 1.15], ['shopcart', 1, 1.2], ['float', 2, 1.05], ['pumpkin', 1, 1.15]]) SHAPE[id] = { box: true, seg, step: seg, axles: [], wheelR: .3, scale };
+for (const [id, seg, scale] of [['digger', 1, 1.05], ['roller', 1, 1.1], ['dumper', 2, 1], ['resurfacer', 1, 1.15], ['oldfire', 2, 1.05], ['runabout', 1, 1.25], ['rover', 1, 1.2], ['ballcart', 1, 1.2], ['cowvan', 1, 1.15], ['shopcart', 1, 1.2], ['float', 2, 1.05], ['pumpkin', 1, 1.15], ['sleigh', 1, 1.15]]) SHAPE[id] = { box: true, seg, step: seg, axles: [], wheelR: .3, scale };
 SHAPE.pumpkin.round = true; SHAPE.cowvan.axles = [.3, -.3]; SHAPE.cowvan.wheelR = .36;
 SHAPE.taxi = { ...SHAPE.sedan, sign: 'taxi' }; SHAPE.police = { ...SHAPE.sedan, sign: 'bar', doorWhite: true };
 SHAPE.dumper.axles = [.31, -.18, -.33]; SHAPE.dumper.wheelR = .5;
@@ -320,6 +322,15 @@ const BOX = {                                        // vehicles that are easier
     if (z > 2.5 && Math.hypot(x + (z - 2.5) * .5, ay) < .2) return [86, 128, 62]; const a = Math.atan2(ay, x / 1.75), q = (z - 1.55) / 1.08, R = Math.sqrt(Math.max(0, 1 - q * q)), rib = .93 + .07 * Math.abs(Math.cos(a * 5)), d = Math.hypot(x / 2.15, ay / 1.14); if (Math.abs(q) >= 1 || d > R * rib) return null; if (d < R * rib - .17 && Math.abs(q) < .8) return null;
     if (x > .9) { const e = Math.abs(ay - .5), t = (z - 1.62) / .46; if (t > 0 && t < 1 && e < .3 * (1 - t)) return LIT; if (ay < .1 && z > 1.38 && z < 1.58) return LIT; if (z > .98 + ay * .25 && z < 1.26 + ay * .3 && ay < .82 && !(ay > .28 && ay < .44 && z > 1.18)) return LIT; } if (x < -1.5 && z > 1 && z < 1.2 && ay > .45 && ay < .8) return RED;
     if (ay > .7 && Math.abs(x - .1) < .5 && z > 1.55 && z < 2.05) return PANE; return P.map(v => v * (.74 + .3 * Math.abs(Math.cos(a * 5))) * (.86 + q * .14));
+  },
+  sleigh(x, ay, z, P, RED) {                        // a red sleigh with a sack of presents, and two reindeer side by side
+    const GOLD = [238, 196, 92], FUR = [150, 104, 70], SOFT = [214, 186, 150];
+    if (x > .55) { const e = Math.abs(ay - .42), leg = Math.abs(Math.abs(x - 1.55) - .42); if (z < .62) return leg < .08 && e < .15 && e > .03 ? z < .12 ? [50, 38, 34] : FUR : null; if (z < 1.02 && Math.hypot((x - 1.55) / .66, e / .2, (z - .82) / .24) < 1) return z < .72 ? SOFT : FUR; if (Math.abs(x - 1.0) < .06 && z > .8 && z < .98 && e < .07) return SOFT;
+      if (Math.abs(z - .84) < .05 && Math.abs(x - 1.75) < .06 && e < .22) return RED; const n = (z - .95) / .4; if (n > 0 && n < 1 && Math.abs(x - 2.1 - n * .16) < .11 && e < .09) return FUR; if (Math.hypot((x - 2.42) / .24, e / .11, (z - 1.38) / .13) < 1) return x > 2.58 ? [255, 70, 56] : FUR;
+      if (z > 1.46 && z < 1.86) { const t = (z - 1.46) / .4; if (Math.abs(e - .06 - t * .16) < .045 && Math.abs(x - 2.26 + t * .12) < .06) return SOFT; if (Math.abs(z - 1.66) < .04 && Math.abs(e - .14) < .05 && x > 2.18 && x < 2.42) return SOFT; } return x < 1.1 && Math.abs(z - .8) < .04 && Math.abs(ay - .2) < .03 ? GOLD : null; }
+    if (Math.abs(ay - .62) < .06) { if (z < .1 && x > -2.7) return GOLD; if (z < .5 && x > .1 && Math.abs(x - .5 + (z - .5) * (z - .5)) < .08) return GOLD; if (z < .42 && Math.abs(Math.abs(x + 1.2) - .7) < .05) return GOLD; } if (z < .42) return null;
+    const back = -2.5 - (z - .42) * .25, front = .2 + Math.max(0, z - .42) * .3, rim = x < -1.9 ? 1.62 : x > -.2 ? 1.12 : .92; if (x < back || x > front || ay > .76 || z > rim) { return z >= .9 && Math.hypot((x + 2.05) / .42, ay / .5, (z - 1.25) / .68) < 1 ? z > 1.66 ? [236, 198, 110] : ((ay * 7 + x * 5 + 20) % 1) < .12 ? [116, 76, 48] : [150, 100, 62] : null; }
+    if (z > rim - .09) return GOLD; const skin = ay > .66 || x < back + .1 || x > front - .1; if (skin) return z > .6 && z < .68 ? GOLD : P; if (z < .55) return [90, 30, 34]; if (x < -.95 && x > -1.6 && z < .82) return [120, 34, 40]; if (x <= -1.6 && Math.hypot((x + 2.05) / .42, ay / .5, (z - 1.25) / .68) < 1) return [150, 100, 62]; return null;
   },
   schoolbus(x, ay, z, P, RED) {
     const hood = x > 3.75; if (Math.abs(x) > 5.2 || ay > (hood ? 1.02 : 1.25) || z < .32 || z > (hood ? 1.75 - (x - 3.75) * .12 : 2.95) || z > 2.8 && ay > 1.08 || arch(x, z, ay, 10.4, [.33, -.24], .48, .88)) return null;
