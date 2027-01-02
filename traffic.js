@@ -73,11 +73,11 @@ function next(t) {
 function at(t, d) { const P = t.pts; let i = t.i || 1; if (i >= P.length || P[i - 1][2] > d) i = 1; while (i < P.length - 1 && P[i][2] < d) i++; const a = P[i - 1], b = P[i], k = (d - a[2]) / (b[2] - a[2]); return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, i, a[3] + (b[3] - a[3]) * k]; }
 function pose(t) {                                    // both axles sit on the path, so turning looks natural
   const wb = CARS[t.kind].wheelbase, f = at(t, t.d), r = at(t, Math.max(0, t.d - wb)); t.i = Math.max(1, r[2] - 1); t.e = (f[3] + r[3]) / 2; const h = heading(r, f), o = t.lat || 0;
-  t.x = (f[0] + r[0]) / 2 - Math.sin(h) * o + t.ox; t.y = (f[1] + r[1]) / 2 + Math.cos(h) * o + t.oy; t.h = h + t.oh;
+  t.x = (f[0] + r[0]) / 2 - Math.sin(h) * o + t.ox; t.y = (f[1] + r[1]) / 2 + Math.cos(h) * o + t.oy; t.h = h + t.oh + (t.yaw || 0);
 }
 let ids = 0;
 function make(kind, out, s) {
-  const t = { id: ++ids, kind, pts: [], legs: [], slow: [], d: 0, v: 0, lat: 0, latT: 0, latEnd: 0, ox: 0, oy: 0, oh: 0, stuck: 0, wait: 0, braking: false, pace: .85 + rand() * .3 };
+  const t = { id: ++ids, kind, pts: [], legs: [], slow: [], d: 0, v: 0, lat: 0, latV: 0, yaw: 0, latT: 0, latEnd: 0, ox: 0, oy: 0, oh: 0, stuck: 0, wait: 0, braking: false, pace: .85 + rand() * .3 };
   addLeg(t, out); t.d = Math.max(CARS[kind].wheelbase + .5, Math.min(end(t) - .1, s)); if (end(t) < t.d) return null; while (end(t) - t.d < 60 && next(t)); t.v = SPEED[out.e.rank] * .7; pose(t); return t;
 }
 const streets = edges.filter(e => e.rank && e.len > 18); let spots = [], total = [0], hub = null;
@@ -136,13 +136,17 @@ function step(cars, dt, clock, obstacles, honk, sirens) {
     if (hit) { const [g, o, h] = hit, along = Math.max(0, o.v * Math.cos(o.h - h)); block = o; cap(g - nose - 3, along, 'car'); }
     if (t.siren && hit && !t.latT) for (const lat of [1.6, 2.6, 3.6, 4.6]) if (!probe(lat, 2, look + nose)) { t.latT = lat; t.latEnd = t.d + look + 14; break; }
     if (hit && !t.latT && !t.yieldT && !c.edge && hit[1].t && CARS[hit[1].t.kind].edge && hit[1].v < t.v + 3) for (const lat of [.9, 1.6, 2.4, 3.2]) if (!probe(lat, 2, look + nose + 6)) { t.latT = lat; t.latEnd = t.d + look + 16; break; }      // give a cyclist room and go round
-    t.why = why; t.blk = block && block.t; const a = want > t.v ? (c.length > 8 ? 1.8 : 3) : -9; t.braking = want < t.v - .25 || want < .2; t.v = want > t.v ? Math.min(want, t.v + a * dt) : Math.max(want, t.v + a * dt);
+    t.why = why; t.blk = block && block.t; const a = want > t.v ? (c.length > 8 ? 1.8 : 3) : why === 'siren' ? -4.5 : -9; t.braking = want < t.v - .25 || want < .2; t.v = want > t.v ? Math.min(want, t.v + a * dt) : Math.max(want, t.v + a * dt);
     const still = t.v < .4; t.wait = still && why === 'turn' ? t.wait + dt : 0; t.stuck = still && why === 'car' ? t.stuck + dt : Math.max(0, t.stuck - dt * 2);
     if (block && still && !block.t) { if (t.stuck > 2 && (t.honkT || 0) < clock) { t.honkT = clock + 4 + rand() * 4; honk(t); }
       if (t.stuck > 3.5 && !t.latT) for (const lat of [3.2, -2.6, 4.6]) if (!probe(lat, 0, nose + 14)) { t.latT = lat; t.latEnd = t.d + 16 + (block.L || 2) * 2; t.stuck = 0; break; } }
     if (block && block.t && t.stuck > 2.5) {          // drivers waiting in a ring: the first of them goes
       let q = block.t, low = t.id, k = 0; while (q && q !== t && k++ < 30) { low = Math.min(low, q.id); q = q.why === 'car' ? q.blk : null; } if (q === t && low === t.id) { t.pass = block.ref; t.passT = clock + 4; t.stuck = 0; } }
-    const side = t.yieldT && still ? 1.1 : 2.4; if (t.latT && t.d > t.latEnd) t.latT = 0; t.lat += Math.max(-dt * side, Math.min(dt * side, t.latT - t.lat)) * Math.min(1, t.latT ? 1 : t.v / 2);
+    if (t.latT && t.d > t.latEnd) t.latT = 0;
+    {                                                 // moving over is steering: only as quick as the car rolls, easing in and out, with the nose turned the way it goes
+      const gap = t.latT - t.lat, most = Math.min(2.4, t.v * .34), go = Math.sign(gap) * Math.min(most, Math.sqrt(2 * 2.2 * Math.abs(gap))); t.latV += Math.max(-5 * dt, Math.min(5 * dt, go - t.latV)); if (Math.abs(t.latV) > most) t.latV = Math.sign(t.latV) * most;
+      if (Math.abs(gap) < .03 && Math.abs(t.latV) < .15) { t.lat = t.latT; t.latV = 0; } else t.lat += t.latV * dt; const yaw = t.v > .2 ? Math.atan2(t.latV, Math.max(t.v, 2)) : t.yaw; t.yaw += Math.max(-1.2 * dt, Math.min(1.2 * dt, yaw - t.yaw));
+    }
     if (t.ox || t.oy || t.oh) { const q = Math.hypot(t.ox, t.oy), k = q > .02 ? Math.max(0, 1 - 2.2 * dt / q) : 0; t.ox *= k; t.oy *= k; t.oh *= k; }
     t.d += t.v * dt; while (end(t) - t.d < 60) if (!next(t)) { t.last = true; break; }
     if (t.last && end(t) - t.d < 1) { gone.push(t); t.d = Math.min(t.d, end(t)); }
@@ -154,7 +158,7 @@ function step(cars, dt, clock, obstacles, honk, sirens) {
 function drop(t) { if (t.held && t.held.lock && t.held.lock.t === t) t.held.lock = null; t.held = null; }
 function rejoin(t, x, y, h) {                          // after a crash: carry on from the closest point, if the car still faces the right way
   let best = 1e9, bd = 0; for (let d = Math.max(t.pts[0][2] + CARS[t.kind].wheelbase, t.d - 12); d < Math.min(end(t) - 1, t.d + 30); d += 1) { const p = at(t, d), q = Math.hypot(p[0] - x, p[1] - y); if (q < best) { best = q; bd = d; } }
-  if (best > 9) return false; t.d = bd; t.lat = t.latT = 0; t.ox = t.oy = t.oh = 0; t.i = 1; pose(t); const dh = wrap(h - t.h); if (Math.abs(dh) > 1.3) return false; t.ox = x - t.x; t.oy = y - t.y; t.oh = dh; t.v = 0; t.stuck = 0; pose(t); return true;
+  if (best > 9) return false; t.d = bd; t.lat = t.latT = t.latV = t.yaw = 0; t.ox = t.oy = t.oh = 0; t.i = 1; pose(t); const dh = wrap(h - t.h); if (Math.abs(dh) > 1.3) return false; t.ox = x - t.x; t.oy = y - t.y; t.oh = dh; t.v = 0; t.stuck = 0; pose(t); return true;
 }
 return { edges, nodes, signals, light, spawn, step, drop, rejoin, pose };
 }

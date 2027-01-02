@@ -1,0 +1,8 @@
+// Are your own cars at the Chapel? In the page: load this, then  await CHAPEL()      (Free Play and a year, coming from several sides, and after leaving a car across town)
+window.CHAPEL = async () => {
+  const G = GAME, H = G.HOME, keep = localStorage.getItem('michigan-driver-year'), run = n => { for (let i = 0; i < n; i++) { G.tick(1 / 60); if (i % 10 === 0) G.render(); } }, res = {};
+  const visit = async a => { G.enter(G.carId === 'foot' ? 'foot' : G.carId, G.tintFor('hatch'), H.x + Math.cos(a) * 900, H.y + Math.sin(a) * 700, 0, 0, 0); await G.settle(25000); run(60); for (let d = 420; d > 20; d -= 20) { G.car.x = H.x + Math.cos(a) * d; G.car.y = H.y + Math.sin(a) * d; await G.settle(25000); run(8); } run(40); return G.garaged.filter(o => Math.hypot(o.x - H.x, o.y - H.y) < 60).length + '/' + G.garaged.length; };
+  for (const mode of ['free', 'year']) { if (mode === 'free') { if (G.yr) G.freePlay(); G.garage(true); document.getElementById('start').onchange({ target: { value: 0 } }); G.garage(false); } else G.newYear(); await G.settle(25000); run(5); const l = []; for (const a of [0, 1.57, 3.14, 4.71]) l.push(await visit(a));
+    const o = G.garaged[0]; G.takeAway(o); G.park(o.kind, o.tint, -2400, 1010, 0, true); l.push('left at Frandor ' + await visit(2)); const p = G.garaged[0]; G.takeAway(p); G.park(p.kind, p.tint, H.x + 20, H.y - 20, 0, true); run(90); l.push('moved on the lawn stays ' + G.garaged.some(o => Math.hypot(o.x - H.x - 20, o.y - H.y + 20) < 1)); res[mode] = l.join(', '); }
+  G.freePlay(); keep ? localStorage.setItem('michigan-driver-year', keep) : localStorage.removeItem('michigan-driver-year'); return res;
+};
