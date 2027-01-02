@@ -11,6 +11,7 @@ const MOTORS = {
   twin: { fire: [0, .4375], stroke: 2, swing: .07, lean: .16, vary: .09, hit: 2.6, tail: 9, air: .8, knock: .10, hum: .07, burble: .035, pipe: { ms: 85, low: 30, high: 6, cut: 2300, taps: [[4.7, -.45], [11.2, .22], [17.9, -.12]], mix: .6 }, level: 1 },
   moped: { fire: [0], stroke: 1, swing: .05, lean: 0, vary: .12, hit: 1.5, tail: 4.5, air: .75, knock: .05, hum: .12, skip: .75, pipe: { ms: 55, low: 15, high: 4, cut: 3000, taps: [[3.3, -.40], [7.9, .24], [12.1, -.1]], mix: .7 }, level: 1 }
 };
+MOTORS.digger = MOTORS.tractor;                       // the same engine, with a quieter muffler
 class Motor {
   constructor(name, rate) { this.C = MOTORS[name]; this.rate = rate; this.seed = 7919; this.a = 0; this.turns = 0; this.blows = []; this.nl = this.nm = this.slow = this.goal = this.wait = this.was = this.low = this.edge = this.kn = this.k2 = 0; this.odd = false; this.lean = this.C.fire.map(() => 1 + (this.rnd() * 2 - 1) * this.C.lean); }
   rnd() { this.seed = this.seed * 16807 % 2147483647; return this.seed / 2147483647; }
